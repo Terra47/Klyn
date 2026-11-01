@@ -684,12 +684,12 @@ Componentes base:
 - [ ] Componente de pré-visualização de plano (lista de itens + confirmar)
 
 Shell:
-- [ ] Barra lateral com os módulos (A–H + Configurações)
-- [ ] Barra de título personalizada (ou nativa — **perguntar**)
-- [ ] Rotas tipadas para todos os módulos (telas vazias honestas)
-- [ ] Tela de Configurações (idioma, tema)
+- [x] Barra lateral com os módulos (A–H + Configurações)
+- [x] Barra de título: nativa por ora (assumido, ainda não respondido pelo Terra; trocar é barato)
+- [x] Rotas tipadas para todos os módulos (telas vazias honestas)
+- [x] Tela de Configurações (idioma, tema)
 - [ ] Navegação completa por teclado
-- [ ] `prefers-reduced-motion` respeitado
+- [x] `prefers-reduced-motion` respeitado (durações zeradas nos tokens)
 
 Qualidade:
 - [ ] Testes de componentes
@@ -1009,3 +1009,4 @@ Antes das fases seguintes:
 | 1.4 | 2026-11-01 | Fase 1: cargo-deny, TRADEMARKS/CONTRIBUTING/CLA(rascunho)/SECURITY, resultados de CPU e Defender registrados; aguarda portão | Terra |
 | 1.5 | 2026-11-01 | Portão da Fase 1 aprovado | Terra |
 | 1.6 | 2026-11-01 | Fase 2: D17–D19 (acento, i18n, logo); tokens, fontes, contraste marcados | Terra |
+| 1.7 | 2026-11-01 | Fase 2: shell (barra lateral, rotas, Configurações) | Terra |

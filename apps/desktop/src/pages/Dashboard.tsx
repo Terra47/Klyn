@@ -1,11 +1,10 @@
 import { Channel } from "@tauri-apps/api/core";
 import { useEffect, useState } from "react";
-import { commands, type CpuSample_Deserialize as CpuSample } from "./bindings";
-import { formatNumber, toCpuView } from "./format";
+import { commands, type CpuSample_Deserialize as CpuSample } from "../bindings";
+import { formatNumber, toCpuView } from "../format";
 import { useTranslation } from "react-i18next";
-import { Logo } from "./components/Logo";
 
-export default function App() {
+export function Dashboard() {
   const { t, i18n } = useTranslation();
   const [sample, setSample] = useState<CpuSample | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,10 +29,8 @@ export default function App() {
   const view = sample ? toCpuView(sample, i18n.language) : null;
 
   return (
-    <main className="mx-auto flex h-full max-w-3xl flex-col justify-center gap-6 px-8">
-      <h1 className="text-sm">
-        <Logo />
-      </h1>
+    <div className="flex flex-col gap-6">
+      <h1 className="text-xl font-semibold tracking-tight">{t("modules.dashboard.name")}</h1>
       <section aria-live="polite" className="rounded-lg border border-border bg-surface p-6">
         <h2 className="text-sm text-muted">{t("cpu.title")}</h2>
         {error ? (
@@ -62,6 +59,6 @@ export default function App() {
           </>
         )}
       </section>
-    </main>
+    </div>
   );
 }
