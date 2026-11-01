@@ -653,7 +653,7 @@ Aceite:
 - [x] CI verde em Windows e Linux
 - [x] App abre e mostra CPU real, coerente com o Gerenciador de Tarefas
 - [x] Instalador roda sem alerta do Defender (Terra: nenhum alerta)
-- [ ] **Portão da Fase 1 — aprovação do Terra**
+- [x] **Portão da Fase 1 — aprovação do Terra** (aprovado em 2026-11-01)
 
 ---
 
@@ -1004,3 +1004,4 @@ Antes das fases seguintes:
 | 1.2 | 2026-11-01 | D16 registrada (permissão de merge); itens da Fase 1 marcados | Terra |
 | 1.3 | 2026-11-01 | Fase 1: itens de ambiente, instalador e CI marcados; docs/setup.md criado | Terra |
 | 1.4 | 2026-11-01 | Fase 1: cargo-deny, TRADEMARKS/CONTRIBUTING/CLA(rascunho)/SECURITY, resultados de CPU e Defender registrados; aguarda portão | Terra |
+| 1.5 | 2026-11-01 | Portão da Fase 1 aprovado | Terra |
