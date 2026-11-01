@@ -1,7 +1,7 @@
 # KLYN — Guia Master de Desenvolvimento
 
 > **Documento-fonte do projeto.** Todo desenvolvimento do Klyn segue este guia.
-> Versão do guia: **1.2** · Criado em: **2026-11-01** · Responsável pelo produto: **Terra**
+> Versão do guia: **1.3** · Criado em: **2026-11-01** · Responsável pelo produto: **Terra**
 > Fase atual: **Fase 0 concluída e aprovada → próxima: Fase 1 (aguardando início)**
 > Documento de arquitetura de origem (Fase 0): https://claude.ai/artifact/E11UNgYibs9edox8KfFmDn
 
@@ -604,17 +604,17 @@ Pré-requisitos (respostas do Terra):
 - [x] Decisão NSIS vs MSI (D14: NSIS)
 
 Ambiente:
-- [ ] Documentar requisitos de máquina de desenvolvimento (Windows 11, Rust, Node LTS, pnpm, Visual Studio Build Tools, WebView2) em `docs/setup.md`
+- [x] Documentar requisitos de máquina de desenvolvimento (Windows 11, Rust, Node LTS, pnpm, Visual Studio Build Tools, WebView2) em `docs/setup.md`
 - [x] `rust-toolchain.toml` com versão fixada
 - [x] Workspace Cargo (`Cargo.toml` raiz)
-- [ ] Workspace pnpm (`pnpm-workspace.yaml`)
-- [ ] `.editorconfig`, `.gitignore`, `.gitattributes`
+- [x] Workspace pnpm (`pnpm-workspace.yaml`)
+- [x] `.editorconfig`, `.gitignore`, `.gitattributes`
 
 Estrutura inicial:
 - [x] `crates/klyn-core` (tipos base: `Metric`, `Unit`, `SampleWindow`, erros)
 - [x] `crates/klyn-platform` (trait `SystemMetrics` mínima)
 - [x] `crates/klyn-platform-windows` (CPU via PDH)
-- [ ] `crates/klyn-platform-windows` (implementação de uso de CPU via PDH)
+- [x] `crates/klyn-platform-windows` (implementação de uso de CPU via PDH)
 - [x] `crates/klyn-store` (SQLite + primeira migração: tabela `settings`)
 - [x] `apps/desktop` (Tauri 2 + React + TS + Vite + Tailwind)
 - [x] `tauri-specta` gerando `lib/ipc` automaticamente
@@ -640,17 +640,17 @@ Licença e repositório:
 - [ ] `SECURITY.md` (como reportar vulnerabilidades)
 - [x] `README.md` (deixar claro: source-available, não OSI)
 - [x] `docs/adr/0001-stack.md` registrando D1–D10
-- [ ] `docs/known-issues.md`
+- [x] `docs/known-issues.md`
 - [x] Copiar este guia para a raiz do repositório
 
 Distribuição (spike):
-- [ ] Gerar instalador de teste
+- [x] Gerar instalador de teste
 - [x] Documentar no README o aviso do SmartScreen para instalador não assinado (D13)
 - [ ] Testar instalação em Windows limpo com Defender ativo
 - [ ] Registrar resultado de SmartScreen/Defender
 
 Aceite:
-- [ ] CI verde em Windows e Linux
+- [x] CI verde em Windows e Linux
 - [ ] App abre e mostra CPU real, coerente com o Gerenciador de Tarefas
 - [ ] Instalador roda sem alerta do Defender (ou bloqueio documentado)
 - [ ] **Portão da Fase 1 — aprovação do Terra**
@@ -1002,3 +1002,4 @@ Antes das fases seguintes:
 | 1.0 | 2026-11-01 | Criação do guia a partir da Fase 0 aprovada | Terra |
 | 1.1 | 2026-11-01 | D13–D15 registradas; itens da Fase 1 ajustados (sem assinatura) | Terra |
 | 1.2 | 2026-11-01 | D16 registrada (permissão de merge); itens da Fase 1 marcados | Terra |
+| 1.3 | 2026-11-01 | Fase 1: itens de ambiente, instalador e CI marcados; docs/setup.md criado | Terra |
