@@ -1,0 +1,16 @@
+[package]
+name = "klyn-platform-windows"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+klyn-core = { path = "../klyn-core" }
+klyn-platform = { path = "../klyn-platform" }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Performance"] }
+
+[lints]
+workspace = true
