@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/klyn-core", "crates/klyn-platform", "crates/klyn-store"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license-file = "LICENSE"
+publish = false
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"

@@ -1,0 +1,7 @@
+//! Núcleo de domínio do Klyn. Não depende de nenhum SO nem de nenhum outro crate do projeto.
+
+mod error;
+mod metric;
+
+pub use error::{CoreError, Result};
+pub use metric::{Availability, Metric, MetricKind, SampleWindow, Source, Unit};

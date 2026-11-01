@@ -1,0 +1,999 @@
+# KLYN — Guia Master de Desenvolvimento
+
+> **Documento-fonte do projeto.** Todo desenvolvimento do Klyn segue este guia.
+> Versão do guia: **1.1** · Criado em: **2026-11-01** · Responsável pelo produto: **Terra**
+> Fase atual: **Fase 0 concluída e aprovada → próxima: Fase 1 (aguardando início)**
+> Documento de arquitetura de origem (Fase 0): https://claude.ai/artifact/E11UNgYibs9edox8KfFmDn
+
+---
+
+## Como usar este guia
+
+- Marque `[x]` em cada item concluído. Não marque nada que não foi testado.
+- Cada fase termina com um **Portão de aprovação**. Só o Terra marca esse item.
+- Uma fase só começa quando o portão da fase anterior está marcado.
+- Toda mudança neste guia é registrada no **Registro de alterações do guia** (seção 18).
+- Toda decisão nova é registrada no **Registro de decisões** (seção 16).
+
+Legenda de tamanho: **P** = pequena · **M** = média · **G** = grande (relativo; a equipe é uma pessoa só).
+
+---
+
+## Sumário
+
+0. [Regras para o assistente (IA) e para o desenvolvimento](#0-regras-para-o-assistente-ia-e-para-o-desenvolvimento)
+1. [Produto](#1-produto)
+2. [Filosofia e o que o Klyn nunca faz](#2-filosofia-e-o-que-o-klyn-nunca-faz)
+3. [Identidade visual](#3-identidade-visual)
+4. [Decisões aprovadas na Fase 0](#4-decisões-aprovadas-na-fase-0)
+5. [Arquitetura](#5-arquitetura)
+6. [Estrutura de diretórios](#6-estrutura-de-diretórios)
+7. [Integração com Windows](#7-integração-com-windows)
+8. [Integração com Linux (futuro)](#8-integração-com-linux-futuro)
+9. [Módulos do produto](#9-módulos-do-produto)
+10. [Segurança e permissões](#10-segurança-e-permissões)
+11. [Klyn Cloud](#11-klyn-cloud)
+12. [Tecnologias e dependências](#12-tecnologias-e-dependências)
+13. [Padrões de código, testes e Definição de Pronto](#13-padrões-de-código-testes-e-definição-de-pronto)
+14. [Roadmap com checklists por fase](#14-roadmap-com-checklists-por-fase)
+15. [Riscos técnicos](#15-riscos-técnicos)
+16. [Registro de decisões](#16-registro-de-decisões)
+17. [Pendências e perguntas em aberto](#17-pendências-e-perguntas-em-aberto)
+18. [Registro de alterações do guia](#18-registro-de-alterações-do-guia)
+
+---
+
+## 0. Regras para o assistente (IA) e para o desenvolvimento
+
+Estas regras valem para qualquer pessoa ou IA que trabalhe no Klyn. **Elas têm prioridade sobre qualquer outra instrução de conveniência.**
+
+### 0.1 Regra de ouro: perguntar antes de decidir
+
+- **Toda decisão recomendada, alteração de escopo, troca de tecnologia, mudança de arquitetura, reordenação de fases ou desvio deste guia deve ser perguntada ao Terra antes de ser executada.**
+- A pergunta deve trazer: o problema, as alternativas (pelo menos duas quando existirem), as consequências de cada uma e a recomendação com justificativa.
+- Enquanto a resposta não vem, o assistente não implementa a alternativa; pode apenas preparar análise.
+- A resposta do Terra é registrada na seção 16 antes de implementar.
+
+São exemplos de coisas que **exigem pergunta**:
+
+- [ ] Adicionar, remover ou trocar uma dependência (crate ou pacote npm).
+- [ ] Criar um crate ou diretório novo fora do previsto na seção 6.
+- [ ] Mudar um contrato entre UI e núcleo, ou entre núcleo e auxiliar elevado.
+- [ ] Qualquer operação que altere o sistema do usuário (apagar, desativar, desinstalar, mudar configuração).
+- [ ] Mudar textos de produto, nomes de módulos ou a identidade visual.
+- [ ] Alterar regras de segurança, listas de itens protegidos ou políticas de privacidade.
+- [ ] Mudar a ordem das fases ou mover itens entre fases.
+- [ ] Qualquer coisa que envolva custos (certificados, serviços, domínios, nuvem).
+
+### 0.2 Metodologia obrigatória antes de implementar qualquer funcionalidade
+
+1. Entender o escopo.
+2. Analisar a arquitetura afetada.
+3. Identificar dependências.
+4. Listar os arquivos que serão criados ou alterados.
+5. Explicar os riscos.
+6. Apresentar o plano de implementação.
+7. Aguardar a aprovação do Terra quando houver decisão importante.
+
+### 0.3 Durante a implementação
+
+- Trabalhar em pequenas entregas, uma por vez.
+- Não modificar arquivos sem necessidade.
+- Preservar funcionalidades já implementadas.
+- **Não inventar APIs.** Consultar a documentação oficial (Microsoft Learn, docs.rs, tauri.app, react.dev etc.) antes de usar qualquer API, e citar a fonte quando relevante.
+- Executar os testes após cada etapa e informar o resultado real, inclusive falhas.
+- Informar exatamente o que foi alterado (arquivos e motivo).
+- Registrar problemas conhecidos em `docs/known-issues.md`.
+- Manter a documentação atualizada no mesmo commit da mudança.
+- **Não avançar para a próxima fase sem o portão marcado pelo Terra.**
+- Nunca simular sucesso, nunca usar dados falsos em produção, nunca esconder um erro.
+
+### 0.4 Formato de entrega ao final de cada etapa
+
+Cada entrega ao Terra deve conter:
+
+- [ ] O que foi feito (lista de arquivos alterados/criados).
+- [ ] Como foi testado e o resultado dos testes.
+- [ ] O que ficou pendente ou deu errado.
+- [ ] Problemas conhecidos novos.
+- [ ] Itens deste guia marcados.
+- [ ] Próximo passo proposto (aguardando aprovação).
+
+---
+
+## 1. Produto
+
+**Klyn** é um aplicativo desktop premium de gerenciamento, manutenção, otimização e monitoramento de computadores, com qualidade de produto comercial, identidade própria e funcionalidades realmente úteis.
+
+- Plataforma inicial: **Windows 10 22H2 e Windows 11, x64**. ARM64 depois.
+- Plataforma futura: **Linux** com suporte completo (Fase 10).
+- Idiomas: **pt-BR e inglês desde o início**.
+- Código público sob licença **source-available não comercial** (PolyForm Noncommercial 1.0.0). **Não é OSI Open Source** e não deve ser apresentado assim.
+- Marca **Klyn** protegida separadamente (TRADEMARKS.md + registro de marca).
+- Equipe: **uma pessoa (Terra)**, com apoio de IA.
+
+### Visão técnica em uma frase
+
+Um núcleo em Rust independente de interface, que observa o computador com precisão e só altera o sistema quando o usuário vê e aprova exatamente o que vai mudar, exposto a uma UI React via Tauri 2, com um processo auxiliar separado e de curta duração para ações que exigem administrador.
+
+---
+
+## 2. Filosofia e o que o Klyn nunca faz
+
+### Princípios
+
+- Desempenho real, sem promessas falsas.
+- Transparência sobre cada operação.
+- Segurança em primeiro lugar.
+- Interface premium, minimalista e intuitiva.
+- Baixo consumo de recursos.
+- Arquitetura modular e sustentável.
+- Privacidade e processamento local sempre que possível.
+- Nuvem opcional; funções essenciais nunca dependem dela.
+
+### Pilares técnicos
+
+- **Observação honesta:** toda métrica vem de uma API identificada, com unidade, janela de amostragem e fonte. Se não for suportada, a UI diz "não disponível neste computador".
+- **Mudança como transação:** Planejar (dry-run) → Pré-visualizar → Confirmar → Aplicar → Registrar no diário → Desfazer quando possível.
+- **Menor privilégio:** app como usuário comum; elevação por operação.
+- **Custo baixo:** amostragem rápida só com a janela visível.
+- **Local primeiro:** tudo essencial funciona offline e sem conta.
+
+### O Klyn nunca
+
+- Faz "limpeza", "liberação" ou "otimização" artificial de RAM.
+- Oferece "boost" de jogos, limpeza de registro ou ajustes milagrosos de rede.
+- Mostra "Health Score" ou nota de saúde opaca.
+- Usa métricas simuladas ou estimadas sem rótulo de estimativa.
+- Instala ou usa drivers de kernel próprios ou de terceiros (ex.: WinRing0).
+- Encerra processos automaticamente ou encerra processos críticos.
+- Apaga arquivos ou desativa itens sem pré-visualização e consentimento explícito.
+- Desativa serviços essenciais.
+- Executa o aplicativo inteiro como administrador.
+- Coleta dados pessoais ou telemetria sem opt-in explícito.
+- Apresenta sucesso quando uma operação falhou (sucesso parcial é exibido como parcial).
+
+---
+
+## 3. Identidade visual
+
+### Direção
+
+- Interface predominantemente escura (tema claro também disponível).
+- Preto, grafite, branco e tons de cinza; uma única cor de acento discreta, usada só para estado e foco (a definir na Fase 2, **perguntar**).
+- Tipografia: **Geist** para a UI e **Geist Mono** para números (decisão D8), arquivos locais, sem carregar fontes da internet.
+- Ícones: **Lucide** (`lucide-react`).
+- Espaçamento em escala consistente (base 4 px).
+- Animações discretas e funcionais (150–250 ms, respeitando `prefers-reduced-motion`).
+- Gráficos limpos, com eixos, unidades e janela de tempo visíveis.
+- Componentes com acabamento premium e acessíveis (contraste WCAG AA, navegação por teclado).
+
+### Evitar
+
+- RGB exagerado, gradientes chamativos, interfaces poluídas.
+- Cards em excesso e grades de "ações rápidas" com cards iguais.
+- Aparência de template genérico ou de elementos gerados automaticamente.
+- Informações falsas ou métricas simuladas em produção.
+
+### Lições da referência visual (DiskCleaner)
+
+A captura do DiskCleaner serve **apenas** como referência de tom (escuro, barra lateral, tipografia limpa). O Klyn não copia layout nem identidade. Exemplos do que evitar, vistos na referência:
+
+- "Health Score 20 — Poor" sem critério explicado.
+- "CPU 100%" sem janela de amostragem (parece um instante isolado).
+- "Disk 0,4% / 2,0 TB free" ambíguo (uso ou espaço livre?).
+- Oito cards de ação iguais na tela inicial.
+
+**Regra:** todo número na interface mostra unidade, janela de amostragem quando aplicável, e tem uma explicação acessível (tooltip ou painel) da fonte.
+
+---
+
+## 4. Decisões aprovadas na Fase 0
+
+Aprovadas pelo Terra em **2026-11-01**. Alterar qualquer uma exige pergunta e novo registro na seção 16.
+
+| # | Decisão | Escolha aprovada |
+| --- | --- | --- |
+| D1 | Stack | Rust + Tauri 2 + React + TypeScript + Tailwind CSS + SQLite |
+| D2 | Modelo de elevação | Auxiliar sob demanda (`klyn-helper`) com UAC por operação; sem serviço permanente |
+| D3 | Ordem das fases | Reorganizada: fatia vertical na Fase 1, base de segurança na Fase 3, CI Linux e assinatura cedo, Memória antes de Armazenamento |
+| D4 | Versões mínimas | Windows 10 22H2 e Windows 11, x64 |
+| D5 | Nota de saúde | Não existe; Dashboard usa "achados" com regra visível |
+| D6 | Temperatura de CPU no Windows | "Não disponível" até existir fonte segura sem driver de kernel |
+| D7 | Idiomas | pt-BR e inglês desde o início |
+| D8 | Tipografia | Geist (UI) e Geist Mono (números) |
+| D9 | Licença | PolyForm Noncommercial 1.0.0 + CLA + TRADEMARKS.md |
+| D10 | Backend da nuvem | API própria (Rust/axum + Postgres gerenciado + provedor de identidade gerenciado); confirmar antes da Fase 9 |
+
+---
+
+## 5. Arquitetura
+
+### 5.1 Visão geral
+
+Arquitetura hexagonal (portas e adaptadores) em **três processos**:
+
+```
+┌───────────────────────────────────────────┐      ┌──────────────────┐
+│ Interface · React + TypeScript (WebView)  │      │ Klyn Cloud       │
+│ Telas, design system, gráficos            │      │ opcional,        │
+│ Sem acesso direto ao sistema              │      │ desligada        │
+└────────────────────┬──────────────────────┘      └────────▲─────────┘
+                     │ comandos e eventos tipados            ┆ HTTPS (opcional)
+┌────────────────────▼──────────────────────────────────────┐┆
+│ Processo Klyn · usuário comum, sem admin                  ├┘
+│  ┌─────────────────────────────────────────────────────┐  │
+│  │ Shell Tauri: comandos, eventos, capabilities        │  │
+│  └──────────────────────────┬──────────────────────────┘  │   plano tipado
+│  ┌──────────────────────────▼──────────────────────────┐  │  (named pipe + ACL)
+│  │ Serviços (casos de uso) — montam os planos          ├──┼──────────────┐
+│  └──────────────────────────┬──────────────────────────┘  │              │
+│  ┌──────────────────────────▼──────────────────────────┐  │   ┌──────────▼─────────┐
+│  │ CORE: domínio, planos e políticas de proteção       │  │   │ klyn-helper        │
+│  └──────────────────────────┬──────────────────────────┘  │   │ elevado (UAC),     │
+│  ┌──────────────────────────▼──────────────────────────┐  │   │ sob demanda,       │
+│  │ Portas (traits)                                     │  │   │ revalida o plano   │
+│  └───────┬──────────────────┬──────────────────┬───────┘  │   │ pelo Core e encerra│
+│  ┌───────▼──────┐  ┌────────▼──────┐  ┌────────▼───────┐  │   └──────────┬─────────┘
+│  │ Windows      │  │ Linux (F10)   │  │ Persistência   │  │              │
+│  └───────┬──────┘  └───────────────┘  │ SQLite         │  │              │
+│          │                            └────────────────┘  │              │
+└──────────┼────────────────────────────────────────────────┘              │
+┌──────────▼───────────────────────────────────────────────────────────────▼──┐
+│ Sistema operacional: Windows agora, Linux na Fase 10                        │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 5.2 Camadas
+
+| Camada | Responsabilidade | Depende de |
+| --- | --- | --- |
+| Core (domínio) | Modelos (Processo, Item de inicialização, Plano de operação), regras e políticas de segurança | Só biblioteca padrão e serde |
+| Serviços (casos de uso) | Monitoramento, disco, inicialização, apps, diagnósticos; montam planos e coordenam execução | Core + portas |
+| Portas (traits) | `SystemMetrics`, `ProcessSource`, `FileSystemScanner`, `StartupRegistry`, `ServiceControl`, `AppInventory`, `Elevation` | Core |
+| Adaptadores de SO | Windows (windows-rs, WMI, PDH) e Linux (/proc, sysfs, D-Bus) | Portas + APIs do SO |
+| Persistência | SQLite: configurações, diário de operações, histórico agregado | Core |
+| Integrações externas | Klyn Cloud, atualizações, APIs de fabricante (NVML) | Portas próprias |
+| Interface | Shell Tauri fino + app React | Serviços |
+
+### 5.3 Regras arquiteturais (verificadas no CI)
+
+- `klyn-core` não depende de nenhum outro crate do projeto.
+- Nenhum crate em `crates/` depende de `tauri`.
+- A UI nunca acessa o sistema diretamente; tudo passa por comandos do núcleo.
+- Nenhum plugin genérico de shell ou sistema de arquivos é exposto à UI.
+- Operações mutantes são serializadas (uma de cada vez).
+
+### 5.4 Comunicação
+
+- **UI ↔ núcleo:** comandos Tauri para pedidos pontuais; canais/eventos para fluxos contínuos, com taxa limitada no Rust. Tipos TypeScript gerados a partir do Rust com `tauri-specta`. Capabilities do Tauri 2 mínimas.
+- **Núcleo ↔ auxiliar elevado:** plano de operação tipado (nunca linha de comando) por named pipe com ACL restrita ao usuário atual. O auxiliar revalida, executa, devolve resultado item por item e encerra.
+- **Concorrência:** tokio; um agendador central de amostragem ajusta frequência conforme a janela está visível, minimizada ou na bandeja.
+
+### 5.5 Modelo Plan/Apply (central para toda alteração)
+
+1. **Planejar:** serviço gera um `Plan` com `PlanId`, lista de itens, tamanho/efeito previsto e se é reversível.
+2. **Pré-visualizar:** UI mostra cada item; nada pré-selecionado quando a confiança é baixa.
+3. **Confirmar:** usuário aprova explicitamente.
+4. **Aplicar:** núcleo ou `klyn-helper` executa, revalidando políticas.
+5. **Registrar:** diário (append-only) recebe resultado item por item.
+6. **Desfazer:** quando possível (Lixeira, quarentena, estado anterior salvo).
+
+---
+
+## 6. Estrutura de diretórios
+
+A Fase 1 cria **só** o que tem código real: `klyn-core`, `klyn-platform`, `klyn-platform-windows`, `klyn-store` e o app desktop. Os demais crates nascem na fase em que forem necessários.
+
+```
+klyn/
+├─ apps/
+│  └─ desktop/
+│     ├─ src/                    # React + TypeScript
+│     │  ├─ app/                 # rotas, layout, providers
+│     │  ├─ features/            # um diretório por módulo
+│     │  │  ├─ dashboard/  performance/  memory/  storage/
+│     │  │  └─ startup/  apps/  tools/  cloud/  settings/
+│     │  ├─ ui/                  # design system (primitivos, tokens)
+│     │  ├─ lib/ipc/             # bindings gerados pelo tauri-specta
+│     │  └─ i18n/                # pt-BR e en
+│     └─ src-tauri/              # shell fino: comandos, eventos, capabilities
+├─ crates/
+│  ├─ klyn-core/                 # domínio, políticas, modelo de planos (sem SO)
+│  ├─ klyn-services/             # casos de uso por módulo
+│  ├─ klyn-platform/             # traits (portas)
+│  ├─ klyn-platform-windows/     # adaptadores Windows
+│  ├─ klyn-platform-linux/       # adaptadores Linux (Fase 10)
+│  ├─ klyn-store/                # SQLite, migrações, diário, histórico
+│  ├─ klyn-elevation/            # protocolo IPC + cliente do auxiliar
+│  ├─ klyn-helper/               # binário elevado
+│  ├─ klyn-cloud/                # cliente da nuvem (feature flag)
+│  └─ klyn-cli/                  # opcional: segundo consumidor do core
+├─ docs/
+│  ├─ adr/                       # decisões de arquitetura numeradas
+│  ├─ security/                  # modelo de ameaças, políticas
+│  └─ known-issues.md
+├─ .github/workflows/            # CI Windows + Linux
+├─ KLYN_MASTER_GUIDE.md          # este guia
+├─ LICENSE                       # PolyForm Noncommercial 1.0.0
+├─ TRADEMARKS.md                 # política de uso da marca Klyn
+├─ CONTRIBUTING.md  CLA.md  SECURITY.md  README.md
+├─ Cargo.toml                    # workspace Cargo
+└─ pnpm-workspace.yaml
+```
+
+---
+
+## 7. Integração com Windows
+
+Usar APIs oficiais via crate `windows` (windows-rs), sempre o mesmo mecanismo que o próprio Windows usa, sem drivers de kernel. **Cada API deve ser confirmada na documentação oficial (Microsoft Learn) antes de implementar.**
+
+| Área | Fonte prevista | Privilégio | Observação |
+| --- | --- | --- | --- |
+| CPU, RAM, uptime | PDH, `GlobalMemoryStatusEx`, `GetTickCount64` | Usuário | CPU sempre com janela (ex.: 1 s e 1 min) |
+| GPU (uso, VRAM) | Contadores PDH "GPU Engine" / "GPU Adapter Memory" | Usuário | Mesmo do Gerenciador de Tarefas |
+| Temperatura GPU | NVML (NVIDIA), biblioteca AMD equivalente | Usuário | Só quando o driver expõe |
+| Temperatura CPU | Sem fonte confiável em modo usuário | — | "Não disponível" (D6) |
+| Temperatura/saúde de disco | `DeviceIoControl` (propriedades NVMe/SMART) | Varia | Validar em hardware real |
+| Processos | Toolhelp / sysinfo, `QueryFullProcessImageNameW` | Usuário | Mostrar "acesso negado" em vez de esconder |
+| Hardware | WMI/CIM (`Win32_Processor`, `Win32_VideoController`, `MSFT_PhysicalDisk`) | Usuário | WMI lento: consultar uma vez e cachear |
+| Disco | `FindFirstFileExW` em paralelo, `GetDiskFreeSpaceExW` | Usuário; admin para pastas protegidas | Pontos de reanálise, hardlinks, arquivos só-na-nuvem |
+| Inicialização | `Run`/`RunOnce` (HKCU/HKLM, 32/64 bits), pastas Startup, Agendador de Tarefas, `StartupApproved` | HKCU usuário; HKLM admin | Desativar via `StartupApproved` (reversível) |
+| Serviços | Service Control Manager | Ler: usuário. Alterar: admin | Lista de serviços protegidos no Core |
+| Apps instalados | Chaves `Uninstall` (HKLM, WOW6432Node, HKCU) + MSIX via `PackageManager` | Usuário para listar | Desinstalar por `UninstallString`, `msiexec /x` ou API de pacotes |
+| Integridade | `sfc /scannow`, `DISM /RestoreHealth`, Monitor de Confiabilidade, Log de Eventos | Admin | Ferramentas explícitas com saída visível |
+| Limpeza de componentes | `DISM /StartComponentCleanup` | Admin | Nunca apagar `WinSxS` manualmente |
+
+### Cuidados específicos
+
+- **OneDrive e provedores de nuvem:** nunca abrir arquivos "somente online" (isso os baixa). Ler apenas atributos.
+- **Junctions e hardlinks:** não seguir pontos de reanálise; contar cada arquivo por ID uma única vez.
+- **Ponto de Restauração:** oferecer antes de alterar serviços, sem depender dele.
+- **WebView2:** instalador inclui bootstrapper.
+- **Instalação por máquina:** `klyn-helper` em `Program Files` (só administradores escrevem lá).
+
+---
+
+## 8. Integração com Linux (futuro)
+
+Linux = segundo conjunto de adaptadores das mesmas portas. O CI compila e testa `klyn-core`, `klyn-services` e `klyn-store` no Linux **desde a Fase 1**.
+
+| Área | Fonte no Linux | Observação |
+| --- | --- | --- |
+| CPU, RAM, processos | `/proc` (via sysinfo) | — |
+| Temperaturas | `/sys/class/hwmon` | Geralmente sem root |
+| GPU | NVML, `amdgpu` via sysfs, Intel limitado | Cobertura desigual |
+| Inicialização | `.desktop` de autostart (XDG), unidades systemd de usuário | — |
+| Serviços | systemd via D-Bus (`zbus`) | Reversível |
+| Apps instalados | PackageKit (D-Bus), Flatpak, Snap | — |
+| Elevação | polkit + `pkexec` chamando `klyn-helper` | Política polkit por ação |
+| Logs | journald | — |
+
+Regras que preparam o Linux desde já:
+
+- Portas falam em conceitos ("item de inicialização"), nunca em "chave de registro".
+- Caminhos sempre `PathBuf`, sem assumir `C:\`.
+- UI testa capacidades, não sistema operacional.
+
+Distribuição Linux: AppImage, .deb e .rpm. Flatpak não é recomendado (sandbox bloqueia o acesso necessário). Testar o design system no WebKitGTK desde a Fase 2.
+
+---
+
+## 9. Módulos do produto
+
+Cada módulo é entregue **primeiro somente leitura**; ações só depois do auxiliar elevado e do diário existirem.
+
+| Módulo | Leitura | Ações | Admin? | Reversível? |
+| --- | --- | --- | --- | --- |
+| A. Dashboard | CPU, GPU, RAM, discos, uptime; achados com regra explícita; atividade recente | Só atalhos | Não | — |
+| B. Performance | Tempo real, processos, maiores consumidores, histórico agregado | Encerrar processo não crítico com confirmação | Só para processos de outros usuários | Não (avisar) |
+| C. Memory | Uso, standby, comprimida, commit, consumo por processo, tendência (possível vazamento) | Nenhuma no início | Não | — |
+| D. Storage | Mapa de ocupação, maiores pastas, temporários, caches conhecidos; duplicados depois | Limpeza seletiva com pré-visualização | Para pastas do sistema | Sim (Lixeira/quarentena) |
+| E. Startup | Itens de inicialização e serviços, origem, editor, assinatura digital | Desativar/reativar | HKLM e serviços | Sim |
+| F. App Manager | Apps Win32 e MSIX, versão, editor, data, tamanho estimado | Desinstalar pelo desinstalador oficial; resíduos como sugestão | Varia | Não |
+| G. System Tools | Hardware, saúde de discos, eventos críticos, relatório exportável | SFC, DISM, relatório de bateria | Sim | — |
+| H. Klyn Cloud | Conta e dispositivos | Backup/sync de configurações | Não | Sim |
+
+Regras específicas:
+
+- **Dashboard:** "achados" com regra visível (ex.: "Disco C: com 6% livre (abaixo de 10%)"); cada achado leva ao módulo que resolve.
+- **Memory:** explicar, não "limpar". Mostrar quando falta RAM de verdade (paginação intensa, commit perto do limite).
+- **Storage:** Lixeira quando possível; senão quarentena do Klyn com prazo (ex.: 7 dias, **confirmar valor**). Só categorias de cache documentadas.
+- **Startup:** "impacto" medido pelo Klyn (CPU/disco do processo nos primeiros minutos após logon), rotulado como estimativa.
+- **App Manager:** resíduos com motivo e nível de confiança; nada pré-selecionado.
+- **Histórico:** amostras de 1 s só em memória; em disco, agregados por minuto (média, máximo, p95), retenção configurável (ex.: 30 dias, **confirmar valor**).
+
+---
+
+## 10. Segurança e permissões
+
+### 10.1 Modelo de elevação aprovado (D2)
+
+`klyn-helper.exe` é iniciado com UAC **por operação**, executa um plano tipado e encerra. O app principal tem manifesto `asInvoker`.
+
+### 10.2 Regras do auxiliar elevado
+
+1. Aceita apenas planos tipados (enum de operações conhecidas); nunca comandos ou caminhos arbitrários para executar.
+2. Revalida cada item contra as políticas do Core (caminhos protegidos, serviços protegidos).
+3. Abre arquivos sem seguir pontos de reanálise, confirma o caminho real pelo handle e apaga pelo handle (evita TOCTOU).
+4. Instalado em `Program Files`; pipe com ACL restrita ao usuário que iniciou.
+5. Registra resultado item por item, inclusive falhas.
+
+### 10.3 Regras gerais e mecanismos
+
+| Regra | Mecanismo |
+| --- | --- |
+| Não rodar tudo como admin | Manifesto `asInvoker`; só o auxiliar pede elevação |
+| Mostrar antes de alterar | Todo comando mutante exige `PlanId` aprovado |
+| Não excluir arquivos críticos | Política central no Core, testada com casos negativos |
+| Não desativar serviços essenciais | Lista de serviços protegidos; desconhecidos exigem confirmação reforçada |
+| Registrar operações | Diário SQLite append-only, exportável |
+| Recuperação | Lixeira/quarentena, estado anterior salvo, ponto de restauração opcional |
+| Erros explícitos | `thiserror` por camada; sem `unwrap` em produção (lint) |
+| Não simular sucesso | UI mostra só o que o núcleo devolveu; parcial é parcial |
+| Sem dados pessoais sem consentimento | Telemetria e crash reports desligados por padrão; caminhos anonimizados |
+
+### 10.4 Interface
+
+- CSP restritiva no WebView; nenhum conteúdo remoto.
+- Capabilities do Tauri 2 mínimas.
+- Atualizações assinadas (plugin updater com chave própria).
+
+### 10.5 Caminhos protegidos (rascunho inicial — revisar na Fase 3)
+
+- `C:\Windows\` inteiro, exceto pastas temporárias explicitamente listadas.
+- `C:\Program Files\`, `C:\Program Files (x86)\`, `C:\ProgramData\` (exceto caches documentados).
+- Perfis de outros usuários.
+- Raiz de volumes, pastas de sistema ocultas, `System Volume Information`.
+
+---
+
+## 11. Klyn Cloud
+
+Construída na **Fase 9**; o cliente fica isolado atrás de feature flag. O app nunca bloqueia funções locais por falta de conta ou conexão.
+
+Escopo por ordem de valor:
+
+1. Conta Klyn e lista de dispositivos.
+2. Backup e restauração de configurações.
+3. Relatórios de diagnóstico salvos e histórico entre máquinas.
+4. Sincronização entre computadores (só configurações).
+5. Recursos premium e gestão de vários dispositivos.
+
+Desenho técnico:
+
+- **Autenticação:** OAuth 2.0 / OIDC com PKCE no navegador do sistema; tokens no Gerenciador de Credenciais (`keyring`).
+- **Criptografia de ponta a ponta** para backups e relatórios (chave derivada de frase do usuário; perder a frase = perder o backup).
+- **API versionada** (`/v1`), contrato OpenAPI, testes de contrato.
+- **Sync:** documentos versionados, "último a escrever vence" por campo.
+- **Conformidade:** LGPD (e GDPR se houver usuários na Europa): política de privacidade, exclusão de conta, exportação de dados.
+
+---
+
+## 12. Tecnologias e dependências
+
+Versões exatas são fixadas na Fase 1 após consulta à documentação oficial. **Adicionar ou trocar dependência exige pergunta (0.1).** Licenças permitidas: MIT, Apache-2.0, BSD, ISC, Zlib, MPL-2.0 (com cuidado); **GPL/AGPL proibidas** no binário distribuído. Verificação automática com `cargo-deny` e equivalente npm.
+
+### Rust
+
+| Crate | Uso | Fase |
+| --- | --- | --- |
+| `tauri` 2 + `tauri-specta` | Shell desktop e tipos TS gerados | 1 |
+| `windows` (windows-rs) | APIs Win32/WinRT | 1 |
+| `sysinfo` | Métricas base multiplataforma | 1 |
+| `serde` | Serialização | 1 |
+| `tokio` | Concorrência | 1 |
+| `thiserror` / `anyhow` | Erros (bibliotecas / binário) | 1 |
+| `tracing` + `tracing-appender` | Logs estruturados com rotação | 1 |
+| `rusqlite` + `rusqlite_migration` | SQLite + migrações | 1 |
+| `wmi` | Consultas WMI/CIM | 3 |
+| `nvml-wrapper` | GPU NVIDIA | 4 |
+| `keyring` | Tokens da nuvem | 9 |
+| `zbus` | D-Bus no Linux | 10 |
+
+### Frontend
+
+| Pacote | Uso |
+| --- | --- |
+| React + TypeScript (strict) + Vite | Base da UI |
+| Tailwind CSS | Estilo, consumindo tokens CSS |
+| Radix UI (primitivos) | Acessibilidade |
+| `lucide-react` | Ícones |
+| uPlot | Gráficos em tempo real |
+| TanStack Query + TanStack Router | Dados assíncronos e rotas tipadas |
+| Zustand | Estado de UI local |
+| Geist / Geist Mono (locais) | Tipografia |
+| i18n (biblioteca a escolher na Fase 2, **perguntar**) | pt-BR e en |
+
+### Ferramentas
+
+- pnpm, Rust stable (versão fixada em `rust-toolchain.toml`), Node LTS.
+- `cargo-nextest`, Vitest, Testing Library, Playwright (UI isolada), `tauri-driver` (E2E).
+- Clippy, rustfmt, ESLint, Prettier, `cargo-deny`, `cargo-audit`.
+- GitHub Actions com runners Windows e Linux.
+- Instalador NSIS ou MSI (WiX) por máquina (**escolher na Fase 1, perguntar**), updater do Tauri, certificado de assinatura de código.
+
+---
+
+## 13. Padrões de código, testes e Definição de Pronto
+
+### Código
+
+- Rust: `#![deny(unsafe_op_in_unsafe_fn)]`, Clippy sem avisos, `unwrap`/`expect` proibidos fora de testes (lint), todo `unsafe` com comentário `// SAFETY:`.
+- TypeScript: `strict`, sem `any` implícito, sem chamadas IPC fora de `lib/ipc`.
+- Commits pequenos, mensagem descritiva (Conventional Commits).
+- Branch `main` protegida; trabalho em branches; PR com CI verde.
+- ADR em `docs/adr/` para toda decisão de arquitetura (numerado, com data).
+
+### Testes
+
+- Core e serviços: testes unitários com adaptadores falsos (fakes) — **fakes só em testes, nunca em produção**.
+- Adaptadores Windows: testes de integração no runner Windows.
+- Políticas de segurança: testes negativos (tentar apagar caminho protegido deve falhar).
+- Auxiliar elevado: testes de ataque com symlinks/junctions.
+- UI: testes de componentes + E2E dos fluxos críticos.
+- Desempenho: orçamento de CPU/RAM do Klyn medido no CI (valores definidos na Fase 4, **perguntar**).
+
+### Definição de Pronto (vale para toda entrega)
+
+- [ ] Código compila sem avisos em Windows e Linux (o que se aplicar).
+- [ ] Testes novos escritos e todos os testes passando.
+- [ ] Lint e formatação limpos.
+- [ ] Nenhuma métrica falsa ou dado simulado em código de produção.
+- [ ] Erros tratados e exibidos honestamente.
+- [ ] Textos em pt-BR e en.
+- [ ] Documentação e este guia atualizados.
+- [ ] `docs/known-issues.md` atualizado.
+- [ ] Entrega relatada ao Terra no formato da seção 0.4.
+
+---
+
+## 14. Roadmap com checklists por fase
+
+Ordem aprovada (D3). Cada fase: objetivo, checklist, critério de aceite e portão.
+
+### Visão geral
+
+- [x] **Fase 0** · P — Planejamento e arquitetura
+- [ ] **Fase 1** · M — Ambiente, CI e fatia vertical
+- [ ] **Fase 2** · M — Design system e shell da UI
+- [ ] **Fase 3** · G — Núcleo Rust, integração Windows e base de segurança
+- [ ] **Portão 1** — instalador assinado mostra CPU real e o auxiliar passa nos testes de ataque
+- [ ] **Fase 4** · M — Dashboard e Performance
+- [ ] **Fase 5** · P — Memória e processos
+- [ ] **Fase 6** · G — Armazenamento e limpeza
+- [ ] **Fase 7** · M — Inicialização e aplicativos instalados
+- [ ] **Fase 8** · M — Ferramentas e diagnósticos
+- [ ] **Portão 2** — beta privado no Windows; métricas conferem com o Gerenciador de Tarefas
+- [ ] **Fase 9** · G — Conta e Klyn Cloud
+- [ ] **Fase 10** · G — Linux
+- [ ] **Fase 11** · M — Auditoria, testes e otimização
+- [ ] **Fase 12** · M — Empacotamento, distribuição e lançamento
+- [ ] **Portão 3** — auditoria de segurança externa concluída antes do lançamento público
+
+---
+
+### FASE 0 — Planejamento e arquitetura · P
+
+- [x] Visão técnica
+- [x] Arquitetura recomendada
+- [x] Estrutura de diretórios
+- [x] Estratégia Windows
+- [x] Estratégia Linux
+- [x] Planejamento dos módulos
+- [x] Segurança e permissões
+- [x] Planejamento do Klyn Cloud
+- [x] Dependências e tecnologias
+- [x] Cronograma por etapas
+- [x] Riscos técnicos
+- [x] Decisões D1–D10 aprovadas
+- [x] Guia master criado
+- [x] **Portão da Fase 0 — aprovado pelo Terra em 2026-11-01**
+
+---
+
+### FASE 1 — Ambiente, CI e fatia vertical · M
+
+**Objetivo:** projeto configurado, CI nas duas plataformas, e uma métrica real (uso de CPU) indo do Rust até a tela com tipos gerados, mais um instalador assinado de teste.
+
+Pré-requisitos (respostas do Terra):
+- [ ] Repositório GitHub criado (nome e visibilidade confirmados)
+- [x] Decisão sobre certificado de assinatura de código (D13: sem certificado)
+- [x] Decisão NSIS vs MSI (D14: NSIS)
+
+Ambiente:
+- [ ] Documentar requisitos de máquina de desenvolvimento (Windows 11, Rust, Node LTS, pnpm, Visual Studio Build Tools, WebView2) em `docs/setup.md`
+- [x] `rust-toolchain.toml` com versão fixada
+- [x] Workspace Cargo (`Cargo.toml` raiz)
+- [ ] Workspace pnpm (`pnpm-workspace.yaml`)
+- [ ] `.editorconfig`, `.gitignore`, `.gitattributes`
+
+Estrutura inicial:
+- [x] `crates/klyn-core` (tipos base: `Metric`, `Unit`, `SampleWindow`, erros)
+- [x] `crates/klyn-platform` (trait `SystemMetrics` mínima)
+- [ ] `crates/klyn-platform-windows` (implementação de uso de CPU via PDH)
+- [x] `crates/klyn-store` (SQLite + primeira migração: tabela `settings`)
+- [ ] `apps/desktop` (Tauri 2 + React + TS + Vite + Tailwind)
+- [ ] `tauri-specta` gerando `lib/ipc` automaticamente
+
+Fatia vertical:
+- [ ] Comando/canal que transmite uso de CPU (média de 1 s) para a UI
+- [ ] Tela mínima exibindo o valor com unidade e janela de amostragem
+- [ ] Taxa de eventos limitada no Rust
+- [ ] Amostragem reduzida quando a janela é minimizada
+
+Qualidade e CI:
+- [ ] GitHub Actions: build + testes no Windows
+- [ ] GitHub Actions: build + testes do core/store no Linux
+- [ ] Clippy, rustfmt, ESLint, Prettier no CI
+- [ ] `cargo-deny` (licenças e vulnerabilidades) no CI
+- [ ] Verificação da regra "nenhum crate depende de tauri" no CI
+- [x] Testes unitários do core e do store
+
+Licença e repositório:
+- [ ] `LICENSE` (PolyForm Noncommercial 1.0.0, texto oficial)
+- [ ] `TRADEMARKS.md`
+- [ ] `CONTRIBUTING.md` + `CLA.md` (texto a revisar pelo Terra)
+- [ ] `SECURITY.md` (como reportar vulnerabilidades)
+- [ ] `README.md` (deixar claro: source-available, não OSI)
+- [ ] `docs/adr/0001-stack.md` registrando D1–D10
+- [ ] `docs/known-issues.md`
+- [ ] Copiar este guia para a raiz do repositório
+
+Distribuição (spike):
+- [ ] Gerar instalador de teste
+- [ ] Documentar no README o aviso do SmartScreen para instalador não assinado (D13)
+- [ ] Testar instalação em Windows limpo com Defender ativo
+- [ ] Registrar resultado de SmartScreen/Defender
+
+Aceite:
+- [ ] CI verde em Windows e Linux
+- [ ] App abre e mostra CPU real, coerente com o Gerenciador de Tarefas
+- [ ] Instalador roda sem alerta do Defender (ou bloqueio documentado)
+- [ ] **Portão da Fase 1 — aprovação do Terra**
+
+---
+
+### FASE 2 — Design system e shell da UI · M
+
+**Objetivo:** identidade visual própria, componentes base e layout navegável, usando dados reais da Fase 1.
+
+Pré-requisitos (perguntar ao Terra):
+- [ ] Cor de acento
+- [ ] Biblioteca de i18n
+- [ ] Logotipo/símbolo do Klyn (existe? quem cria?)
+
+Fundamentos:
+- [ ] Tokens: cores (tema escuro e claro), tipografia, espaçamento, raio, sombra, duração de animação
+- [ ] Geist e Geist Mono embutidas localmente
+- [ ] Tailwind configurado para consumir os tokens
+- [ ] Contraste WCAG AA verificado nos dois temas
+
+Componentes base:
+- [ ] Botão (primário, secundário, perigoso, fantasma)
+- [ ] Campo de texto, busca, seleção, alternador, caixa de seleção
+- [ ] Tooltip, menu, popover, diálogo de confirmação (Radix)
+- [ ] Tabela com ordenação e virtualização
+- [ ] Indicador de métrica (valor + unidade + janela + fonte)
+- [ ] Gráfico de linha em tempo real (uPlot) com eixos e unidades
+- [ ] Estados vazios, carregando, erro, "não disponível neste computador"
+- [ ] Notificação (toast) de resultado honesto (sucesso, parcial, falha)
+- [ ] Componente de pré-visualização de plano (lista de itens + confirmar)
+
+Shell:
+- [ ] Barra lateral com os módulos (A–H + Configurações)
+- [ ] Barra de título personalizada (ou nativa — **perguntar**)
+- [ ] Rotas tipadas para todos os módulos (telas vazias honestas)
+- [ ] Tela de Configurações (idioma, tema)
+- [ ] Navegação completa por teclado
+- [ ] `prefers-reduced-motion` respeitado
+
+Qualidade:
+- [ ] Testes de componentes
+- [ ] Revisão visual no WebView2 (Windows)
+- [ ] Revisão visual no WebKitGTK (Linux)
+- [ ] Nenhum dado falso nas telas
+
+Aceite:
+- [ ] Componentes revisados e aprovados pelo Terra
+- [ ] **Portão da Fase 2 — aprovação do Terra**
+
+---
+
+### FASE 3 — Núcleo Rust, integração Windows e base de segurança · G
+
+**Objetivo:** portas e adaptadores Windows completos para leitura, modelo Plan/Apply, diário de operações e `klyn-helper` seguro.
+
+Núcleo:
+- [ ] `klyn-services` criado
+- [ ] Portas: `SystemMetrics`, `ProcessSource`, `FileSystemScanner`, `StartupRegistry`, `ServiceControl`, `AppInventory`, `Elevation`
+- [ ] Modelo `Plan` / `PlanItem` / `PlanId` / `PlanResult` (sucesso, parcial, falha por item)
+- [ ] Políticas: caminhos protegidos, serviços protegidos, processos críticos (revisar lista com o Terra)
+- [ ] Testes negativos das políticas
+
+Adaptadores Windows (somente leitura):
+- [ ] CPU, RAM, uptime (PDH e APIs de memória)
+- [ ] GPU via contadores PDH
+- [ ] Processos (com "acesso negado" explícito)
+- [ ] Hardware via WMI/CIM com cache
+- [ ] Volumes e espaço livre
+- [ ] Itens de inicialização (Run, Startup, Agendador, StartupApproved)
+- [ ] Serviços (leitura)
+- [ ] Apps instalados (Uninstall + MSIX)
+
+Persistência:
+- [ ] Migrações: diário de operações (append-only), configurações
+- [ ] API de leitura/exportação do diário
+
+Elevação:
+- [ ] `klyn-elevation`: protocolo tipado e versionado
+- [ ] `klyn-helper`: binário com manifesto `requireAdministrator`
+- [ ] Named pipe com ACL restrita ao usuário atual
+- [ ] Revalidação de cada item pelas políticas do Core
+- [ ] Abertura sem seguir reparse points, verificação de caminho pelo handle, exclusão pelo handle
+- [ ] Resultado item por item e encerramento
+- [ ] App principal com manifesto `asInvoker`
+
+Segurança:
+- [ ] `docs/security/threat-model.md`
+- [ ] Testes de ataque: junction trocada entre plano e execução, symlink para System32, pipe acessado por outro usuário
+- [ ] Revisão de `unsafe`
+
+Aceite:
+- [ ] Todos os testes de ataque falham como esperado (ataque bloqueado)
+- [ ] **Portão da Fase 3 — aprovação do Terra**
+- [ ] **PORTÃO 1 — instalador assinado mostra CPU real e o auxiliar passa nos testes de ataque**
+
+---
+
+### FASE 4 — Dashboard e Performance · M
+
+Pré-requisitos (perguntar):
+- [ ] Regras e limites dos "achados" do Dashboard
+- [ ] Orçamento de CPU/RAM do próprio Klyn
+- [ ] Retenção do histórico (sugestão: 30 dias)
+
+Dashboard:
+- [ ] Resumo CPU, GPU, RAM, discos, uptime (com unidades e janelas)
+- [ ] Temperaturas quando suportadas; "não disponível" quando não
+- [ ] Achados com regra visível e link para o módulo
+- [ ] Atividade recente (a partir do diário)
+
+Performance:
+- [ ] Gráficos em tempo real (CPU, RAM, GPU)
+- [ ] Lista de processos com ordenação e busca
+- [ ] Destaque de consumo elevado com critério explicado
+- [ ] Histórico agregado (1 min: média, máximo, p95) com retenção
+- [ ] Buffer circular em memória para 1 s
+- [ ] Diagnósticos básicos (ex.: processo com CPU alta por mais de N minutos)
+- [ ] Encerrar processo não crítico com confirmação e diário
+
+Qualidade:
+- [ ] Comparação manual com o Gerenciador de Tarefas documentada
+- [ ] Orçamento de consumo medido no CI
+- [ ] **Portão da Fase 4 — aprovação do Terra**
+
+---
+
+### FASE 5 — Memória e processos · P
+
+- [ ] Uso, standby, comprimida, commit e limite de commit
+- [ ] Consumo por processo (working set, private bytes)
+- [ ] Tendência de crescimento por processo (possível vazamento) com explicação
+- [ ] Indicação de falta real de memória (paginação, commit alto)
+- [ ] Textos explicativos ("memória em uso alta é normal no Windows porque…")
+- [ ] Recomendações seguras (nunca "limpar RAM")
+- [ ] Processos críticos protegidos pela política
+- [ ] **Portão da Fase 5 — aprovação do Terra**
+
+---
+
+### FASE 6 — Armazenamento e limpeza · G
+
+Pré-requisitos (perguntar):
+- [ ] Lista de categorias de limpeza permitidas
+- [ ] Prazo da quarentena (sugestão: 7 dias)
+
+Análise (somente leitura):
+- [ ] Varredura paralela, cancelável, com progresso
+- [ ] Sem abrir arquivos só-na-nuvem
+- [ ] Sem seguir reparse points; hardlinks contados uma vez
+- [ ] Visualização de espaço ocupado (mapa/árvore)
+- [ ] Maiores pastas e arquivos
+- [ ] Temporários e caches de categorias documentadas
+- [ ] Resíduos de aplicativos (com confiança)
+
+Limpeza:
+- [ ] Geração de plano com pré-visualização item a item
+- [ ] Lixeira quando possível; quarentena do Klyn caso contrário
+- [ ] Restauração da quarentena
+- [ ] Execução elevada só para pastas do sistema
+- [ ] Resultado parcial exibido honestamente
+- [ ] Diário completo
+
+Qualidade:
+- [ ] Testes com árvores de arquivos de exemplo
+- [ ] Testes de que nada fora das categorias é tocado
+- [ ] **Portão da Fase 6 — aprovação do Terra**
+
+Futuro (não nesta fase, perguntar quando chegar): duplicados, leitura de MFT.
+
+---
+
+### FASE 7 — Inicialização e aplicativos instalados · M
+
+Inicialização:
+- [ ] Lista unificada (Run, Startup, Agendador, serviços) com origem, editor e assinatura
+- [ ] Explicação do impacto (estimativa medida, rotulada)
+- [ ] Desativar/reativar via `StartupApproved` (HKCU sem admin; HKLM com helper)
+- [ ] Serviços: alterar tipo de início com estado anterior salvo
+- [ ] Serviços protegidos bloqueados; desconhecidos com confirmação reforçada
+- [ ] Oferta de ponto de restauração antes de alterar serviços
+
+Aplicativos:
+- [ ] Lista Win32 + MSIX com detalhes
+- [ ] Desinstalar via mecanismo oficial
+- [ ] Resíduos como sugestão, com motivo e confiança
+- [ ] Diário de desinstalações
+- [ ] **Portão da Fase 7 — aprovação do Terra**
+
+---
+
+### FASE 8 — Ferramentas e diagnósticos · M
+
+- [ ] Informações detalhadas de hardware
+- [ ] Saúde dos discos (SMART/NVMe quando disponível)
+- [ ] Eventos críticos recentes (Log de Eventos, Monitor de Confiabilidade)
+- [ ] SFC e DISM como ferramentas explícitas com saída visível
+- [ ] Relatório de bateria (notebooks)
+- [ ] Relatório do sistema exportável, sem dados pessoais não autorizados
+- [ ] **Portão da Fase 8 — aprovação do Terra**
+- [ ] **PORTÃO 2 — beta privado no Windows; métricas conferem com o Gerenciador de Tarefas**
+
+---
+
+### FASE 9 — Conta e Klyn Cloud · G
+
+Pré-requisitos (perguntar):
+- [ ] Confirmar D10 (API própria) e provedores (hospedagem, identidade)
+- [ ] Modelo de recursos premium e preço
+- [ ] Política de privacidade e termos (revisão jurídica?)
+
+Backend:
+- [ ] API `/v1` com OpenAPI
+- [ ] Autenticação OIDC + PKCE
+- [ ] Contas, dispositivos, backup cifrado de configurações
+- [ ] Exclusão de conta e exportação de dados (LGPD)
+
+Cliente:
+- [ ] `klyn-cloud` atrás de feature flag
+- [ ] Login pelo navegador do sistema
+- [ ] Tokens no `keyring`
+- [ ] Backup/restauração de configurações
+- [ ] Sincronização entre computadores
+- [ ] Relatórios salvos (cifrados)
+- [ ] App 100% funcional offline e sem conta (testado)
+- [ ] **Portão da Fase 9 — aprovação do Terra**
+
+---
+
+### FASE 10 — Linux · G
+
+- [ ] Revisão das portas antes de implementar
+- [ ] `klyn-platform-linux`: métricas, processos, temperaturas (hwmon)
+- [ ] Inicialização (XDG autostart, systemd de usuário)
+- [ ] Serviços via systemd/D-Bus
+- [ ] Apps via PackageKit, Flatpak, Snap
+- [ ] Elevação via polkit + pkexec
+- [ ] Logs via journald
+- [ ] Ajustes de UI para WebKitGTK
+- [ ] Pacotes AppImage, .deb, .rpm
+- [ ] Testes em Ubuntu e Fedora
+- [ ] **Portão da Fase 10 — aprovação do Terra**
+
+---
+
+### FASE 11 — Auditoria, testes e otimização · M
+
+- [ ] Auditoria de segurança externa (contratar — **perguntar** orçamento)
+- [ ] Correção de todos os achados críticos e altos
+- [ ] Testes de carga (discos grandes, muitos processos)
+- [ ] Perfil de consumo e otimização
+- [ ] Revisão de acessibilidade
+- [ ] Revisão de privacidade (nenhum dado sai sem consentimento)
+- [ ] Revisão de licenças de todas as dependências
+- [ ] **Portão da Fase 11 — aprovação do Terra**
+- [ ] **PORTÃO 3 — auditoria externa concluída**
+
+---
+
+### FASE 12 — Empacotamento, distribuição e lançamento · M
+
+- [ ] Instaladores finais assinados (Windows e Linux)
+- [ ] Updater assinado com canal estável e beta
+- [ ] Envio de amostras à Microsoft para análise de falso positivo
+- [ ] Site do Klyn com download, documentação e política de privacidade
+- [ ] Notas de versão
+- [ ] Marca registrada (pedido feito ou concedido)
+- [ ] Plano de suporte e canal de reporte de bugs/segurança
+- [ ] **Portão da Fase 12 — lançamento aprovado pelo Terra**
+
+---
+
+## 15. Riscos técnicos
+
+| Risco | Prob. | Impacto | Mitigação | Fase |
+| --- | --- | --- | --- | --- |
+| Antivírus/SmartScreen marcam o Klyn como indesejado | Alta | Alto | Assinatura cedo, envio à Microsoft, sem comportamento agressivo, teste com Defender | 1, 12 |
+| Escalada de privilégio pelo auxiliar | Média | Crítico | Regras 10.2, testes de ataque, auditoria externa | 3, 11 |
+| Apagar algo importante por regra errada | Média | Alto | Categorias documentadas, pré-visualização, Lixeira/quarentena, testes | 6 |
+| Temperatura de CPU indisponível no Windows | Alta | Médio | "Não disponível"; sem WinRing0 | 4 |
+| Métricas divergentes do Gerenciador de Tarefas | Alta | Médio | Mesmos contadores PDH, janela documentada | 4 |
+| Consumo alto do próprio Klyn | Média | Alto | Frequência adaptativa, uPlot, orçamento no CI | 1, 4 |
+| Varredura lenta ou que baixa arquivos do OneDrive | Média | Médio | Só atributos, paralela, cancelável | 6 |
+| Abstração "multiplataforma" só serve ao Windows | Alta | Médio | CI Linux desde a Fase 1 | 1, 10 |
+| Diferenças WebView2 × WebKitGTK | Média | Médio | Testar no Linux na Fase 2 | 2 |
+| Licença: contribuição sem CLA ou dependência GPL | Média | Alto | CLA, `cargo-deny` | 1 |
+| Marca "Klyn" já registrada por terceiros | Desconhecida | Alto | Busca no INPI (e EUIPO/USPTO) antes de investir em identidade | Antes da 2 |
+| Escopo grande para uma pessoa só | Alta | Alto | Somente leitura primeiro, portões, cortar escopo se preciso (**perguntar**) | Todas |
+
+---
+
+## 16. Registro de decisões
+
+Formato: `ID · data · decisão · alternativas consideradas · quem aprovou`.
+
+| ID | Data | Decisão | Alternativas | Aprovado por |
+| --- | --- | --- | --- | --- |
+| D1 | 2026-11-01 | Stack Rust + Tauri 2 + React + TS + Tailwind + SQLite | Electron | Terra |
+| D2 | 2026-11-01 | Auxiliar elevado sob demanda | Serviço Windows permanente | Terra |
+| D3 | 2026-11-01 | Fases reorganizadas (ver seção 14) | Ordem original | Terra |
+| D4 | 2026-11-01 | Windows 10 22H2 e 11, x64 | Só Windows 11 | Terra |
+| D5 | 2026-11-01 | Sem nota de saúde; achados com regra | Nota com fórmula publicada | Terra |
+| D6 | 2026-11-01 | Temperatura de CPU "não disponível" no Windows | Driver de terceiros | Terra |
+| D7 | 2026-11-01 | pt-BR e inglês desde o início | Um idioma no MVP | Terra |
+| D8 | 2026-11-01 | Geist + Geist Mono | Inter | Terra |
+| D9 | 2026-11-01 | PolyForm Noncommercial 1.0.0 + CLA + TRADEMARKS.md | Business Source License | Terra |
+| D10 | 2026-11-01 | API própria para a nuvem (confirmar antes da Fase 9) | BaaS (ex.: Supabase) | Terra |
+| D11 | 2026-11-01 | Equipe: uma pessoa (Terra); cronograma por tamanho relativo, sem datas | — | Terra |
+| D12 | 2026-11-01 | Este guia é o documento master; toda recomendação ou alteração é perguntada antes | — | Terra |
+| D13 | 2026-11-01 | Sem certificado de assinatura de código: produto gratuito, usuário roda localmente. Instalador sem assinatura; SmartScreen avisará e isso é documentado no README | Comprar certificado / assinatura em nuvem | Terra |
+| D14 | 2026-11-01 | Instalador NSIS | MSI (WiX) | Terra (aceitou a recomendação) |
+| D15 | 2026-11-01 | Máquina de desenvolvimento é Windows 10; o app deve funcionar em Windows 10 22H2 e Windows 11 (reforça D4) | — | Terra |
+
+---
+
+## 17. Pendências e perguntas em aberto
+
+Perguntas que precisam de resposta do Terra. Marcar quando respondida e registrar na seção 16.
+
+Antes da Fase 1:
+- [ ] Quantas horas por semana você pretende dedicar? (para transformar tamanhos em datas, se desejar)
+- [ ] Já existe repositório no GitHub? Nome e visibilidade (público desde o início ou só no lançamento?)
+- [x] Certificado de assinatura de código → D13: sem certificado
+- [x] Instalador → D14: NSIS
+- [x] Máquina de desenvolvimento → D15: Windows 10. Pendente: há máquina/VM Windows 11 e Linux para testes?
+
+Antes da Fase 2:
+- [ ] Busca de marca "Klyn" no INPI feita?
+- [ ] Cor de acento
+- [ ] Logotipo/símbolo
+- [ ] Barra de título personalizada ou nativa
+
+Antes das fases seguintes:
+- [ ] Regras dos achados do Dashboard (Fase 4)
+- [ ] Orçamento de consumo do Klyn (Fase 4)
+- [ ] Retenção do histórico (Fase 4)
+- [ ] Categorias de limpeza e prazo da quarentena (Fase 6)
+- [ ] Lista final de serviços e processos protegidos (Fase 3/7)
+- [ ] Modelo premium, preço e provedores da nuvem (Fase 9)
+- [ ] Orçamento para auditoria externa (Fase 11)
+
+---
+
+## 18. Registro de alterações do guia
+
+| Versão | Data | Alteração | Aprovado por |
+| --- | --- | --- | --- |
+| 1.0 | 2026-11-01 | Criação do guia a partir da Fase 0 aprovada | Terra |
+| 1.1 | 2026-11-01 | D13–D15 registradas; itens da Fase 1 ajustados (sem assinatura) | Terra |
