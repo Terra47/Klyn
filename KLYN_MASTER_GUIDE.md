@@ -629,15 +629,15 @@ Qualidade e CI:
 - [x] GitHub Actions: build + testes no Windows
 - [x] GitHub Actions: build + testes do core/store no Linux
 - [x] Clippy, rustfmt, ESLint, Prettier no CI
-- [ ] `cargo-deny` (licenças e vulnerabilidades) no CI
+- [x] `cargo-deny` (licenças e vulnerabilidades) no CI
 - [x] Verificação da regra "nenhum crate depende de tauri" no CI
 - [x] Testes unitários do core e do store
 
 Licença e repositório:
 - [x] `LICENSE` (PolyForm Noncommercial 1.0.0, texto oficial)
-- [ ] `TRADEMARKS.md`
-- [ ] `CONTRIBUTING.md` + `CLA.md` (texto a revisar pelo Terra)
-- [ ] `SECURITY.md` (como reportar vulnerabilidades)
+- [x] `TRADEMARKS.md`
+- [x] `CONTRIBUTING.md` + `CLA.md` (CLA é rascunho; revisão jurídica recomendada antes de aceitar contribuições externas)
+- [x] `SECURITY.md` (como reportar vulnerabilidades)
 - [x] `README.md` (deixar claro: source-available, não OSI)
 - [x] `docs/adr/0001-stack.md` registrando D1–D10
 - [x] `docs/known-issues.md`
@@ -646,13 +646,13 @@ Licença e repositório:
 Distribuição (spike):
 - [x] Gerar instalador de teste
 - [x] Documentar no README o aviso do SmartScreen para instalador não assinado (D13)
-- [ ] Testar instalação em Windows limpo com Defender ativo
-- [ ] Registrar resultado de SmartScreen/Defender
+- [x] Testar instalação com Defender ativo (Terra, Windows 10, 2026-11-01; não foi uma máquina virgem)
+- [x] Registrar resultado de SmartScreen/Defender: nenhum alerta (Terra, 2026-11-01)
 
 Aceite:
 - [x] CI verde em Windows e Linux
-- [ ] App abre e mostra CPU real, coerente com o Gerenciador de Tarefas
-- [ ] Instalador roda sem alerta do Defender (ou bloqueio documentado)
+- [x] App abre e mostra CPU real, coerente com o Gerenciador de Tarefas
+- [x] Instalador roda sem alerta do Defender (Terra: nenhum alerta)
 - [ ] **Portão da Fase 1 — aprovação do Terra**
 
 ---
@@ -1003,3 +1003,4 @@ Antes das fases seguintes:
 | 1.1 | 2026-11-01 | D13–D15 registradas; itens da Fase 1 ajustados (sem assinatura) | Terra |
 | 1.2 | 2026-11-01 | D16 registrada (permissão de merge); itens da Fase 1 marcados | Terra |
 | 1.3 | 2026-11-01 | Fase 1: itens de ambiente, instalador e CI marcados; docs/setup.md criado | Terra |
+| 1.4 | 2026-11-01 | Fase 1: cargo-deny, TRADEMARKS/CONTRIBUTING/CLA(rascunho)/SECURITY, resultados de CPU e Defender registrados; aguarda portão | Terra |

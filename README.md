@@ -6,11 +6,15 @@ Aplicativo desktop de gerenciamento, manutenção e monitoramento de computadore
 
 ## Licença
 
-O código é **source-available**, sob a [PolyForm Noncommercial License 1.0.0](LICENSE). **Não é software open source** no sentido da OSI: o uso comercial não é permitido sem autorização. O nome e a marca **Klyn** são protegidos separadamente (política de marca em preparação).
+O código é **source-available**, sob a [PolyForm Noncommercial License 1.0.0](LICENSE). **Não é software open source** no sentido da OSI: o uso comercial não é permitido sem autorização. O nome e a marca **Klyn** são protegidos separadamente (veja [TRADEMARKS.md](TRADEMARKS.md)).
 
 ## Instalação e aviso do Windows
 
 O Klyn é gratuito e **não usa certificado de assinatura de código**. Por isso, o instalador pode mostrar o aviso "O Windows protegeu seu computador" (SmartScreen). Isso é esperado para software não assinado; confira sempre a origem do download antes de continuar.
+
+## Contribuir e segurança
+
+[CONTRIBUTING.md](CONTRIBUTING.md) · [CLA.md](CLA.md) · [SECURITY.md](SECURITY.md)
 
 ## Desenvolvimento
 
