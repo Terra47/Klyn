@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/Button";
 import { Checkbox } from "../components/ui/Checkbox";
+import { DataTable, type Column } from "../components/ui/DataTable";
+import { LineChart } from "../components/ui/LineChart";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { Menu } from "../components/ui/Menu";
 import { MetricIndicator } from "../components/ui/MetricIndicator";
@@ -25,6 +27,15 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+type SampleRow = { id: string; name: string; value: number };
+const SAMPLE_ROWS: SampleRow[] = Array.from({ length: 500 }, (_, i) => ({
+  id: String(i),
+  name: `${i + 1}`,
+  value: (i * 37) % 101,
+}));
+const SAMPLE_TIMES = Array.from({ length: 60 }, (_, i) => 1_700_000_000 + i);
+const SAMPLE_VALUES = SAMPLE_TIMES.map((_, i) => 40 + 25 * Math.sin(i / 6));
+
 /** Galeria de revisão dos componentes. Todos os valores aqui são exemplos e estão marcados como tal. */
 export function Gallery() {
   const { t, i18n } = useTranslation();
@@ -34,6 +45,21 @@ export function Gallery() {
   const [dialog, setDialog] = useState(false);
   const [showPlan, setShowPlan] = useState(true);
   const g = (k: string) => t(`gallery.${k}`);
+  const columns: Column<SampleRow>[] = [
+    {
+      id: "name",
+      header: g("colItem"),
+      cell: (r) => `${g("sampleItem")} ${r.name}`,
+      sortValue: (r) => Number(r.name),
+    },
+    {
+      id: "value",
+      header: g("colValue"),
+      cell: (r) => `${r.value}%`,
+      sortValue: (r) => r.value,
+      align: "right",
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-8">
@@ -152,6 +178,30 @@ export function Gallery() {
         </div>
         <div className="w-72">
           <UnavailableState title={g("unavailableTitle")} reason={g("sampleReason")} />
+        </div>
+      </Block>
+
+      <Block title={g("table")}>
+        <div className="w-full max-w-xl">
+          <DataTable
+            columns={columns}
+            rows={SAMPLE_ROWS}
+            rowKey={(r) => r.id}
+            caption={g("table")}
+            height={260}
+          />
+        </div>
+      </Block>
+
+      <Block title={g("chart")}>
+        <div className="w-full max-w-xl">
+          <LineChart
+            label={g("chart")}
+            times={SAMPLE_TIMES}
+            values={SAMPLE_VALUES}
+            unit="%"
+            yRange={[0, 100]}
+          />
         </div>
       </Block>
 

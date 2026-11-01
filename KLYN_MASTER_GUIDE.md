@@ -676,9 +676,9 @@ Componentes base:
 - [x] Botão (primário, secundário, perigoso, fantasma)
 - [x] Campo de texto, busca, seleção, alternador, caixa de seleção
 - [x] Tooltip, menu, popover, diálogo de confirmação (Radix)
-- [ ] Tabela com ordenação e virtualização
+- [x] Tabela com ordenação e virtualização (implementação própria, sem dependência nova)
 - [x] Indicador de métrica (valor + unidade + janela + fonte)
-- [ ] Gráfico de linha em tempo real (uPlot) com eixos e unidades
+- [x] Gráfico de linha em tempo real (uPlot) com eixos e unidades
 - [x] Estados vazios, carregando, erro, "não disponível neste computador"
 - [x] Notificação (toast) de resultado honesto (sucesso, parcial, falha)
 - [x] Componente de pré-visualização de plano (lista de itens + confirmar)
@@ -1010,4 +1010,5 @@ Antes das fases seguintes:
 | 1.5 | 2026-11-01 | Portão da Fase 1 aprovado | Terra |
 | 1.6 | 2026-11-01 | Fase 2: D17–D19 (acento, i18n, logo); tokens, fontes, contraste marcados | Terra |
 | 1.7 | 2026-11-01 | Fase 2: shell (barra lateral, rotas, Configurações) | Terra |
-| 1.8 | 2026-11-01 | Fase 2: componentes base e galeria de revisão (faltam tabela e gráfico) | Terra |
+| 1.8 | 2026-11-01 | Fase 2: componentes base e galeria de revisão | Terra |
+| 1.9 | 2026-11-01 | Fase 2: tabela e gráfico; faltam revisão visual e portão | Terra |
