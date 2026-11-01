@@ -8,27 +8,34 @@ import {
 import { useTranslation } from "react-i18next";
 import { Sidebar } from "./components/Sidebar";
 import { MODULES, type ModuleId } from "./modules";
+import { ToastProvider } from "./components/ui/Toast";
+import { TooltipProvider } from "./components/ui/Tooltip";
 import { Dashboard } from "./pages/Dashboard";
+import { Gallery } from "./pages/Gallery";
 import { ModulePage } from "./pages/ModulePage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 function Shell() {
   const { t } = useTranslation();
   return (
-    <div className="flex h-full">
-      <a
-        href="#conteudo"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg"
-      >
-        {t("nav.skip")}
-      </a>
-      <Sidebar />
-      <main id="conteudo" tabIndex={-1} className="flex-1 overflow-auto p-8 outline-none">
-        <div className="mx-auto max-w-3xl">
-          <Outlet />
+    <TooltipProvider delayDuration={300}>
+      <ToastProvider>
+        <div className="flex h-full">
+          <a
+            href="#conteudo"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg"
+          >
+            {t("nav.skip")}
+          </a>
+          <Sidebar />
+          <main id="conteudo" tabIndex={-1} className="flex-1 overflow-auto p-8 outline-none">
+            <div className="mx-auto max-w-3xl">
+              <Outlet />
+            </div>
+          </main>
         </div>
-      </main>
-    </div>
+      </ToastProvider>
+    </TooltipProvider>
   );
 }
 
@@ -54,7 +61,18 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 });
 
-const routeTree = rootRoute.addChildren([dashboardRoute, ...moduleRoutes, settingsRoute]);
+const galleryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/componentes",
+  component: Gallery,
+});
+
+const routeTree = rootRoute.addChildren([
+  dashboardRoute,
+  ...moduleRoutes,
+  settingsRoute,
+  galleryRoute,
+]);
 
 /** Histórico em memória: o app não tem barra de endereços e o WebView não deve ficar com URLs. */
 export const router = createRouter({

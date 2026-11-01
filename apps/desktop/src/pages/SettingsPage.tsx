@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LANGUAGES, setLanguage, type Language } from "../i18n";
@@ -46,6 +47,13 @@ export function SettingsPage() {
           ))}
         </select>
       </label>
+
+      <div className="flex flex-col gap-1 text-sm">
+        <Link to="/componentes" className="w-fit text-accent underline underline-offset-4">
+          {t("gallery.open")}
+        </Link>
+        <span className="text-muted">{t("gallery.openHelp")}</span>
+      </div>
     </section>
   );
 }

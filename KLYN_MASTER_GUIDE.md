@@ -673,26 +673,26 @@ Fundamentos:
 - [x] Contraste WCAG AA verificado nos dois temas (teste automatizado)
 
 Componentes base:
-- [ ] Botão (primário, secundário, perigoso, fantasma)
-- [ ] Campo de texto, busca, seleção, alternador, caixa de seleção
-- [ ] Tooltip, menu, popover, diálogo de confirmação (Radix)
+- [x] Botão (primário, secundário, perigoso, fantasma)
+- [x] Campo de texto, busca, seleção, alternador, caixa de seleção
+- [x] Tooltip, menu, popover, diálogo de confirmação (Radix)
 - [ ] Tabela com ordenação e virtualização
-- [ ] Indicador de métrica (valor + unidade + janela + fonte)
+- [x] Indicador de métrica (valor + unidade + janela + fonte)
 - [ ] Gráfico de linha em tempo real (uPlot) com eixos e unidades
-- [ ] Estados vazios, carregando, erro, "não disponível neste computador"
-- [ ] Notificação (toast) de resultado honesto (sucesso, parcial, falha)
-- [ ] Componente de pré-visualização de plano (lista de itens + confirmar)
+- [x] Estados vazios, carregando, erro, "não disponível neste computador"
+- [x] Notificação (toast) de resultado honesto (sucesso, parcial, falha)
+- [x] Componente de pré-visualização de plano (lista de itens + confirmar)
 
 Shell:
 - [x] Barra lateral com os módulos (A–H + Configurações)
 - [x] Barra de título: nativa por ora (assumido, ainda não respondido pelo Terra; trocar é barato)
 - [x] Rotas tipadas para todos os módulos (telas vazias honestas)
 - [x] Tela de Configurações (idioma, tema)
-- [ ] Navegação completa por teclado
+- [x] Navegação completa por teclado (links, controles nativos/Radix, atalho de pular; revisar no WebView2)
 - [x] `prefers-reduced-motion` respeitado (durações zeradas nos tokens)
 
 Qualidade:
-- [ ] Testes de componentes
+- [x] Testes de componentes
 - [ ] Revisão visual no WebView2 (Windows)
 - [ ] Revisão visual no WebKitGTK (Linux)
 - [ ] Nenhum dado falso nas telas
@@ -1010,3 +1010,4 @@ Antes das fases seguintes:
 | 1.5 | 2026-11-01 | Portão da Fase 1 aprovado | Terra |
 | 1.6 | 2026-11-01 | Fase 2: D17–D19 (acento, i18n, logo); tokens, fontes, contraste marcados | Terra |
 | 1.7 | 2026-11-01 | Fase 2: shell (barra lateral, rotas, Configurações) | Terra |
+| 1.8 | 2026-11-01 | Fase 2: componentes base e galeria de revisão (faltam tabela e gráfico) | Terra |
