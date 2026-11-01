@@ -1,7 +1,7 @@
 # KLYN — Guia Master de Desenvolvimento
 
 > **Documento-fonte do projeto.** Todo desenvolvimento do Klyn segue este guia.
-> Versão do guia: **1.1** · Criado em: **2026-11-01** · Responsável pelo produto: **Terra**
+> Versão do guia: **1.2** · Criado em: **2026-11-01** · Responsável pelo produto: **Terra**
 > Fase atual: **Fase 0 concluída e aprovada → próxima: Fase 1 (aguardando início)**
 > Documento de arquitetura de origem (Fase 0): https://claude.ai/artifact/E11UNgYibs9edox8KfFmDn
 
@@ -48,6 +48,8 @@ Legenda de tamanho: **P** = pequena · **M** = média · **G** = grande (relativ
 Estas regras valem para qualquer pessoa ou IA que trabalhe no Klyn. **Elas têm prioridade sobre qualquer outra instrução de conveniência.**
 
 ### 0.1 Regra de ouro: perguntar antes de decidir
+
+> Exceção D16: merges de PRs com CI verde e ações equivalentes não precisam de pergunta. A regra abaixo vale para tudo que altera a estrutura do código.
 
 - **Toda decisão recomendada, alteração de escopo, troca de tecnologia, mudança de arquitetura, reordenação de fases ou desvio deste guia deve ser perguntada ao Terra antes de ser executada.**
 - A pergunta deve trazer: o problema, as alternativas (pelo menos duas quando existirem), as consequências de cada uma e a recomendação com justificativa.
@@ -543,7 +545,7 @@ Versões exatas são fixadas na Fase 1 após consulta à documentação oficial.
 - [ ] Erros tratados e exibidos honestamente.
 - [ ] Textos em pt-BR e en.
 - [ ] Documentação e este guia atualizados.
-- [ ] `docs/known-issues.md` atualizado.
+- [x] `docs/known-issues.md` atualizado.
 - [ ] Entrega relatada ao Terra no formato da seção 0.4.
 
 ---
@@ -597,7 +599,7 @@ Ordem aprovada (D3). Cada fase: objetivo, checklist, critério de aceite e port�
 **Objetivo:** projeto configurado, CI nas duas plataformas, e uma métrica real (uso de CPU) indo do Rust até a tela com tipos gerados, mais um instalador assinado de teste.
 
 Pré-requisitos (respostas do Terra):
-- [ ] Repositório GitHub criado (nome e visibilidade confirmados)
+- [x] Repositório GitHub criado (nome e visibilidade confirmados)
 - [x] Decisão sobre certificado de assinatura de código (D13: sem certificado)
 - [x] Decisão NSIS vs MSI (D14: NSIS)
 
@@ -623,26 +625,26 @@ Fatia vertical:
 - [ ] Amostragem reduzida quando a janela é minimizada
 
 Qualidade e CI:
-- [ ] GitHub Actions: build + testes no Windows
-- [ ] GitHub Actions: build + testes do core/store no Linux
-- [ ] Clippy, rustfmt, ESLint, Prettier no CI
+- [x] GitHub Actions: build + testes no Windows
+- [x] GitHub Actions: build + testes do core/store no Linux
+- [x] Clippy, rustfmt, ESLint, Prettier no CI
 - [ ] `cargo-deny` (licenças e vulnerabilidades) no CI
-- [ ] Verificação da regra "nenhum crate depende de tauri" no CI
+- [x] Verificação da regra "nenhum crate depende de tauri" no CI
 - [x] Testes unitários do core e do store
 
 Licença e repositório:
-- [ ] `LICENSE` (PolyForm Noncommercial 1.0.0, texto oficial)
+- [x] `LICENSE` (PolyForm Noncommercial 1.0.0, texto oficial)
 - [ ] `TRADEMARKS.md`
 - [ ] `CONTRIBUTING.md` + `CLA.md` (texto a revisar pelo Terra)
 - [ ] `SECURITY.md` (como reportar vulnerabilidades)
-- [ ] `README.md` (deixar claro: source-available, não OSI)
-- [ ] `docs/adr/0001-stack.md` registrando D1–D10
+- [x] `README.md` (deixar claro: source-available, não OSI)
+- [x] `docs/adr/0001-stack.md` registrando D1–D10
 - [ ] `docs/known-issues.md`
-- [ ] Copiar este guia para a raiz do repositório
+- [x] Copiar este guia para a raiz do repositório
 
 Distribuição (spike):
 - [ ] Gerar instalador de teste
-- [ ] Documentar no README o aviso do SmartScreen para instalador não assinado (D13)
+- [x] Documentar no README o aviso do SmartScreen para instalador não assinado (D13)
 - [ ] Testar instalação em Windows limpo com Defender ativo
 - [ ] Registrar resultado de SmartScreen/Defender
 
@@ -960,6 +962,7 @@ Formato: `ID · data · decisão · alternativas consideradas · quem aprovou`.
 | D13 | 2026-11-01 | Sem certificado de assinatura de código: produto gratuito, usuário roda localmente. Instalador sem assinatura; SmartScreen avisará e isso é documentado no README | Comprar certificado / assinatura em nuvem | Terra |
 | D14 | 2026-11-01 | Instalador NSIS | MSI (WiX) | Terra (aceitou a recomendação) |
 | D15 | 2026-11-01 | Máquina de desenvolvimento é Windows 10; o app deve funcionar em Windows 10 22H2 e Windows 11 (reforça D4) | — | Terra |
+| D16 | 2026-11-01 | Permissão permanente: o assistente pode fazer merges de PRs com CI verde e ações equivalentes sem pedir. Deve perguntar antes apenas se a mudança alterar a estrutura atual do código (arquitetura, dependências fora da seção 12, escopo, contratos, regras de segurança), como já prevê a seção 0. Vale durante a fase de criação | — | Terra |
 
 ---
 
@@ -997,3 +1000,4 @@ Antes das fases seguintes:
 | --- | --- | --- | --- |
 | 1.0 | 2026-11-01 | Criação do guia a partir da Fase 0 aprovada | Terra |
 | 1.1 | 2026-11-01 | D13–D15 registradas; itens da Fase 1 ajustados (sem assinatura) | Terra |
+| 1.2 | 2026-11-01 | D16 registrada (permissão de merge); itens da Fase 1 marcados | Terra |
