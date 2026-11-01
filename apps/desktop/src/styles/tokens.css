@@ -1,0 +1,61 @@
+/* Tokens de design do Klyn. Fonte única de cores, tipografia, espaço, raio, sombra e movimento.
+   Tema escuro é o padrão; o claro vem de [data-theme="light"]. Contraste WCAG AA verificado em tokens.test.ts. */
+:root {
+    --font-sans: "Geist Variable", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "Geist Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 32px;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+
+    --duration-fast: 120ms;
+    --duration-base: 200ms;
+    --ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+    /* Tema escuro (padrão) */
+    --color-bg: #0b0b0c;
+    --color-surface: #131315;
+    --color-surface-2: #1a1a1d;
+    --color-border: #2a2a2e;
+    --color-text: #ededee;
+    --color-text-muted: #9a9aa2;
+    --color-accent: #3aa6b9;
+    --color-accent-fg: #04161a;
+    --color-danger: #f0716b;
+    --color-danger-fg: #1a0605;
+    --color-success: #4ec58a;
+    --color-warning: #e3b341;
+    --shadow-md: 0 4px 16px rgb(0 0 0 / 0.45);
+    color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+    --color-bg: #fafafa;
+    --color-surface: #ffffff;
+    --color-surface-2: #f2f2f4;
+    --color-border: #dcdce0;
+    --color-text: #121214;
+    --color-text-muted: #5c5c66;
+    --color-accent: #0e6f83;
+    --color-accent-fg: #ffffff;
+    --color-danger: #b42318;
+    --color-danger-fg: #ffffff;
+    --color-success: #1a7f4b;
+    --color-warning: #8a5a00;
+    --shadow-md: 0 4px 16px rgb(0 0 0 / 0.12);
+    color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --duration-fast: 0ms;
+        --duration-base: 0ms;
+    }
+}

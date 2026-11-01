@@ -15,6 +15,10 @@ describe("toCpuView", () => {
     expect(toCpuView(base)).toMatchObject({ kind: "value", text: "12,3", unit: "%" });
   });
 
+  it("usa o separador decimal do idioma", () => {
+    expect(toCpuView(base, "en")).toMatchObject({ text: "12.3" });
+  });
+
   it("mantém o motivo quando indisponível e não inventa valor", () => {
     const view = toCpuView({ ...base, value: null, unavailableReason: "sem dado" });
     expect(view).toEqual({ kind: "unavailable", reason: "sem dado", source: "PDH" });

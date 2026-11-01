@@ -505,7 +505,7 @@ Versões exatas são fixadas na Fase 1 após consulta à documentação oficial.
 | TanStack Query + TanStack Router | Dados assíncronos e rotas tipadas |
 | Zustand | Estado de UI local |
 | Geist / Geist Mono (locais) | Tipografia |
-| i18n (biblioteca a escolher na Fase 2, **perguntar**) | pt-BR e en |
+| i18next + react-i18next | pt-BR e en |
 
 ### Ferramentas
 
@@ -662,15 +662,15 @@ Aceite:
 **Objetivo:** identidade visual própria, componentes base e layout navegável, usando dados reais da Fase 1.
 
 Pré-requisitos (perguntar ao Terra):
-- [ ] Cor de acento
-- [ ] Biblioteca de i18n
-- [ ] Logotipo/símbolo do Klyn (existe? quem cria?)
+- [x] Cor de acento (D17: azul-petróleo, #3aa6b9 escuro / #0e6f83 claro)
+- [x] Biblioteca de i18n (D18: i18next + react-i18next; pt-BR e en, mais idiomas depois)
+- [x] Logotipo/símbolo do Klyn (D19: SVG "K" geométrico; wordmark "Klyn" quando couber, só o K quando não)
 
 Fundamentos:
-- [ ] Tokens: cores (tema escuro e claro), tipografia, espaçamento, raio, sombra, duração de animação
-- [ ] Geist e Geist Mono embutidas localmente
-- [ ] Tailwind configurado para consumir os tokens
-- [ ] Contraste WCAG AA verificado nos dois temas
+- [x] Tokens: cores (tema escuro e claro), tipografia, espaçamento, raio, sombra, duração de animação
+- [x] Geist e Geist Mono embutidas localmente
+- [x] Tailwind configurado para consumir os tokens
+- [x] Contraste WCAG AA verificado nos dois temas (teste automatizado)
 
 Componentes base:
 - [ ] Botão (primário, secundário, perigoso, fantasma)
@@ -964,6 +964,9 @@ Formato: `ID · data · decisão · alternativas consideradas · quem aprovou`.
 | D14 | 2026-11-01 | Instalador NSIS | MSI (WiX) | Terra (aceitou a recomendação) |
 | D15 | 2026-11-01 | Máquina de desenvolvimento é Windows 10; o app deve funcionar em Windows 10 22H2 e Windows 11 (reforça D4) | — | Terra |
 | D16 | 2026-11-01 | Permissão permanente: o assistente pode fazer merges de PRs com CI verde e ações equivalentes sem pedir. Deve perguntar antes apenas se a mudança alterar a estrutura atual do código (arquitetura, dependências fora da seção 12, escopo, contratos, regras de segurança), como já prevê a seção 0. Vale durante a fase de criação | — | Terra |
+| D17 | 2026-11-01 | Cor de acento azul-petróleo (#3aa6b9 no escuro, #0e6f83 no claro) | Outras cores | Terra |
+| D18 | 2026-11-01 | i18n com i18next + react-i18next; pt-BR e en | LinguiJS, FormatJS | Terra |
+| D19 | 2026-11-01 | Logo: K geométrico em SVG, com wordmark quando couber | Contratar logo | Terra |
 
 ---
 
@@ -1005,3 +1008,4 @@ Antes das fases seguintes:
 | 1.3 | 2026-11-01 | Fase 1: itens de ambiente, instalador e CI marcados; docs/setup.md criado | Terra |
 | 1.4 | 2026-11-01 | Fase 1: cargo-deny, TRADEMARKS/CONTRIBUTING/CLA(rascunho)/SECURITY, resultados de CPU e Defender registrados; aguarda portão | Terra |
 | 1.5 | 2026-11-01 | Portão da Fase 1 aprovado | Terra |
+| 1.6 | 2026-11-01 | Fase 2: D17–D19 (acento, i18n, logo); tokens, fontes, contraste marcados | Terra |
