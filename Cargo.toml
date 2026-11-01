@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/klyn-core", "crates/klyn-platform", "crates/klyn-platform-windows", "crates/klyn-store"]
+members = ["crates/klyn-core", "crates/klyn-platform", "crates/klyn-platform-windows", "crates/klyn-store", "apps/desktop/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"

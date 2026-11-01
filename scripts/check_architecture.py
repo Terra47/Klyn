@@ -17,8 +17,9 @@ for i in members:
     deps = {d["name"] for d in p["dependencies"]}
     if p["name"] == "klyn-core" and deps & internal:
         errors.append(f"klyn-core não pode depender de crates internos: {sorted(deps & internal)}")
-    if p["name"].startswith("klyn-") and "tauri" in deps:
-        errors.append(f"{p['name']} não pode depender de tauri (somente apps/desktop/src-tauri)")
+    # Somente o shell (klyn-desktop, em apps/desktop/src-tauri) pode depender de tauri.
+    if p["name"].startswith("klyn-") and p["name"] != "klyn-desktop" and "tauri" in deps:
+        errors.append(f"{p['name']} não pode depender de tauri (somente klyn-desktop)")
 
 if errors:
     print("\n".join(errors))

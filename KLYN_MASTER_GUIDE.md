@@ -613,16 +613,17 @@ Ambiente:
 Estrutura inicial:
 - [x] `crates/klyn-core` (tipos base: `Metric`, `Unit`, `SampleWindow`, erros)
 - [x] `crates/klyn-platform` (trait `SystemMetrics` mínima)
+- [x] `crates/klyn-platform-windows` (CPU via PDH)
 - [ ] `crates/klyn-platform-windows` (implementação de uso de CPU via PDH)
 - [x] `crates/klyn-store` (SQLite + primeira migração: tabela `settings`)
-- [ ] `apps/desktop` (Tauri 2 + React + TS + Vite + Tailwind)
-- [ ] `tauri-specta` gerando `lib/ipc` automaticamente
+- [x] `apps/desktop` (Tauri 2 + React + TS + Vite + Tailwind)
+- [x] `tauri-specta` gerando `lib/ipc` automaticamente
 
 Fatia vertical:
-- [ ] Comando/canal que transmite uso de CPU (média de 1 s) para a UI
-- [ ] Tela mínima exibindo o valor com unidade e janela de amostragem
-- [ ] Taxa de eventos limitada no Rust
-- [ ] Amostragem reduzida quando a janela é minimizada
+- [x] Comando/canal que transmite uso de CPU (média de 1 s) para a UI
+- [x] Tela mínima exibindo o valor com unidade e janela de amostragem
+- [x] Taxa de eventos limitada no Rust
+- [x] Amostragem reduzida quando a janela é minimizada
 
 Qualidade e CI:
 - [x] GitHub Actions: build + testes no Windows

@@ -18,6 +18,23 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
+      - name: Dependências do Tauri no Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev \
+            libjavascriptcoregtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libssl-dev
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Instalar dependências do frontend
+        run: pnpm install --frozen-lockfile
+      - name: Construir o frontend (exigido pelo Tauri)
+        run: pnpm --filter @klyn/desktop build
       - name: Instalar toolchain fixada em rust-toolchain.toml
         run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
@@ -26,12 +43,42 @@ jobs:
       - name: clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: testes
+        if: runner.os == 'Linux'
         run: cargo test --workspace
+      # No Windows o executável de teste do shell Tauri falha ao carregar (0xc0000139,
+      # STATUS_ENTRYPOINT_NOT_FOUND: falta o manifesto do Common Controls v6, que só o binário
+      # recebe). Ele é compilado e analisado pelo clippy acima, e seus testes rodam no Linux.
+      # Ver docs/known-issues.md.
+      - name: testes (sem o shell Tauri)
+        if: runner.os == 'Windows'
+        run: cargo test --workspace --exclude klyn-desktop
+      - name: Tipos TypeScript gerados estão atualizados
+        if: runner.os == 'Linux'
+        run: git diff --exit-code -- apps/desktop/src/bindings.ts
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @klyn/desktop typecheck
+      - run: pnpm --filter @klyn/desktop lint
+      - run: pnpm --filter @klyn/desktop format:check
+      - run: pnpm --filter @klyn/desktop test
+      - run: pnpm --filter @klyn/desktop build
 
   architecture:
     name: Regras de arquitetura
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: klyn-core sem dependências internas e nenhum crate depende de tauri
+      - name: klyn-core sem dependências internas e só klyn-desktop depende de tauri
         run: python3 scripts/check_architecture.py
