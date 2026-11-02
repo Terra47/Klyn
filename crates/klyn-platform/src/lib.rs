@@ -1,7 +1,14 @@
 //! Portas (traits) que o núcleo usa para falar com o sistema operacional.
 //! Cada SO fornece um adaptador (`klyn-platform-windows`, `klyn-platform-linux`).
 
+pub mod model;
+
+use klyn_core::plan::{ApprovedPlan, PlanResult};
 use klyn_core::Metric;
+use model::{
+    DirEntry, InstalledApp, MemoryInfo, ProcessInfo, ServiceInfo, StartupItem, UptimeInfo,
+    VolumeInfo,
+};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -10,11 +17,58 @@ pub enum PlatformError {
     Unsupported(&'static str),
     #[error("falha ao ler o sistema: {0}")]
     Os(String),
+    #[error("acesso negado pelo sistema")]
+    AccessDenied,
+    #[error("o usuário recusou a elevação")]
+    ElevationDeclined,
+    #[error("o auxiliar elevado falhou: {0}")]
+    Helper(String),
 }
+
+pub type Result<T> = std::result::Result<T, PlatformError>;
 
 /// Leituras de métricas do sistema. Retorna `Metric` com valor medido ou indisponível,
 /// nunca um valor estimado sem rótulo.
 pub trait SystemMetrics: Send + Sync {
     /// Uso de CPU agregado, médio sobre a janela desde a última chamada.
-    fn cpu_usage(&self) -> Result<Metric, PlatformError>;
+    fn cpu_usage(&self) -> Result<Metric>;
+    /// Memória física: total e em uso, como o sistema reporta.
+    fn memory(&self) -> Result<MemoryInfo>;
+    /// Tempo desde a inicialização do sistema.
+    fn uptime(&self) -> Result<UptimeInfo>;
+    /// Volumes montados com espaço total e livre.
+    fn volumes(&self) -> Result<Vec<VolumeInfo>>;
+}
+
+/// Lista de processos. Campos que o SO nega são marcados explicitamente
+/// (`Access::Denied`), nunca preenchidos com zero.
+pub trait ProcessSource: Send + Sync {
+    fn processes(&self) -> Result<Vec<ProcessInfo>>;
+}
+
+/// Leitura (somente leitura) de diretórios, para medir e listar candidatos à limpeza.
+/// Nunca segue links simbólicos/junctions: eles aparecem como entradas `is_link`.
+pub trait FileSystemScanner: Send + Sync {
+    fn list_dir(&self, path: &str) -> Result<Vec<DirEntry>>;
+}
+
+/// Itens de inicialização (pasta Startup, chaves Run, tarefas de logon).
+pub trait StartupRegistry: Send + Sync {
+    fn startup_items(&self) -> Result<Vec<StartupItem>>;
+}
+
+/// Serviços do sistema (leitura).
+pub trait ServiceControl: Send + Sync {
+    fn services(&self) -> Result<Vec<ServiceInfo>>;
+}
+
+/// Aplicativos instalados (leitura).
+pub trait AppInventory: Send + Sync {
+    fn installed_apps(&self) -> Result<Vec<InstalledApp>>;
+}
+
+/// Execução de um plano aprovado com privilégios elevados (UAC por operação).
+/// O executor deve revalidar cada item antes de agir.
+pub trait Elevation: Send + Sync {
+    fn execute(&self, plan: &ApprovedPlan) -> Result<PlanResult>;
 }

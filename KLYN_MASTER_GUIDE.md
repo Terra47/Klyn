@@ -560,7 +560,7 @@ Ordem aprovada (D3). Cada fase: objetivo, checklist, critério de aceite e port�
 - [ ] **Fase 1** · M — Ambiente, CI e fatia vertical
 - [ ] **Fase 2** · M — Design system e shell da UI
 - [ ] **Fase 3** · G — Núcleo Rust, integração Windows e base de segurança
-- [ ] **Portão 1** — instalador assinado mostra CPU real e o auxiliar passa nos testes de ataque
+- [ ] **Portão 1** — instalador (sem assinatura, D13) mostra CPU real e o auxiliar passa nos testes de ataque
 - [ ] **Fase 4** · M — Dashboard e Performance
 - [ ] **Fase 5** · P — Memória e processos
 - [ ] **Fase 6** · G — Armazenamento e limpeza
@@ -596,7 +596,7 @@ Ordem aprovada (D3). Cada fase: objetivo, checklist, critério de aceite e port�
 
 ### FASE 1 — Ambiente, CI e fatia vertical · M
 
-**Objetivo:** projeto configurado, CI nas duas plataformas, e uma métrica real (uso de CPU) indo do Rust até a tela com tipos gerados, mais um instalador assinado de teste.
+**Objetivo:** projeto configurado, CI nas duas plataformas, e uma métrica real (uso de CPU) indo do Rust até a tela com tipos gerados, mais um instalador de teste (sem assinatura, D13).
 
 Pré-requisitos (respostas do Terra):
 - [x] Repositório GitHub criado (nome e visibilidade confirmados)
@@ -708,8 +708,8 @@ Aceite:
 **Objetivo:** portas e adaptadores Windows completos para leitura, modelo Plan/Apply, diário de operações e `klyn-helper` seguro.
 
 Núcleo:
-- [ ] `klyn-services` criado
-- [ ] Portas: `SystemMetrics`, `ProcessSource`, `FileSystemScanner`, `StartupRegistry`, `ServiceControl`, `AppInventory`, `Elevation`
+- [x] `klyn-services` criado
+- [x] Portas: `SystemMetrics`, `ProcessSource`, `FileSystemScanner`, `StartupRegistry`, `ServiceControl`, `AppInventory`, `Elevation`
 - [x] Modelo `Plan` / `PlanItem` / `PlanId` / `PlanResult` (sucesso, parcial, falha por item)
 - [x] Políticas: caminhos protegidos, serviços protegidos, processos críticos (listas em rascunho — **pendente revisão da Terra**)
 - [x] Testes negativos das políticas
@@ -745,7 +745,7 @@ Segurança:
 Aceite:
 - [ ] Todos os testes de ataque falham como esperado (ataque bloqueado)
 - [ ] **Portão da Fase 3 — aprovação do Terra**
-- [ ] **PORTÃO 1 — instalador assinado mostra CPU real e o auxiliar passa nos testes de ataque**
+- [ ] **PORTÃO 1 — instalador (sem assinatura, D13) mostra CPU real e o auxiliar passa nos testes de ataque**
 
 ---
 
@@ -1019,3 +1019,4 @@ Antes das fases seguintes:
 | 1.12 | 2026-11-02 | Barra lateral mostra só o nome "Klyn", sem o símbolo (pedido do Terra); o K segue como ícone do app | Terra |
 | 1.13 | 2026-11-02 | Portão da Fase 2 aprovado | Terra |
 | 1.14 | 2026-11-02 | Fase 3 (fatia 1): modelo Plan/Apply, normalização de caminhos e políticas de proteção no klyn-core | Claude |
+| 1.15 | 2026-11-02 | Fase 3 (fatia 2): portas em klyn-platform e crate klyn-services (casos de uso que montam planos); Portão 1 sem assinatura (D13 confirmada pela Terra) | Claude |

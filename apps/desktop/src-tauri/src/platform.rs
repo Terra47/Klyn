@@ -2,6 +2,8 @@
 
 #[cfg(not(windows))]
 use klyn_core::Metric;
+#[cfg(not(windows))]
+use klyn_platform::model::{MemoryInfo, UptimeInfo, VolumeInfo};
 use klyn_platform::{PlatformError, SystemMetrics};
 
 #[cfg(windows)]
@@ -24,5 +26,19 @@ impl SystemMetrics for Unsupported {
         Err(PlatformError::Unsupported(
             "leitura de CPU nesta plataforma",
         ))
+    }
+
+    fn memory(&self) -> Result<MemoryInfo, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "leitura de memória nesta plataforma",
+        ))
+    }
+
+    fn uptime(&self) -> Result<UptimeInfo, PlatformError> {
+        Err(PlatformError::Unsupported("tempo ligado nesta plataforma"))
+    }
+
+    fn volumes(&self) -> Result<Vec<VolumeInfo>, PlatformError> {
+        Err(PlatformError::Unsupported("volumes nesta plataforma"))
     }
 }

@@ -1718,6 +1718,7 @@ name = "klyn-platform"
 version = "0.1.0"
 dependencies = [
  "klyn-core",
+ "serde",
  "thiserror 2.0.21",
 ]
 
@@ -1728,6 +1729,15 @@ dependencies = [
  "klyn-core",
  "klyn-platform",
  "windows",
+]
+
+[[package]]
+name = "klyn-services"
+version = "0.1.0"
+dependencies = [
+ "klyn-core",
+ "klyn-platform",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

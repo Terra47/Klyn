@@ -2,6 +2,7 @@
 
 use crate::convert::cpu_metric;
 use klyn_core::{Metric, SampleWindow};
+use klyn_platform::model::{MemoryInfo, UptimeInfo, VolumeInfo};
 use klyn_platform::{PlatformError, SystemMetrics};
 use std::sync::Mutex;
 use std::time::Instant;
@@ -91,6 +92,25 @@ impl Drop for WindowsMetrics {
 }
 
 impl SystemMetrics for WindowsMetrics {
+    // Memória, uptime e volumes chegam na fatia dos adaptadores Windows.
+    fn memory(&self) -> Result<MemoryInfo, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "leitura de memória (ainda não implementada)",
+        ))
+    }
+
+    fn uptime(&self) -> Result<UptimeInfo, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "tempo ligado (ainda não implementado)",
+        ))
+    }
+
+    fn volumes(&self) -> Result<Vec<VolumeInfo>, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "volumes (ainda não implementado)",
+        ))
+    }
+
     fn cpu_usage(&self) -> Result<Metric, PlatformError> {
         let mut state = self
             .state

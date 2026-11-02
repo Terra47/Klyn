@@ -1,0 +1,14 @@
+[package]
+license-file.workspace = true
+publish.workspace = true
+name = "klyn-services"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+klyn-core = { version = "0.1.0", path = "../klyn-core" }
+klyn-platform = { version = "0.1.0", path = "../klyn-platform" }
+thiserror = "2"
+
+[lints]
+workspace = true

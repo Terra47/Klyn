@@ -7,6 +7,7 @@ edition.workspace = true
 
 [dependencies]
 klyn-core = { version = "0.1.0", path = "../klyn-core" }
+serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2"
 
 [lints]
