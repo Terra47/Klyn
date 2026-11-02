@@ -28,7 +28,7 @@ export function Sidebar() {
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-surface">
       <div className="px-5 pb-4 pt-6">
-        <Logo />
+        <Logo variant="wordmark" />
       </div>
       <nav aria-label={t("nav.label")} className="flex flex-1 flex-col gap-1 overflow-auto px-3">
         {MODULES.map(({ id, path, icon }) => (

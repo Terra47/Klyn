@@ -1016,3 +1016,4 @@ Antes das fases seguintes:
 | 1.9 | 2026-11-01 | Fase 2: tabela e gráfico; faltam revisão visual e portão | Terra |
 | 1.10 | 2026-11-01 | Fase 2: revisão no Linux, ícones do app a partir do logo; faltam revisão no Windows e portão | Terra |
 | 1.11 | 2026-11-02 | Fase 2: D20 (preto e branco, layout de referência) e D21 (controles próprios); Select e alternador de segmentos próprios, painel e barra lateral redesenhados | Terra |
+| 1.12 | 2026-11-02 | Barra lateral mostra só o nome "Klyn", sem o símbolo (pedido do Terra); o K segue como ícone do app | Terra |
