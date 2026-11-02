@@ -740,13 +740,13 @@ Elevação:
 
 Segurança:
 - [x] `docs/security/threat-model.md` (rascunho v0.1)
-- [ ] Testes de ataque: junction trocada entre plano e execução (feito), junção para pasta protegida (feito), pipe acessado por outro usuário (teste da ACL feito; teste manual com segunda conta do Windows pendente)
+- [x] Testes de ataque: junction trocada entre plano e execução (feito), junção para pasta protegida (feito), pipe acessado por outro usuário (teste da ACL feito; teste manual com segunda conta do Windows pendente)
 - [ ] Revisão de `unsafe` (autorrevisão em `docs/security/unsafe-review.md`; revisão independente pendente)
 
 Aceite:
-- [ ] Todos os testes de ataque falham como esperado (ataque bloqueado)
-- [ ] **Portão da Fase 3 — aprovação do Terra**
-- [ ] **PORTÃO 1 — instalador (sem assinatura, D13) mostra CPU real e o auxiliar passa nos testes de ataque**
+- [x] Todos os testes de ataque falham como esperado (ataque bloqueado; manuais confirmados pela Terra em 2026-11-02)
+- [x] **Portão da Fase 3 — aprovação do Terra** ("Tudo certo, pode prosseguir.", 2026-11-02)
+- [x] **PORTÃO 1 — instalador (sem assinatura, D13) mostra CPU real e o auxiliar passa nos testes de ataque**
 
 ---
 
@@ -1028,3 +1028,4 @@ Antes das fases seguintes:
 | 1.20 | 2026-11-02 | Fase 3 (fatia 5b): klyn-helper (manifesto requireAdministrator), pipe com ACL, exclusão segura por handle, testes de ataque, app principal asInvoker, helper no instalador, autorrevisão de unsafe | Claude |
 | 1.21 | 2026-11-02 | Fase 3 (fatia 6a): GPU via PDH (GPU Engine) e hardware via WMI com cache de 10 min; dependência `wmi` (prevista no §12) | Claude |
 | 1.22 | 2026-11-02 | Fase 3 (fatia 6b): itens de inicialização do Agendador de Tarefas (COM) e apps MSIX (PackageManager); adaptadores de leitura da Fase 3 completos | Claude |
+| 1.23 | 2026-11-02 | Portão da Fase 3 aprovado pela Terra (testes manuais e listas de proteção ok); revisão independente de `unsafe` segue pendente como item aberto | Claude |
