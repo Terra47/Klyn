@@ -774,7 +774,7 @@ Performance:
 
 Qualidade:
 - [ ] Comparação manual com o Gerenciador de Tarefas documentada
-- [~] Orçamento de consumo medido no CI (medição pronta, só avisa): 1ª leitura no runner windows-latest (2 núcleos) = CPU 0,66 % da máquina, RAM 347 MB em 7 processos (app + WebView2). CPU dentro de 1 %; RAM acima de 150 MB — **decisão da Terra**: o orçamento vale só para o processo Rust ou para a árvore toda com WebView2?
+- [x] Orçamento de consumo medido no CI e aplicado (falha o CI): vale para o processo Rust (decisão da Terra em 2026-11-02). Medição no runner windows-latest: CPU 0,07 %, RAM 36 MB (limite 1 % e 150 MB). A árvore com WebView2 (350 MB, CPU 0,69 %) é só informada.
 - [ ] **Portão da Fase 4 — aprovação do Terra**
 
 ---
@@ -968,6 +968,7 @@ Formato: `ID · data · decisão · alternativas consideradas · quem aprovou`.
 | D17 | 2026-11-01 | Cor de acento azul-petróleo (#3aa6b9 no escuro, #0e6f83 no claro). **Substituída pela D20** | Outras cores | Terra |
 | D18 | 2026-11-01 | i18n com i18next + react-i18next; pt-BR e en | LinguiJS, FormatJS | Terra |
 | D19 | 2026-11-01 | Logo: K geométrico em SVG, com wordmark quando couber | Contratar logo | Terra |
+| D20 | 2026-11-02 | Orçamento de consumo (1 % CPU, 150 MB RAM) vale para o processo Rust; WebView2 só informado | Árvore toda com ~400 MB; manter 150 MB na árvore (trocaria a arquitetura) | Terra |
 | D20 | 2026-11-02 | Identidade visual **preto e branco**, nada azul; layout de referência do Terra (DiskCleaner): barra lateral com ícone ativo invertido, cartões de métrica, atalhos, alternador de tema e idioma no rodapé. "Acento" = tinta de maior destaque (branco no escuro, preto no claro) | Cor de acento | Terra |
 | D21 | 2026-11-02 | Todos os controles (seleção, campo, botão, alternador, diálogo, etc.) têm **design próprio**; nada com a aparência padrão do navegador/WebView. Primitivos sem estilo (Radix) só dão acessibilidade | Controles nativos estilizados | Terra |
 
@@ -1038,3 +1039,4 @@ Antes das fases seguintes:
 | 1.30 | 2026-11-02 | Fase 4 (fatia 6): CPU por processo — campo aditivo `cpu_time_100ns` em `ProcessInfo` (GetProcessTimes), `klyn-core::process_cpu::ProcessCpuTracker` (delta ÷ relógio ÷ núcleos, sem dado na 1ª leitura, PID reaproveitado detectado), coluna CPU na página Desempenho | Claude |
 | 1.31 | 2026-11-02 | Fase 4 (fatia 7): diagnóstico de processo com CPU alta sustentada (`ProcessDiagnostics`, limite 25 % / 5 min — padrão proposto, ajustável pela Terra); corrige texto em inglês de `performance.cpuWarming` | Claude |
 | 1.32 | 2026-11-02 | Fase 4 (fatia 8): medição de consumo em repouso no CI (`scripts/measure-budget.ps1`); **corrige defeito real**: o .exe de release não abria (manifesto embutido com acentos = XML inválido); 1ª medição: CPU 0,66 %, RAM 347 MB (árvore com WebView2) | Claude |
+| 1.33 | 2026-11-02 | Fase 4: decisão da Terra (D20): orçamento de consumo vale para o processo Rust; `measure-budget.ps1` separa processo Rust e árvore com WebView2 e agora falha o CI (`-Enforce`); 1ª medição: Rust 0,07 % CPU / 36 MB, árvore 350 MB | Claude |
