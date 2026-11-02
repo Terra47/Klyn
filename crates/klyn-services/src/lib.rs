@@ -134,13 +134,13 @@ mod tests {
                     name: "WinDefend".into(),
                     display_name: "Microsoft Defender".into(),
                     state: ServiceState::Running,
-                    start_mode: ServiceStartMode::Automatic,
+                    start_mode: Access::Available(ServiceStartMode::Automatic),
                 },
                 ServiceInfo {
                     name: "Spooler".into(),
                     display_name: "Spooler".into(),
                     state: ServiceState::Running,
-                    start_mode: ServiceStartMode::Automatic,
+                    start_mode: Access::Available(ServiceStartMode::Automatic),
                 },
             ])
         }

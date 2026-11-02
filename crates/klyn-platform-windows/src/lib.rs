@@ -10,3 +10,32 @@ mod pdh;
 
 #[cfg(windows)]
 pub use pdh::WindowsMetrics;
+
+#[cfg(windows)]
+mod sysinfo;
+
+#[cfg(windows)]
+mod processes;
+#[cfg(windows)]
+pub use processes::WindowsProcesses;
+
+#[cfg(windows)]
+mod apps;
+#[cfg(windows)]
+mod registry;
+#[cfg(windows)]
+mod startup;
+#[cfg(windows)]
+pub use apps::WindowsApps;
+#[cfg(windows)]
+pub use startup::WindowsStartup;
+
+#[cfg(windows)]
+mod services;
+#[cfg(windows)]
+pub use services::WindowsServices;
+
+#[cfg(windows)]
+mod fs;
+#[cfg(windows)]
+pub use fs::WindowsScanner;

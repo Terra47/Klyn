@@ -92,23 +92,16 @@ impl Drop for WindowsMetrics {
 }
 
 impl SystemMetrics for WindowsMetrics {
-    // Memória, uptime e volumes chegam na fatia dos adaptadores Windows.
     fn memory(&self) -> Result<MemoryInfo, PlatformError> {
-        Err(PlatformError::Unsupported(
-            "leitura de memória (ainda não implementada)",
-        ))
+        crate::sysinfo::memory()
     }
 
     fn uptime(&self) -> Result<UptimeInfo, PlatformError> {
-        Err(PlatformError::Unsupported(
-            "tempo ligado (ainda não implementado)",
-        ))
+        crate::sysinfo::uptime()
     }
 
     fn volumes(&self) -> Result<Vec<VolumeInfo>, PlatformError> {
-        Err(PlatformError::Unsupported(
-            "volumes (ainda não implementado)",
-        ))
+        crate::sysinfo::volumes()
     }
 
     fn cpu_usage(&self) -> Result<Metric, PlatformError> {

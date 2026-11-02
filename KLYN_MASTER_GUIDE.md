@@ -715,14 +715,14 @@ Núcleo:
 - [x] Testes negativos das políticas
 
 Adaptadores Windows (somente leitura):
-- [ ] CPU, RAM, uptime (PDH e APIs de memória)
+- [x] CPU, RAM, uptime (PDH e APIs de memória)
 - [ ] GPU via contadores PDH
-- [ ] Processos (com "acesso negado" explícito)
+- [x] Processos (com "acesso negado" explícito)
 - [ ] Hardware via WMI/CIM com cache
-- [ ] Volumes e espaço livre
-- [ ] Itens de inicialização (Run, Startup, Agendador, StartupApproved)
-- [ ] Serviços (leitura)
-- [ ] Apps instalados (Uninstall + MSIX)
+- [x] Volumes e espaço livre
+- [ ] Itens de inicialização (feito: Run, Startup, StartupApproved; falta: Agendador de Tarefas)
+- [x] Serviços (leitura)
+- [ ] Apps instalados (feito: Uninstall; falta: MSIX)
 
 Persistência:
 - [ ] Migrações: diário de operações (append-only), configurações
@@ -1020,3 +1020,4 @@ Antes das fases seguintes:
 | 1.13 | 2026-11-02 | Portão da Fase 2 aprovado | Terra |
 | 1.14 | 2026-11-02 | Fase 3 (fatia 1): modelo Plan/Apply, normalização de caminhos e políticas de proteção no klyn-core | Claude |
 | 1.15 | 2026-11-02 | Fase 3 (fatia 2): portas em klyn-platform e crate klyn-services (casos de uso que montam planos); Portão 1 sem assinatura (D13 confirmada pela Terra) | Claude |
+| 1.16 | 2026-11-02 | Fase 3 (fatia 3): adaptadores Windows de leitura (RAM, uptime, volumes, processos, serviços, apps, inicialização, scanner sem seguir reparse points) | Claude |

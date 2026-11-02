@@ -76,12 +76,12 @@ pub enum ServiceState {
     Other,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ServiceInfo {
     pub name: String,
     pub display_name: String,
     pub state: ServiceState,
-    pub start_mode: klyn_core::plan::ServiceStartMode,
+    pub start_mode: Access<klyn_core::plan::ServiceStartMode>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
