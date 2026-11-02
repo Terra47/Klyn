@@ -40,6 +40,33 @@ pub enum Operation {
     },
 }
 
+impl Operation {
+    /// Nome estável do tipo de operação (usado no diário).
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Operation::DeletePath { .. } => "delete_path",
+            Operation::SetServiceStartMode { .. } => "set_service_start_mode",
+            Operation::EndProcess { .. } => "end_process",
+            Operation::SetStartupItemEnabled { .. } => "set_startup_item_enabled",
+        }
+    }
+
+    /// Alvo legível da operação (caminho, serviço, processo ou item).
+    pub fn target(&self) -> String {
+        match self {
+            Operation::DeletePath { path } => path.clone(),
+            Operation::SetServiceStartMode { name, mode } => format!("{name} -> {mode:?}"),
+            Operation::EndProcess { pid, image_name } => format!("{image_name} (pid {pid})"),
+            Operation::SetStartupItemEnabled { item_id, enabled } => {
+                format!(
+                    "{item_id} -> {}",
+                    if *enabled { "ativado" } else { "desativado" }
+                )
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlanItem {
     pub id: u32,

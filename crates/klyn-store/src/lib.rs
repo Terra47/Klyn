@@ -1,5 +1,8 @@
 //! Persistência local em SQLite: configurações e (nas próximas fases) diário e histórico.
 
+mod journal;
+pub use journal::JournalEntry;
+
 use rusqlite::{params, Connection, OptionalExtension};
 use rusqlite_migration::{Migrations, M};
 use std::path::Path;
@@ -16,12 +19,15 @@ pub enum StoreError {
 pub type Result<T> = std::result::Result<T, StoreError>;
 
 fn migrations() -> Migrations<'static> {
-    Migrations::new(vec![M::up(
-        "CREATE TABLE settings (
+    Migrations::new(vec![
+        M::up(
+            "CREATE TABLE settings (
             key   TEXT PRIMARY KEY NOT NULL,
             value TEXT NOT NULL
         ) STRICT;",
-    )])
+        ),
+        M::up(journal::MIGRATION),
+    ])
 }
 
 pub struct Store {

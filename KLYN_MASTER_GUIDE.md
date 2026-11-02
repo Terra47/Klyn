@@ -725,8 +725,8 @@ Adaptadores Windows (somente leitura):
 - [ ] Apps instalados (feito: Uninstall; falta: MSIX)
 
 Persistência:
-- [ ] Migrações: diário de operações (append-only), configurações
-- [ ] API de leitura/exportação do diário
+- [x] Migrações: diário de operações (append-only), configurações
+- [x] API de leitura/exportação do diário (leitura paginada e exportação completa em `klyn-store`; o formato de arquivo JSON/CSV fica no shell, que já tem `serde_json`, sem nova dependência)
 
 Elevação:
 - [ ] `klyn-elevation`: protocolo tipado e versionado
@@ -1021,3 +1021,4 @@ Antes das fases seguintes:
 | 1.14 | 2026-11-02 | Fase 3 (fatia 1): modelo Plan/Apply, normalização de caminhos e políticas de proteção no klyn-core | Claude |
 | 1.15 | 2026-11-02 | Fase 3 (fatia 2): portas em klyn-platform e crate klyn-services (casos de uso que montam planos); Portão 1 sem assinatura (D13 confirmada pela Terra) | Claude |
 | 1.16 | 2026-11-02 | Fase 3 (fatia 3): adaptadores Windows de leitura (RAM, uptime, volumes, processos, serviços, apps, inicialização, scanner sem seguir reparse points) | Claude |
+| 1.17 | 2026-11-02 | Fase 3 (fatia 4): diário de operações append-only (gatilhos recusam UPDATE/DELETE) com leitura paginada e exportação | Claude |
