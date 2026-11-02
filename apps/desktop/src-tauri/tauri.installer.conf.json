@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "../../../target/release/klyn-helper.exe": "klyn-helper.exe"
+    }
+  }
+}

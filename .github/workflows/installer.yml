@@ -27,9 +27,23 @@ jobs:
       - name: Instalar toolchain fixada em rust-toolchain.toml
         run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
+      - name: Compilar o klyn-helper (vai junto no instalador)
+        run: cargo build --release -p klyn-helper
       - name: Gerar instalador
         working-directory: apps/desktop
-        run: pnpm tauri build --bundles nsis
+        run: pnpm tauri build --bundles nsis --config src-tauri/tauri.installer.conf.json
+      - name: Conferir manifestos de elevação (asInvoker no app, requireAdministrator no helper)
+        shell: pwsh
+        run: |
+          function Has($path, $text) {
+            $bytes = [System.IO.File]::ReadAllBytes($path)
+            $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
+            return $ascii.Contains($text)
+          }
+          if (-not (Has "target/release/klyn-desktop.exe" "asInvoker")) { throw "klyn-desktop.exe sem asInvoker" }
+          if (Has "target/release/klyn-desktop.exe" "requireAdministrator") { throw "klyn-desktop.exe não pode pedir administrador" }
+          if (-not (Has "target/release/klyn-helper.exe" "requireAdministrator")) { throw "klyn-helper.exe sem requireAdministrator" }
+          Write-Host "manifestos ok"
       - name: SHA-256 do instalador
         shell: pwsh
         run: |

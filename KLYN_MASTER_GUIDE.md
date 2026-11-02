@@ -731,17 +731,17 @@ Persistência:
 
 Elevação:
 - [x] `klyn-elevation`: protocolo tipado e versionado (JSON com tamanho prefixado, limite de 1 MiB, `deny_unknown_fields`; `serde_json` aprovado pela Terra)
-- [ ] `klyn-helper`: binário com manifesto `requireAdministrator`
-- [ ] Named pipe com ACL restrita ao usuário atual
+- [x] `klyn-helper`: binário com manifesto `requireAdministrator` (teste confere o manifesto; vai junto no instalador)
+- [x] Named pipe com ACL restrita ao usuário atual (SDDL só com o usuário e Administradores, criado pelo app com nome aleatório e `FIRST_PIPE_INSTANCE`; o helper confere o servidor)
 - [x] Revalidação de cada item pelas políticas do Core (`run_request`: reaprova o plano inteiro e confere cada item antes de agir)
-- [ ] Abertura sem seguir reparse points, verificação de caminho pelo handle, exclusão pelo handle
-- [ ] Resultado item por item e encerramento
-- [ ] App principal com manifesto `asInvoker`
+- [x] Abertura sem seguir reparse points, verificação de caminho pelo handle, exclusão pelo handle (`delete_path_safely`)
+- [x] Resultado item por item e encerramento (helper trata UM pedido e sai)
+- [x] App principal com manifesto `asInvoker` (manifesto explícito; o CI do instalador confere)
 
 Segurança:
 - [x] `docs/security/threat-model.md` (rascunho v0.1)
-- [ ] Testes de ataque: junction trocada entre plano e execução, symlink para System32, pipe acessado por outro usuário
-- [ ] Revisão de `unsafe`
+- [ ] Testes de ataque: junction trocada entre plano e execução (feito), junção para pasta protegida (feito), pipe acessado por outro usuário (teste da ACL feito; teste manual com segunda conta do Windows pendente)
+- [ ] Revisão de `unsafe` (autorrevisão em `docs/security/unsafe-review.md`; revisão independente pendente)
 
 Aceite:
 - [ ] Todos os testes de ataque falham como esperado (ataque bloqueado)
@@ -1025,3 +1025,4 @@ Antes das fases seguintes:
 | 1.17 | 2026-11-02 | Fase 3 (fatia 4): diário de operações append-only (gatilhos recusam UPDATE/DELETE) com leitura paginada e exportação | Claude |
 | 1.18 | 2026-11-02 | Tema padrão sempre escuro (sem escolha salva) e barra de título nativa confirmados pela Terra | Claude |
 | 1.19 | 2026-11-02 | Fase 3 (fatia 5a): crate klyn-elevation (protocolo + revalidação); `Plan` valida invariantes ao desserializar; `serde_json` adicionado (aprovado pela Terra); modelo de ameaças v0.1 | Claude |
+| 1.20 | 2026-11-02 | Fase 3 (fatia 5b): klyn-helper (manifesto requireAdministrator), pipe com ACL, exclusão segura por handle, testes de ataque, app principal asInvoker, helper no instalador, autorrevisão de unsafe | Claude |

@@ -70,5 +70,7 @@ pub trait AppInventory: Send + Sync {
 /// Execução de um plano aprovado com privilégios elevados (UAC por operação).
 /// O executor deve revalidar cada item antes de agir.
 pub trait Elevation: Send + Sync {
-    fn execute(&self, plan: &ApprovedPlan) -> Result<PlanResult>;
+    /// `strongly_confirmed`: itens que o usuário confirmou de forma reforçada; o auxiliar
+    /// revalida e recusa o plano se faltar alguma confirmação.
+    fn execute(&self, plan: &ApprovedPlan, strongly_confirmed: &[u32]) -> Result<PlanResult>;
 }

@@ -39,3 +39,16 @@ pub use services::WindowsServices;
 mod fs;
 #[cfg(windows)]
 pub use fs::WindowsScanner;
+
+#[cfg(windows)]
+mod safe_delete;
+#[cfg(windows)]
+pub use safe_delete::delete_path_safely;
+
+#[cfg(windows)]
+pub mod identity;
+
+#[cfg(windows)]
+mod elevation;
+#[cfg(windows)]
+pub use elevation::{create_pipe_server, pipe_sddl, WindowsElevation};

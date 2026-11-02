@@ -1724,6 +1724,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "klyn-helper"
+version = "0.1.0"
+dependencies = [
+ "klyn-core",
+ "klyn-elevation",
+ "klyn-platform-windows",
+ "windows",
+]
+
+[[package]]
 name = "klyn-platform"
 version = "0.1.0"
 dependencies = [
@@ -1737,6 +1747,7 @@ name = "klyn-platform-windows"
 version = "0.1.0"
 dependencies = [
  "klyn-core",
+ "klyn-elevation",
  "klyn-platform",
  "windows",
 ]

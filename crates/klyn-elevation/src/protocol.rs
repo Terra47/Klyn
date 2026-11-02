@@ -50,5 +50,7 @@ pub enum RejectReason {
     NeedsStrongConfirmation {
         item_ids: Vec<u32>,
     },
+    /// O usuário informado no pedido não é o dono do processo que iniciou o auxiliar.
+    IdentityMismatch,
     Malformed,
 }
