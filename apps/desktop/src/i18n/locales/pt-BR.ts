@@ -72,6 +72,23 @@ export const ptBR = {
     openHelp: "Para revisar a aparência dos componentes.",
   },
   common: { close: "Fechar" },
+  performance: {
+    name: "Processo",
+    pid: "PID",
+    memory: "Memória",
+    threads: "Threads",
+    flag: "Destaque",
+    highMemory: "Memória alta",
+    search: "Buscar por nome, caminho ou PID",
+    loading: "Carregando processos…",
+    count: "{{shown}} de {{total}} processos",
+    caption: "Processos em execução",
+    error: "Não foi possível listar os processos",
+    denied: "O Windows negou o acesso a este dado",
+    deniedShort: "Negado",
+    criterion:
+      "Destaque: processo com memória residente (working set) a partir de {{limit}}. O critério é só este; ele não significa que o processo esteja com problema. Memória por processo é um valor real do sistema; uso de CPU por processo ainda não é exibido.",
+  },
   dashboard: {
     welcome: "Bem-vindo ao Klyn",
     subtitle: "Monitore e mantenha o seu computador com transparência.",

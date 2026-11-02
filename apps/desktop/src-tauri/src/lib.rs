@@ -3,7 +3,7 @@
 mod dto;
 mod platform;
 
-use dto::{CpuSample, GpuDto, MemoryDto, Reading, Snapshot, VolumeDto};
+use dto::{CpuSample, GpuDto, MemoryDto, ProcessDto, Reading, Snapshot, VolumeDto};
 use specta_typescript::Typescript;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -130,11 +130,23 @@ async fn stream_snapshot(
     }
 }
 
+/// Lista os processos agora. A coleta roda fora da thread de interface.
+#[tauri::command]
+#[specta::specta]
+async fn list_processes() -> Result<Vec<ProcessDto>, String> {
+    tauri::async_runtime::spawn_blocking(|| platform::process_source().processes())
+        .await
+        .map_err(|e| e.to_string())?
+        .map(|list| list.into_iter().map(ProcessDto::from).collect())
+        .map_err(|e| e.to_string())
+}
+
 fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         set_window_visible,
         stream_cpu,
-        stream_snapshot
+        stream_snapshot,
+        list_processes
     ])
 }
 

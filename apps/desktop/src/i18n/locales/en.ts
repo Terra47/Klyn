@@ -76,6 +76,23 @@ export const en: Messages = {
     openHelp: "To review how the components look.",
   },
   common: { close: "Close" },
+  performance: {
+    name: "Process",
+    pid: "PID",
+    memory: "Memory",
+    threads: "Threads",
+    flag: "Flag",
+    highMemory: "High memory",
+    search: "Search by name, path or PID",
+    loading: "Loading processes…",
+    count: "{{shown}} of {{total}} processes",
+    caption: "Running processes",
+    error: "Could not list processes",
+    denied: "Windows denied access to this value",
+    deniedShort: "Denied",
+    criterion:
+      "Flag: process with resident memory (working set) of {{limit}} or more. That is the only criterion; it does not mean the process has a problem. Per-process memory is a real system value; per-process CPU usage is not shown yet.",
+  },
   dashboard: {
     welcome: "Welcome to Klyn",
     subtitle: "Monitor and maintain your computer with transparency.",

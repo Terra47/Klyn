@@ -2,7 +2,7 @@
 //! independente de Tauri e de geração de tipos.
 
 use klyn_core::{Availability, Metric, Unit};
-use klyn_platform::model::{Access, GpuUsage, MemoryInfo, VolumeInfo};
+use klyn_platform::model::{Access, GpuUsage, MemoryInfo, ProcessInfo, VolumeInfo};
 use serde::Serialize;
 use specta::Type;
 
@@ -159,6 +159,44 @@ impl From<GpuUsage> for GpuDto {
     }
 }
 
+/// Um processo da lista. Campos que o sistema negou ficam `None`, com o motivo em `denied`.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ProcessDto {
+    pub pid: u32,
+    pub name: String,
+    pub path: Option<String>,
+    /// Memória residente (working set) em bytes.
+    pub working_set_bytes: Option<f64>,
+    pub threads: Option<u32>,
+    /// Verdadeiro se o sistema negou o acesso a algum dado deste processo.
+    pub partly_denied: bool,
+}
+
+fn available<T>(a: Access<T>) -> (Option<T>, bool) {
+    match a {
+        Access::Available(v) => (Some(v), false),
+        Access::Denied => (None, true),
+        Access::Unavailable { .. } => (None, false),
+    }
+}
+
+impl From<ProcessInfo> for ProcessDto {
+    fn from(p: ProcessInfo) -> Self {
+        let (path, d1) = available(p.path);
+        let (ws, d2) = available(p.working_set_bytes);
+        let (threads, d3) = available(p.threads);
+        Self {
+            pid: p.pid,
+            name: p.image_name,
+            path,
+            working_set_bytes: ws.map(|b| b as f64),
+            threads,
+            partly_denied: d1 || d2 || d3,
+        }
+    }
+}
+
 /// Tudo o que o Painel mostra, num único pacote por amostra.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -235,5 +273,21 @@ mod tests {
             is_system: true,
         });
         assert_eq!(v.used_percent, 0.0);
+    }
+
+    #[test]
+    fn denied_process_fields_are_marked_not_zeroed() {
+        let p = ProcessDto::from(ProcessInfo {
+            pid: 4,
+            parent_pid: Access::Denied,
+            image_name: "System".into(),
+            path: Access::Denied,
+            working_set_bytes: Access::Available(1024),
+            threads: Access::Unavailable { reason: "x".into() },
+        });
+        assert!(p.partly_denied);
+        assert_eq!(p.path, None);
+        assert_eq!(p.working_set_bytes, Some(1024.0));
+        assert_eq!(p.threads, None);
     }
 }

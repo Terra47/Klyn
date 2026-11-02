@@ -10,6 +10,8 @@ export const commands = {
 	streamCpu: (onSample: Channel<CpuSample_Deserialize>) => typedError<null, string>(__TAURI_INVOKE("stream_cpu", { onSample })),
 	/**  Transmite o pacote completo do Painel (CPU, memória, GPU, uptime, volumes). */
 	streamSnapshot: (onSnapshot: Channel<Snapshot_Deserialize>) => typedError<null, string>(__TAURI_INVOKE("stream_snapshot", { onSnapshot })),
+	/**  Lista os processos agora. A coleta roda fora da thread de interface. */
+	listProcesses: () => typedError<ProcessDto_Serialize[], string>(__TAURI_INVOKE("list_processes")),
 };
 
 /* Types */
@@ -67,6 +69,33 @@ export type MemoryDto_Serialize = {
 	usedBytes: number | null,
 	totalBytes: number | null,
 	source: string | null,
+};
+
+/**  Um processo da lista. Campos que o sistema negou ficam `None`, com o motivo em `denied`. */
+export type ProcessDto = ProcessDto_Serialize | ProcessDto_Deserialize;
+
+/**  Um processo da lista. Campos que o sistema negou ficam `None`, com o motivo em `denied`. */
+export type ProcessDto_Deserialize = {
+	pid: number,
+	name: string,
+	path?: string | null,
+	/**  Memória residente (working set) em bytes. */
+	workingSetBytes?: number | null,
+	threads?: number | null,
+	/**  Verdadeiro se o sistema negou o acesso a algum dado deste processo. */
+	partlyDenied: boolean,
+};
+
+/**  Um processo da lista. Campos que o sistema negou ficam `None`, com o motivo em `denied`. */
+export type ProcessDto_Serialize = {
+	pid: number,
+	name: string,
+	path: string | null,
+	/**  Memória residente (working set) em bytes. */
+	workingSetBytes: number | null,
+	threads: number | null,
+	/**  Verdadeiro se o sistema negou o acesso a algum dado deste processo. */
+	partlyDenied: boolean,
 };
 
 /**  Um valor numérico que pode estar indisponível, sempre com o motivo quando falta. */

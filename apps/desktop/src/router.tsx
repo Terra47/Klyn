@@ -14,6 +14,7 @@ import { TooltipProvider } from "./components/ui/Tooltip";
 import { Dashboard } from "./pages/Dashboard";
 import { Gallery } from "./pages/Gallery";
 import { ModulePage } from "./pages/ModulePage";
+import { PerformancePage } from "./pages/PerformancePage";
 import { SettingsPage } from "./pages/SettingsPage";
 
 /** Barra superior com o nome da tela atual. */
@@ -72,7 +73,8 @@ const moduleRoutes = MODULES.filter((m) => m.id !== "dashboard").map((m) =>
   createRoute({
     getParentRoute: () => rootRoute,
     path: m.path,
-    component: () => <ModulePage id={m.id as ModuleId} />,
+    component:
+      m.id === "performance" ? PerformancePage : () => <ModulePage id={m.id as ModuleId} />,
   }),
 );
 
