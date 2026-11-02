@@ -17,14 +17,17 @@ CREATE TABLE metrics_minute (
 ";
 
 impl Store {
-    /// Grava (ou substitui) o resumo de um minuto para a métrica indicada (ex.: `cpu`).
+    /// Grava o resumo de um minuto para a métrica indicada (ex.: `cpu`). Se o minuto já existe,
+    /// só é substituído por um resumo com ao menos o mesmo número de amostras (um stream
+    /// reiniciado no meio do minuto não apaga o resumo mais completo).
     pub fn metrics_record(&self, metric: &str, stat: &MinuteStat) -> Result<()> {
         self.conn.execute(
             "INSERT INTO metrics_minute (metric, minute_start_ms, avg, max, p95, samples)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)
              ON CONFLICT(metric, minute_start_ms) DO UPDATE SET
                avg = excluded.avg, max = excluded.max, p95 = excluded.p95,
-               samples = excluded.samples",
+               samples = excluded.samples
+             WHERE excluded.samples >= metrics_minute.samples",
             params![
                 metric,
                 stat.minute_start_ms,
@@ -90,6 +93,20 @@ mod tests {
         assert_eq!(cpu.len(), 2);
         assert_eq!(cpu[1].avg, 25.0);
         assert_eq!(s.metrics_range("ram", 0, 10 * 60_000).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_thinner_summary_does_not_replace_a_fuller_one() {
+        let s = Store::open_in_memory().unwrap();
+        s.metrics_record("cpu", &stat(1, 10.0)).unwrap(); // 60 amostras
+        let thin = MinuteStat {
+            samples: 12,
+            ..stat(1, 99.0)
+        };
+        s.metrics_record("cpu", &thin).unwrap();
+        let rows = s.metrics_range("cpu", 0, 10 * 60_000).unwrap();
+        assert_eq!(rows[0].avg, 10.0);
+        assert_eq!(rows[0].samples, 60);
     }
 
     #[test]

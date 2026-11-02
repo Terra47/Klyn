@@ -4,9 +4,11 @@ mod dto;
 mod platform;
 
 use dto::{
-    CpuSample, EndOutcomeDto, EndReviewDto, GpuDto, MemoryDto, ProcessDto, Reading, Snapshot,
-    VolumeDto,
+    CpuSample, EndOutcomeDto, EndReviewDto, FindingDto, GpuDto, MemoryDto, ProcessDto, Reading,
+    Snapshot, VolumeDto,
 };
+use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
+use klyn_core::history::MinuteAggregator;
 use klyn_services::{PlanIds, ProcessService};
 use klyn_store::Store;
 use specta_typescript::Typescript;
@@ -86,17 +88,65 @@ fn now_ms() -> f64 {
         .unwrap_or(0.0)
 }
 
+/// Retenção do histórico por minuto (aprovada: 30 dias).
+const HISTORY_RETENTION_MS: i64 = 30 * 24 * 60 * 60 * 1000;
+/// Minutos com menos amostras que isto não são gravados (com a janela oculta há ~12/min).
+const MIN_SAMPLES_PER_MINUTE: u32 = 10;
+
+fn sustained_finding(
+    kind: &str,
+    module: &str,
+    s: klyn_core::findings::Sustained,
+    now_ms: i64,
+) -> FindingDto {
+    FindingDto {
+        kind: kind.into(),
+        subject: None,
+        value: s.current,
+        threshold: HIGH_USAGE_PERCENT,
+        sustained_seconds: u32::try_from(((now_ms - s.since_ms) / 1000).max(0)).ok(),
+        module: module.into(),
+    }
+}
+
+fn record_minute(journal: &JournalState, metric: &str, stat: &klyn_core::history::MinuteStat) {
+    if stat.samples < MIN_SAMPLES_PER_MINUTE {
+        return;
+    }
+    // try_lock: o laço de amostragem nunca espera pelo banco.
+    if let Ok(guard) = journal.0.try_lock() {
+        if let Ok(store) = guard.as_ref() {
+            let _ = store.metrics_record(metric, stat);
+        }
+    }
+}
+
+fn prune_history(journal: &JournalState) {
+    let cutoff = now_ms() as i64 - HISTORY_RETENTION_MS;
+    if let Ok(guard) = journal.0.lock() {
+        if let Ok(store) = guard.as_ref() {
+            let _ = store.metrics_prune(cutoff);
+        }
+    }
+}
+
 /// Transmite o pacote completo do Painel (CPU, memória, GPU, uptime, volumes).
 #[tauri::command]
 #[specta::specta]
 async fn stream_snapshot(
     on_snapshot: Channel<Snapshot>,
     state: State<'_, SamplingState>,
+    journal: State<'_, JournalState>,
 ) -> Result<(), String> {
     let metrics = platform::system_metrics().map_err(|e| e.to_string())?;
     let visible = state.visible.clone();
     let mut gpu: Option<GpuDto> = None;
     let mut tick: u32 = 0;
+    let mut cpu_high = SustainedTracker::new(HIGH_USAGE_PERCENT, SUSTAINED_MS);
+    let mut memory_high = SustainedTracker::new(HIGH_USAGE_PERCENT, SUSTAINED_MS);
+    let mut cpu_minutes = MinuteAggregator::new();
+    let mut memory_minutes = MinuteAggregator::new();
+    prune_history(&journal);
 
     loop {
         let interval = if visible.load(Ordering::Relaxed) {
@@ -134,14 +184,48 @@ async fn stream_snapshot(
             Err(e) => (Vec::new(), Some(e.to_string())),
         };
 
+        let ts = now_ms();
+        let ts_i = ts as i64;
+        let mut findings = Vec::new();
+        if let Some(s) = cpu_high.observe(ts_i, cpu.value) {
+            findings.push(sustained_finding("cpu_high", "performance", s, ts_i));
+        }
+        if let Some(s) = memory_high.observe(ts_i, memory.used_percent.value) {
+            findings.push(sustained_finding("memory_high", "memory", s, ts_i));
+        }
+        for v in &volumes {
+            if disk_almost_full(v.used_percent) {
+                findings.push(FindingDto {
+                    kind: "disk_full".into(),
+                    subject: Some(v.mount.clone()),
+                    value: v.used_percent,
+                    threshold: HIGH_USAGE_PERCENT,
+                    sustained_seconds: None,
+                    module: "storage".into(),
+                });
+            }
+        }
+        // Histórico por minuto: grava minutos com amostras suficientes sem nunca bloquear.
+        if let Some(v) = cpu.value {
+            if let Some(stat) = cpu_minutes.push(ts_i, v) {
+                record_minute(&journal, "cpu", &stat);
+            }
+        }
+        if let Some(v) = memory.used_percent.value {
+            if let Some(stat) = memory_minutes.push(ts_i, v) {
+                record_minute(&journal, "ram", &stat);
+            }
+        }
+
         let snapshot = Snapshot {
-            timestamp_ms: now_ms(),
+            timestamp_ms: ts,
             cpu,
             memory,
             gpu: gpu.clone(),
             uptime_seconds,
             volumes,
             volumes_unavailable_reason,
+            findings,
         };
         if on_snapshot.send(snapshot).is_err() {
             return Ok(());

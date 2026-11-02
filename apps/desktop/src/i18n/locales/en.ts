@@ -122,6 +122,17 @@ export const en: Messages = {
     criterion:
       "Flag: process with resident memory (working set) of {{limit}} or more. That is the only criterion; it does not mean the process has a problem. Per-process memory is a real system value; per-process CPU usage is not shown yet.",
   },
+  findings: {
+    title: "Findings",
+    none: "No findings right now: none of the rules below was met.",
+    rules: "Rules: CPU or memory above 90% for 5 minutes in a row; drive above 90% full.",
+    cpu_high: "Sustained high CPU",
+    memory_high: "Sustained high memory",
+    disk_full: "Drive {{subject}} almost full",
+    rule: "Current value {{value}}% (limit {{threshold}}%).",
+    sustained: "Above the limit for about {{minutes}} min.",
+    investigate: "Investigate",
+  },
   dashboard: {
     welcome: "Welcome to Klyn",
     subtitle: "Monitor and maintain your computer with transparency.",

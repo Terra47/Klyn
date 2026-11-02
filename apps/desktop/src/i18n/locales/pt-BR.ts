@@ -118,6 +118,18 @@ export const ptBR = {
     criterion:
       "Destaque: processo com memória residente (working set) a partir de {{limit}}. O critério é só este; ele não significa que o processo esteja com problema. Memória por processo é um valor real do sistema; uso de CPU por processo ainda não é exibido.",
   },
+  findings: {
+    title: "Achados",
+    none: "Nenhum achado agora: nenhuma regra abaixo foi atingida.",
+    rules:
+      "Regras: CPU ou memória acima de 90% por 5 minutos seguidos; disco acima de 90% de ocupação.",
+    cpu_high: "CPU alta e contínua",
+    memory_high: "Memória alta e contínua",
+    disk_full: "Disco {{subject}} quase cheio",
+    rule: "Valor atual {{value}}% (limite {{threshold}}%).",
+    sustained: "Acima do limite há cerca de {{minutes}} min.",
+    investigate: "Investigar",
+  },
   dashboard: {
     welcome: "Bem-vindo ao Klyn",
     subtitle: "Monitore e mantenha o seu computador com transparência.",

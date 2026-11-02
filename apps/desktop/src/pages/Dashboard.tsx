@@ -165,6 +165,51 @@ export function Dashboard() {
         </section>
       </div>
 
+      <section aria-labelledby="achados" className="flex flex-col gap-3">
+        <h2 id="achados" className="text-xs font-medium uppercase tracking-widest text-muted">
+          {t("findings.title")}
+        </h2>
+        {(snapshot?.findings ?? []).length === 0 ? (
+          <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+            {snapshot ? t("findings.none") : t("cpu.waiting")}
+            <span className="mt-1 block text-xs">{t("findings.rules")}</span>
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {(snapshot?.findings ?? []).map((f) => {
+              const path = MODULES.find((m) => m.id === f.module)?.path ?? "/";
+              return (
+                <li
+                  key={`${f.kind}:${f.subject ?? ""}`}
+                  className="flex items-start justify-between gap-4 rounded-lg border border-border bg-surface p-4"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium">
+                      {t(`findings.${f.kind}`, { subject: f.subject ?? "" })}
+                    </p>
+                    <p className="mt-1 text-xs text-muted">
+                      {t("findings.rule", {
+                        value: formatNumber(f.value ?? 0, locale),
+                        threshold: formatNumber(f.threshold ?? 0, locale),
+                      })}
+                      {f.sustainedSeconds != null
+                        ? ` ${t("findings.sustained", { minutes: Math.floor(f.sustainedSeconds / 60) })}`
+                        : ""}
+                    </p>
+                  </div>
+                  <Link
+                    to={path}
+                    className="shrink-0 text-sm underline underline-offset-4 hover:text-text"
+                  >
+                    {t("findings.investigate")}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="rounded-lg border border-border bg-surface p-5">
           <h2 className="mb-2 text-xs font-medium uppercase tracking-widest text-muted">

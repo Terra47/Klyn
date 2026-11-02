@@ -276,6 +276,22 @@ fn failure_code(kind: FailureKind) -> &'static str {
     }
 }
 
+/// Um achado do Painel, sempre com a regra que o gerou (valor, limite e duração).
+#[derive(Debug, Clone, Serialize, Type, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct FindingDto {
+    /// `cpu_high`, `memory_high` ou `disk_full`.
+    pub kind: String,
+    /// Disco afetado, quando o achado é de um volume.
+    pub subject: Option<String>,
+    pub value: f64,
+    pub threshold: f64,
+    /// Há quantos segundos o valor está acima do limite (só para regras sustentadas).
+    pub sustained_seconds: Option<u32>,
+    /// Módulo onde o usuário investiga: `performance`, `memory` ou `storage`.
+    pub module: String,
+}
+
 /// Tudo o que o Painel mostra, num único pacote por amostra.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -288,6 +304,7 @@ pub struct Snapshot {
     pub uptime_seconds: Reading,
     pub volumes: Vec<VolumeDto>,
     pub volumes_unavailable_reason: Option<String>,
+    pub findings: Vec<FindingDto>,
 }
 
 #[cfg(test)]

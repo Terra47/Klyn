@@ -96,6 +96,37 @@ export type EndReviewDto_Serialize = {
 	reason: string | null,
 };
 
+/**  Um achado do Painel, sempre com a regra que o gerou (valor, limite e duração). */
+export type FindingDto = FindingDto_Serialize | FindingDto_Deserialize;
+
+/**  Um achado do Painel, sempre com a regra que o gerou (valor, limite e duração). */
+export type FindingDto_Deserialize = {
+	/**  `cpu_high`, `memory_high` ou `disk_full`. */
+	kind: string,
+	/**  Disco afetado, quando o achado é de um volume. */
+	subject?: string | null,
+	value: number | null,
+	threshold: number | null,
+	/**  Há quantos segundos o valor está acima do limite (só para regras sustentadas). */
+	sustainedSeconds?: number | null,
+	/**  Módulo onde o usuário investiga: `performance`, `memory` ou `storage`. */
+	module: string,
+};
+
+/**  Um achado do Painel, sempre com a regra que o gerou (valor, limite e duração). */
+export type FindingDto_Serialize = {
+	/**  `cpu_high`, `memory_high` ou `disk_full`. */
+	kind: string,
+	/**  Disco afetado, quando o achado é de um volume. */
+	subject: string | null,
+	value: number | null,
+	threshold: number | null,
+	/**  Há quantos segundos o valor está acima do limite (só para regras sustentadas). */
+	sustainedSeconds: number | null,
+	/**  Módulo onde o usuário investiga: `performance`, `memory` ou `storage`. */
+	module: string,
+};
+
 export type GpuDto = GpuDto_Serialize | GpuDto_Deserialize;
 
 export type GpuDto_Deserialize = {
@@ -181,6 +212,7 @@ export type Snapshot_Deserialize = {
 	uptimeSeconds: Reading_Deserialize,
 	volumes: VolumeDto_Deserialize[],
 	volumesUnavailableReason?: string | null,
+	findings: FindingDto_Deserialize[],
 };
 
 /**  Tudo o que o Painel mostra, num único pacote por amostra. */
@@ -193,6 +225,7 @@ export type Snapshot_Serialize = {
 	uptimeSeconds: Reading_Serialize,
 	volumes: VolumeDto_Serialize[],
 	volumesUnavailableReason: string | null,
+	findings: FindingDto_Serialize[],
 };
 
 export type VolumeDto = VolumeDto_Serialize | VolumeDto_Deserialize;

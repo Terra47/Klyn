@@ -760,14 +760,14 @@ Pré-requisitos (perguntar):
 Dashboard:
 - [x] Resumo CPU, GPU, RAM, discos, uptime (com unidades e janelas)
 - [ ] Temperaturas quando suportadas; "não disponível" quando não
-- [ ] Achados com regra visível e link para o módulo
+- [x] Achados com regra visível e link para o módulo (CPU e memória >90% por 5 min, disco >90%)
 - [ ] Atividade recente (a partir do diário)
 
 Performance:
 - [ ] Gráficos em tempo real (CPU, RAM, GPU) (feito: CPU e RAM no Painel; falta GPU e a página Desempenho)
 - [x] Lista de processos com ordenação e busca (memória e threads; CPU por processo ainda não)
 - [x] Destaque de consumo elevado com critério explicado (memória residente a partir de 1 GiB)
-- [ ] Histórico agregado (1 min: média, máximo, p95) com retenção (feito: agregador no núcleo, tabela e poda no `klyn-store`; falta ligar ao amostrador)
+- [x] Histórico agregado (1 min: média, máximo, p95) com retenção (CPU e RAM gravadas pelo amostrador; poda de 30 dias ao abrir o Painel; sem tela de histórico ainda)
 - [x] Buffer circular em memória para 1 s (`RingBuffer` no núcleo; ligar ao amostrador na próxima fatia)
 - [ ] Diagnósticos básicos (ex.: processo com CPU alta por mais de N minutos)
 - [x] Encerrar processo não crítico com confirmação e diário (sem elevação: se o Windows negar, o resultado é explícito)
@@ -1033,3 +1033,4 @@ Antes das fases seguintes:
 | 1.25 | 2026-11-02 | Fase 4 (fatia 2): comando `stream_snapshot` (CPU, memória, GPU, uptime, volumes) e Painel com valores reais, gráficos de CPU/RAM e discos; leituras ausentes aparecem como indisponíveis com motivo | Claude |
 | 1.26 | 2026-11-02 | Fase 4 (fatia 3a): página Desempenho com lista de processos (busca, ordenação, "negado" explícito) e destaque de memória alta com critério visível; encerrar processo e CPU por processo ficam para a fatia seguinte | Claude |
 | 1.27 | 2026-11-02 | Fase 4 (fatia 3b): encerrar processo — `end_process_safely` (política + conferência do executável do PID), caso de uso em `klyn-services`, comandos `review_end_process`/`end_process`, diálogo de confirmação (reforçada quando a política pede), diário gravado; sem diário não há ação; sem elevação nesta fatia | Claude |
+| 1.28 | 2026-11-02 | Fase 4 (fatia 4): achados do Painel com regra e limite visíveis (`klyn-core::findings`), histórico por minuto de CPU/RAM gravado pelo amostrador com poda de 30 dias; resumo mais completo do minuto não é sobrescrito | Claude |
