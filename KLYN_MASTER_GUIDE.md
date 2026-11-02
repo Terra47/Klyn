@@ -721,9 +721,9 @@ Adaptadores Windows (somente leitura):
 - [x] Processos (com "acesso negado" explícito)
 - [x] Hardware via WMI/CIM com cache
 - [x] Volumes e espaço livre
-- [ ] Itens de inicialização (feito: Run, Startup, StartupApproved; falta: Agendador de Tarefas)
+- [x] Itens de inicialização (Run, Startup, StartupApproved, Agendador de Tarefas)
 - [x] Serviços (leitura)
-- [ ] Apps instalados (feito: Uninstall; falta: MSIX)
+- [x] Apps instalados (Uninstall + MSIX)
 
 Persistência:
 - [x] Migrações: diário de operações (append-only), configurações
@@ -1027,3 +1027,4 @@ Antes das fases seguintes:
 | 1.19 | 2026-11-02 | Fase 3 (fatia 5a): crate klyn-elevation (protocolo + revalidação); `Plan` valida invariantes ao desserializar; `serde_json` adicionado (aprovado pela Terra); modelo de ameaças v0.1 | Claude |
 | 1.20 | 2026-11-02 | Fase 3 (fatia 5b): klyn-helper (manifesto requireAdministrator), pipe com ACL, exclusão segura por handle, testes de ataque, app principal asInvoker, helper no instalador, autorrevisão de unsafe | Claude |
 | 1.21 | 2026-11-02 | Fase 3 (fatia 6a): GPU via PDH (GPU Engine) e hardware via WMI com cache de 10 min; dependência `wmi` (prevista no §12) | Claude |
+| 1.22 | 2026-11-02 | Fase 3 (fatia 6b): itens de inicialização do Agendador de Tarefas (COM) e apps MSIX (PackageManager); adaptadores de leitura da Fase 3 completos | Claude |

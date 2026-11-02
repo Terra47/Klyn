@@ -61,4 +61,8 @@ pub use gpu::WindowsGpu;
 #[cfg(windows)]
 mod hardware;
 #[cfg(windows)]
+mod msix;
+#[cfg(windows)]
+mod tasks;
+#[cfg(windows)]
 pub use hardware::WindowsHardware;

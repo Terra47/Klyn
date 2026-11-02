@@ -100,3 +100,21 @@ fn gpu_usage_does_not_fail() {
     // Pode ser Unavailable (VM sem GPU), mas nunca erro.
     WindowsGpu.gpu_usage().unwrap();
 }
+
+#[test]
+fn startup_items_include_task_scheduler_without_failing() {
+    // Pode não haver tarefas de logon no runner; o que importa é não falhar nem travar.
+    let items = WindowsStartup.startup_items().unwrap();
+    for t in items
+        .iter()
+        .filter(|i| matches!(i.source, klyn_platform::model::StartupSource::ScheduledTask))
+    {
+        assert!(t.id.starts_with("task:"));
+    }
+}
+
+#[test]
+fn installed_apps_with_msix_are_named() {
+    let apps = WindowsApps.installed_apps().unwrap();
+    assert!(apps.iter().all(|a| !a.name.is_empty()));
+}

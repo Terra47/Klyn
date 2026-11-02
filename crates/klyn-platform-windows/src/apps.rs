@@ -41,6 +41,7 @@ impl AppInventory for WindowsApps {
         read_from(Root::LocalMachine, View::Wow64Bit64, &mut apps);
         read_from(Root::LocalMachine, View::Wow64Bit32, &mut apps);
         read_from(Root::CurrentUser, View::Default, &mut apps);
+        apps.extend(crate::msix::msix_apps());
         apps.sort_by_key(|a| a.name.to_lowercase());
         apps.dedup_by(|a, b| a.name == b.name && a.version == b.version);
         Ok(apps)

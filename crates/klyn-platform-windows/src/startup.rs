@@ -102,6 +102,7 @@ impl StartupRegistry for WindowsStartup {
             StartupSource::StartupFolderAll,
             &mut items,
         );
+        items.extend(crate::tasks::startup_tasks());
         Ok(items)
     }
 }
