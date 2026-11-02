@@ -135,6 +135,7 @@ fn walk(folder: &ITaskFolder, depth: u32, out: &mut Vec<StartupItem>) {
 pub fn startup_tasks() -> Vec<StartupItem> {
     // Thread própria: COM tem afinidade de thread e não queremos mexer na do chamador.
     std::thread::spawn(|| {
+        let _lock = crate::com::lock();
         let mut out = Vec::new();
         let Some(_com) = ComGuard::new() else {
             return out;

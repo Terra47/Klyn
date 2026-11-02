@@ -59,6 +59,7 @@ fn to_app(pkg: &Package) -> Option<InstalledApp> {
 /// Lista os pacotes do usuário atual. Vazio se o gerenciador de pacotes não responder.
 pub fn msix_apps() -> Vec<InstalledApp> {
     std::thread::spawn(|| {
+        let _lock = crate::com::lock();
         let Some(_rt) = WinRtGuard::new() else {
             return Vec::new();
         };

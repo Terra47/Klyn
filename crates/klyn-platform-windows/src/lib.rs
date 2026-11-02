@@ -59,6 +59,8 @@ mod gpu;
 pub use gpu::WindowsGpu;
 
 #[cfg(windows)]
+mod com;
+#[cfg(windows)]
 mod hardware;
 #[cfg(windows)]
 mod msix;

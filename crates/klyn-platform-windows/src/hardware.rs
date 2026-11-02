@@ -79,6 +79,7 @@ fn query<T: for<'de> Deserialize<'de>>(wmi: &WMIConnection, class: &str, props: 
 }
 
 fn collect() -> Result<HardwareInfo, PlatformError> {
+    let _lock = crate::com::lock();
     let wmi = WMIConnection::new()
         .map_err(|e| PlatformError::Os(format!("não foi possível abrir o WMI: {e}")))?;
 
