@@ -41,6 +41,10 @@ mod fs;
 pub use fs::WindowsScanner;
 
 #[cfg(windows)]
+mod end_process;
+#[cfg(windows)]
+pub use end_process::end_process_safely;
+#[cfg(windows)]
 mod safe_delete;
 #[cfg(windows)]
 pub use safe_delete::delete_path_safely;

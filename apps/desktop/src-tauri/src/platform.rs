@@ -80,3 +80,49 @@ impl ProcessSource for Unsupported {
         ))
     }
 }
+
+/// Política com o contexto deste usuário e deste processo.
+pub fn policy() -> klyn_core::policy::Policy {
+    let current_user = std::env::var_os("USERPROFILE")
+        .and_then(|p| {
+            std::path::Path::new(&p)
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+        })
+        .or_else(|| std::env::var("USERNAME").ok())
+        .unwrap_or_default();
+    klyn_core::policy::Policy::new(klyn_core::policy::PolicyContext {
+        current_user,
+        own_pid: std::process::id(),
+    })
+}
+
+/// Executa um item de plano de encerramento, revalidando. Sem elevação.
+#[cfg(windows)]
+pub fn execute_end_process(
+    item: &klyn_core::plan::PlanItem,
+    policy: &klyn_core::policy::Policy,
+) -> klyn_core::plan::ItemStatus {
+    use klyn_core::plan::{FailureKind, ItemStatus, Operation};
+    match &item.operation {
+        Operation::EndProcess { pid, image_name } => {
+            klyn_platform_windows::end_process_safely(*pid, image_name, policy)
+        }
+        _ => ItemStatus::Failed {
+            kind: FailureKind::Other,
+            detail: Some("operação inesperada".into()),
+        },
+    }
+}
+
+/// Sem adaptador: falha explícita, nunca sucesso simulado.
+#[cfg(not(windows))]
+pub fn execute_end_process(
+    _item: &klyn_core::plan::PlanItem,
+    _policy: &klyn_core::policy::Policy,
+) -> klyn_core::plan::ItemStatus {
+    klyn_core::plan::ItemStatus::Failed {
+        kind: klyn_core::plan::FailureKind::Other,
+        detail: Some("encerrar processos não é suportado nesta plataforma".into()),
+    }
+}

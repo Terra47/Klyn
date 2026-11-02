@@ -1,6 +1,8 @@
 //! Tipos trocados com a interface. Ficam aqui, e não em `klyn-core`, para manter o núcleo
 //! independente de Tauri e de geração de tipos.
 
+use klyn_core::plan::{FailureKind, ItemStatus};
+use klyn_core::policy::Verdict;
 use klyn_core::{Availability, Metric, Unit};
 use klyn_platform::model::{Access, GpuUsage, MemoryInfo, ProcessInfo, VolumeInfo};
 use serde::Serialize;
@@ -197,6 +199,83 @@ impl From<ProcessInfo> for ProcessDto {
     }
 }
 
+/// O que a política diz sobre encerrar um processo, antes de qualquer ação.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EndReviewDto {
+    pub pid: u32,
+    pub name: String,
+    /// `allow`, `confirm` (confirmação reforçada) ou `deny`.
+    pub verdict: String,
+    /// Código estável do motivo (ex.: `CriticalProcess`), traduzido pela interface.
+    pub reason: Option<String>,
+}
+
+impl EndReviewDto {
+    pub fn new(pid: u32, name: String, verdict: Verdict) -> Self {
+        let (verdict, reason) = match verdict {
+            Verdict::Allow => ("allow", None),
+            Verdict::RequireStrongConfirmation(r) => ("confirm", Some(format!("{r:?}"))),
+            Verdict::Deny(r) => ("deny", Some(format!("{r:?}"))),
+        };
+        Self {
+            pid,
+            name,
+            verdict: verdict.to_owned(),
+            reason,
+        }
+    }
+}
+
+/// Resultado de uma tentativa de encerrar um processo.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EndOutcomeDto {
+    /// `succeeded`, `skipped` ou `failed`.
+    pub status: String,
+    /// Tipo da falha (`AccessDenied`, `NotFound`, `TargetChanged`...), quando falhou.
+    pub failure: Option<String>,
+    pub detail: Option<String>,
+    /// Se o resultado foi gravado no diário de operações.
+    pub journaled: bool,
+}
+
+impl EndOutcomeDto {
+    pub fn new(status: &ItemStatus, journaled: bool) -> Self {
+        match status {
+            ItemStatus::Succeeded => Self {
+                status: "succeeded".into(),
+                failure: None,
+                detail: None,
+                journaled,
+            },
+            ItemStatus::Skipped => Self {
+                status: "skipped".into(),
+                failure: None,
+                detail: None,
+                journaled,
+            },
+            ItemStatus::Failed { kind, detail } => Self {
+                status: "failed".into(),
+                failure: Some(failure_code(*kind).to_owned()),
+                detail: detail.clone(),
+                journaled,
+            },
+        }
+    }
+}
+
+fn failure_code(kind: FailureKind) -> &'static str {
+    match kind {
+        FailureKind::AccessDenied => "AccessDenied",
+        FailureKind::NotFound => "NotFound",
+        FailureKind::InUse => "InUse",
+        FailureKind::PolicyDenied => "PolicyDenied",
+        FailureKind::TargetChanged => "TargetChanged",
+        FailureKind::Other => "Other",
+    }
+}
+
 /// Tudo o que o Painel mostra, num único pacote por amostra.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -289,5 +368,29 @@ mod tests {
         assert_eq!(p.path, None);
         assert_eq!(p.working_set_bytes, Some(1024.0));
         assert_eq!(p.threads, None);
+    }
+
+    #[test]
+    fn verdicts_map_to_stable_codes() {
+        use klyn_core::policy::DenyReason;
+        let deny = EndReviewDto::new(4, "System".into(), Verdict::Deny(DenyReason::OwnProcess));
+        assert_eq!(deny.verdict, "deny");
+        assert_eq!(deny.reason.as_deref(), Some("OwnProcess"));
+        let ok = EndReviewDto::new(9, "a.exe".into(), Verdict::Allow);
+        assert_eq!((ok.verdict.as_str(), ok.reason), ("allow", None));
+    }
+
+    #[test]
+    fn failed_outcome_keeps_kind_and_detail() {
+        let o = EndOutcomeDto::new(
+            &ItemStatus::Failed {
+                kind: FailureKind::AccessDenied,
+                detail: Some("x".into()),
+            },
+            true,
+        );
+        assert_eq!(o.status, "failed");
+        assert_eq!(o.failure.as_deref(), Some("AccessDenied"));
+        assert!(o.journaled);
     }
 }

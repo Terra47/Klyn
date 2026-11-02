@@ -3,13 +3,19 @@
 mod dto;
 mod platform;
 
-use dto::{CpuSample, GpuDto, MemoryDto, ProcessDto, Reading, Snapshot, VolumeDto};
+use dto::{
+    CpuSample, EndOutcomeDto, EndReviewDto, GpuDto, MemoryDto, ProcessDto, Reading, Snapshot,
+    VolumeDto,
+};
+use klyn_services::{PlanIds, ProcessService};
+use klyn_store::Store;
 use specta_typescript::Typescript;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::Mutex;
 use std::time::Duration;
 use tauri::ipc::Channel;
-use tauri::State;
+use tauri::{Manager, State};
 use tauri_specta::{collect_commands, Builder};
 
 /// Intervalo entre amostras com a janela visível.
@@ -21,6 +27,19 @@ const HIDDEN_INTERVAL: Duration = Duration::from_millis(5000);
 #[derive(Clone)]
 struct SamplingState {
     visible: Arc<AtomicBool>,
+}
+
+/// Diário de operações. Se não abrir, nenhuma alteração é feita: sem diário, sem ação.
+struct JournalState(Mutex<Result<Store, String>>);
+
+/// Gerador de ids de plano deste processo.
+#[derive(Default)]
+struct Plans(PlanIds);
+
+fn open_journal(app: &tauri::AppHandle) -> Result<Store, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Store::open(&dir.join("klyn.db")).map_err(|e| e.to_string())
 }
 
 /// Informa ao núcleo se a janela está visível, para reduzir a amostragem quando não está.
@@ -141,12 +160,65 @@ async fn list_processes() -> Result<Vec<ProcessDto>, String> {
         .map_err(|e| e.to_string())
 }
 
+/// Pergunta à política o que ela diz sobre encerrar este processo. Não altera nada.
+#[tauri::command]
+#[specta::specta]
+async fn review_end_process(pid: u32, plans: State<'_, Plans>) -> Result<EndReviewDto, String> {
+    let source = platform::process_source();
+    let service = ProcessService::new(source.as_ref(), &plans.0);
+    let (name, verdict) = service
+        .review_end_process(pid, &platform::policy())
+        .map_err(|e| e.to_string())?;
+    Ok(EndReviewDto::new(pid, name, verdict))
+}
+
+/// Encerra um processo: plano, aprovação pela política, execução com revalidação e diário.
+/// `strongly_confirmed` só vale se a interface mostrou a confirmação reforçada ao usuário.
+#[tauri::command]
+#[specta::specta]
+async fn end_process(
+    pid: u32,
+    strongly_confirmed: bool,
+    plans: State<'_, Plans>,
+    journal: State<'_, JournalState>,
+) -> Result<EndOutcomeDto, String> {
+    // Sem diário não há ação: o usuário não fica com uma alteração sem registro.
+    let mut guard = journal
+        .0
+        .lock()
+        .map_err(|_| "diário indisponível".to_owned())?;
+    let store = guard
+        .as_mut()
+        .map_err(|e| format!("diário indisponível; nada foi encerrado ({e})"))?;
+
+    let source = platform::process_source();
+    let service = ProcessService::new(source.as_ref(), &plans.0);
+    let policy = platform::policy();
+    let (approved, result) = service
+        .end_process(pid, &policy, strongly_confirmed, &|item| {
+            platform::execute_end_process(item, &policy)
+        })
+        .map_err(|e| e.to_string())?;
+
+    let journaled = store
+        .journal_record(&approved, &result, now_ms() as i64)
+        .is_ok();
+    let status = result
+        .items()
+        .first()
+        .map(|o| o.status.clone())
+        .ok_or("resultado vazio")?;
+    Ok(EndOutcomeDto::new(&status, journaled))
+}
+
 fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         set_window_visible,
         stream_cpu,
         stream_snapshot,
-        list_processes
+        list_processes,
+        review_end_process,
+        end_process
     ])
 }
 
@@ -167,9 +239,11 @@ pub fn run() {
 
     let result = tauri::Builder::default()
         .manage(state)
+        .manage(Plans::default())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
+            app.manage(JournalState(Mutex::new(open_journal(app.handle()))));
             Ok(())
         })
         .run(tauri::generate_context!());

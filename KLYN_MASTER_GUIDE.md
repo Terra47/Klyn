@@ -770,7 +770,7 @@ Performance:
 - [ ] Histórico agregado (1 min: média, máximo, p95) com retenção (feito: agregador no núcleo, tabela e poda no `klyn-store`; falta ligar ao amostrador)
 - [x] Buffer circular em memória para 1 s (`RingBuffer` no núcleo; ligar ao amostrador na próxima fatia)
 - [ ] Diagnósticos básicos (ex.: processo com CPU alta por mais de N minutos)
-- [ ] Encerrar processo não crítico com confirmação e diário
+- [x] Encerrar processo não crítico com confirmação e diário (sem elevação: se o Windows negar, o resultado é explícito)
 
 Qualidade:
 - [ ] Comparação manual com o Gerenciador de Tarefas documentada
@@ -1032,3 +1032,4 @@ Antes das fases seguintes:
 | 1.24 | 2026-11-02 | Fase 4 (fatia 1): `RingBuffer` e `MinuteAggregator` no núcleo, tabela `metrics_minute` com poda no store; pré-requisitos da Fase 4 respondidos (padrões aprovados pela Terra) | Claude |
 | 1.25 | 2026-11-02 | Fase 4 (fatia 2): comando `stream_snapshot` (CPU, memória, GPU, uptime, volumes) e Painel com valores reais, gráficos de CPU/RAM e discos; leituras ausentes aparecem como indisponíveis com motivo | Claude |
 | 1.26 | 2026-11-02 | Fase 4 (fatia 3a): página Desempenho com lista de processos (busca, ordenação, "negado" explícito) e destaque de memória alta com critério visível; encerrar processo e CPU por processo ficam para a fatia seguinte | Claude |
+| 1.27 | 2026-11-02 | Fase 4 (fatia 3b): encerrar processo — `end_process_safely` (política + conferência do executável do PID), caso de uso em `klyn-services`, comandos `review_end_process`/`end_process`, diálogo de confirmação (reforçada quando a política pede), diário gravado; sem diário não há ação; sem elevação nesta fatia | Claude |

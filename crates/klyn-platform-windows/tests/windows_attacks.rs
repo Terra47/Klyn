@@ -4,7 +4,7 @@
 
 use klyn_core::plan::{FailureKind, ItemStatus};
 use klyn_core::policy::{Policy, PolicyContext};
-use klyn_platform_windows::delete_path_safely;
+use klyn_platform_windows::{delete_path_safely, end_process_safely};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -163,4 +163,68 @@ fn protected_locations_are_refused() {
             "{p}: {status:?}"
         );
     }
+}
+
+fn spawn_sleeper() -> std::process::Child {
+    Command::new("ping.exe")
+        .args(["-n", "120", "127.0.0.1"])
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap()
+}
+
+#[test]
+fn ends_a_normal_process_after_revalidation() {
+    let mut child = spawn_sleeper();
+    let status = end_process_safely(child.id(), "PING.EXE", &policy());
+    assert_eq!(status, ItemStatus::Succeeded);
+    assert!(child.wait().is_ok());
+}
+
+#[test]
+fn pid_reused_by_another_executable_is_not_ended() {
+    let mut child = spawn_sleeper();
+    // O usuário viu "notepad.exe" com este PID, mas o PID agora é de outro executável.
+    let status = end_process_safely(child.id(), "notepad.exe", &policy());
+    assert!(matches!(
+        status,
+        ItemStatus::Failed {
+            kind: FailureKind::TargetChanged,
+            ..
+        }
+    ));
+    assert!(
+        child.try_wait().unwrap().is_none(),
+        "o processo seguiu vivo"
+    );
+    child.kill().unwrap();
+    let _ = child.wait();
+}
+
+#[test]
+fn own_and_critical_processes_are_refused_by_policy() {
+    for (pid, name) in [
+        (std::process::id(), "qualquer.exe"),
+        (0, "System Idle Process"),
+        (4, "System"),
+    ] {
+        let status = end_process_safely(pid, name, &policy());
+        assert!(
+            matches!(
+                status,
+                ItemStatus::Failed {
+                    kind: FailureKind::PolicyDenied,
+                    ..
+                }
+            ),
+            "pid {pid} deveria ser recusado: {status:?}"
+        );
+    }
+}
+
+#[test]
+fn missing_process_is_reported_not_found() {
+    // PID alto e improvável de existir.
+    let status = end_process_safely(4_000_000_000, "ghost.exe", &policy());
+    assert!(matches!(status, ItemStatus::Failed { .. }));
 }

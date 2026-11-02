@@ -1,7 +1,11 @@
 //! Serviços (casos de uso): montam planos a partir das portas e das políticas do núcleo.
 //! Não conhecem SO; só falam com `klyn-core` e as portas de `klyn-platform`.
 
-use klyn_core::plan::{Operation, Plan, PlanError, PlanId, PlanItem, ServiceStartMode};
+use klyn_core::plan::{
+    ApprovalError, ApprovedPlan, ItemOutcome, ItemStatus, Operation, Plan, PlanError, PlanId,
+    PlanItem, PlanResult, ResultError, ServiceStartMode,
+};
+use klyn_core::policy::{Policy, Verdict};
 use klyn_platform::model::{ProcessInfo, ServiceInfo};
 use klyn_platform::{PlatformError, ProcessSource, ServiceControl};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -15,6 +19,10 @@ pub enum ServiceError {
     Plan(#[from] PlanError),
     #[error("alvo não encontrado")]
     NotFound,
+    #[error("plano não aprovado: {0}")]
+    NotApproved(#[from] ApprovalError),
+    #[error("resultado inválido: {0}")]
+    BadResult(#[from] ResultError),
 }
 
 /// Gera `PlanId`s únicos dentro do processo.
@@ -59,6 +67,56 @@ impl<'a> ProcessService<'a> {
             },
         };
         Ok(Plan::new(self.ids.next(), vec![item])?)
+    }
+
+    /// Pré-visualização do encerramento: o que a política diz sobre este processo, agora.
+    pub fn review_end_process(
+        &self,
+        pid: u32,
+        policy: &Policy,
+    ) -> Result<(String, Verdict), ServiceError> {
+        let plan = self.plan_end_process(pid)?;
+        let verdict = plan
+            .review(policy)
+            .items
+            .first()
+            .map(|i| i.verdict)
+            .ok_or(ServiceError::NotFound)?;
+        let name = match &plan.items()[0].operation {
+            Operation::EndProcess { image_name, .. } => image_name.clone(),
+            _ => String::new(),
+        };
+        Ok((name, verdict))
+    }
+
+    /// Planeja, aprova pela política (com a confirmação reforçada, se o usuário deu) e executa
+    /// com `execute`, que deve revalidar por conta própria. Devolve o plano aprovado e o
+    /// resultado para o chamador gravar no diário. Plano recusado nunca chega a executar.
+    pub fn end_process(
+        &self,
+        pid: u32,
+        policy: &Policy,
+        strongly_confirmed: bool,
+        execute: &dyn Fn(&PlanItem) -> ItemStatus,
+    ) -> Result<(ApprovedPlan, PlanResult), ServiceError> {
+        let plan = self.plan_end_process(pid)?;
+        let confirmed: Vec<u32> = if strongly_confirmed {
+            plan.items().iter().map(|i| i.id).collect()
+        } else {
+            Vec::new()
+        };
+        let approved = plan.approve(policy, &confirmed)?;
+        let outcomes = approved
+            .plan()
+            .items()
+            .iter()
+            .map(|item| ItemOutcome {
+                item_id: item.id,
+                status: execute(item),
+            })
+            .collect();
+        let result = PlanResult::new(&approved, outcomes)?;
+        Ok((approved, result))
     }
 }
 
@@ -124,6 +182,52 @@ mod tests {
                 mk(900, "notepad.exe"),
             ])
         }
+    }
+
+    #[test]
+    fn ending_a_normal_process_executes_and_returns_a_result() {
+        let ids = PlanIds::default();
+        let svc = ProcessService::new(&FakeProcs, &ids);
+        let ran = std::cell::Cell::new(0);
+        let (approved, result) = svc
+            .end_process(900, &policy(), false, &|_| {
+                ran.set(ran.get() + 1);
+                ItemStatus::Succeeded
+            })
+            .unwrap();
+        assert_eq!(ran.get(), 1);
+        assert_eq!(approved.plan().items().len(), 1);
+        assert_eq!(result.items()[0].status, ItemStatus::Succeeded);
+    }
+
+    #[test]
+    fn critical_process_is_refused_and_never_executed() {
+        let ids = PlanIds::default();
+        let svc = ProcessService::new(&FakeProcs, &ids);
+        let ran = std::cell::Cell::new(false);
+        let err = svc
+            .end_process(200, &policy(), true, &|_| {
+                ran.set(true);
+                ItemStatus::Succeeded
+            })
+            .unwrap_err();
+        assert!(matches!(err, ServiceError::NotApproved(_)), "{err:?}");
+        assert!(!ran.get(), "executor não pode rodar para plano recusado");
+    }
+
+    #[test]
+    fn review_reports_verdict_and_name() {
+        let ids = PlanIds::default();
+        let svc = ProcessService::new(&FakeProcs, &ids);
+        let (name, verdict) = svc.review_end_process(900, &policy()).unwrap();
+        assert_eq!(name, "notepad.exe");
+        assert_eq!(verdict, Verdict::Allow);
+        let (_, verdict) = svc.review_end_process(200, &policy()).unwrap();
+        assert!(matches!(verdict, Verdict::Deny(_)));
+        assert!(matches!(
+            svc.review_end_process(31337, &policy()),
+            Err(ServiceError::NotFound)
+        ));
     }
 
     struct FakeServices;

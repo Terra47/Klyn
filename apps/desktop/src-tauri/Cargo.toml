@@ -16,6 +16,8 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 klyn-core = { path = "../../../crates/klyn-core" }
 klyn-platform = { path = "../../../crates/klyn-platform" }
+klyn-services = { path = "../../../crates/klyn-services" }
+klyn-store = { path = "../../../crates/klyn-store" }
 tauri = { version = "2", features = [] }
 specta = "=2.0.0-rc.26"
 specta-typescript = "0.0.13"

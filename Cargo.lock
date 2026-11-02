@@ -1721,6 +1721,8 @@ dependencies = [
  "klyn-core",
  "klyn-platform",
  "klyn-platform-windows",
+ "klyn-services",
+ "klyn-store",
  "serde",
  "specta",
  "specta-typescript",

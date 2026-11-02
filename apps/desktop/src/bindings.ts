@@ -12,6 +12,13 @@ export const commands = {
 	streamSnapshot: (onSnapshot: Channel<Snapshot_Deserialize>) => typedError<null, string>(__TAURI_INVOKE("stream_snapshot", { onSnapshot })),
 	/**  Lista os processos agora. A coleta roda fora da thread de interface. */
 	listProcesses: () => typedError<ProcessDto_Serialize[], string>(__TAURI_INVOKE("list_processes")),
+	/**  Pergunta à política o que ela diz sobre encerrar este processo. Não altera nada. */
+	reviewEndProcess: (pid: number) => typedError<EndReviewDto_Serialize, string>(__TAURI_INVOKE("review_end_process", { pid })),
+	/**
+	 *  Encerra um processo: plano, aprovação pela política, execução com revalidação e diário.
+	 *  `strongly_confirmed` só vale se a interface mostrou a confirmação reforçada ao usuário.
+	 */
+	endProcess: (pid: number, stronglyConfirmed: boolean) => typedError<EndOutcomeDto_Serialize, string>(__TAURI_INVOKE("end_process", { pid, stronglyConfirmed })),
 };
 
 /* Types */
@@ -39,6 +46,54 @@ export type CpuSample_Serialize = {
 	windowMs: number,
 	/**  API do sistema que originou o dado. */
 	source: string,
+};
+
+/**  Resultado de uma tentativa de encerrar um processo. */
+export type EndOutcomeDto = EndOutcomeDto_Serialize | EndOutcomeDto_Deserialize;
+
+/**  Resultado de uma tentativa de encerrar um processo. */
+export type EndOutcomeDto_Deserialize = {
+	/**  `succeeded`, `skipped` ou `failed`. */
+	status: string,
+	/**  Tipo da falha (`AccessDenied`, `NotFound`, `TargetChanged`...), quando falhou. */
+	failure?: string | null,
+	detail?: string | null,
+	/**  Se o resultado foi gravado no diário de operações. */
+	journaled: boolean,
+};
+
+/**  Resultado de uma tentativa de encerrar um processo. */
+export type EndOutcomeDto_Serialize = {
+	/**  `succeeded`, `skipped` ou `failed`. */
+	status: string,
+	/**  Tipo da falha (`AccessDenied`, `NotFound`, `TargetChanged`...), quando falhou. */
+	failure: string | null,
+	detail: string | null,
+	/**  Se o resultado foi gravado no diário de operações. */
+	journaled: boolean,
+};
+
+/**  O que a política diz sobre encerrar um processo, antes de qualquer ação. */
+export type EndReviewDto = EndReviewDto_Serialize | EndReviewDto_Deserialize;
+
+/**  O que a política diz sobre encerrar um processo, antes de qualquer ação. */
+export type EndReviewDto_Deserialize = {
+	pid: number,
+	name: string,
+	/**  `allow`, `confirm` (confirmação reforçada) ou `deny`. */
+	verdict: string,
+	/**  Código estável do motivo (ex.: `CriticalProcess`), traduzido pela interface. */
+	reason?: string | null,
+};
+
+/**  O que a política diz sobre encerrar um processo, antes de qualquer ação. */
+export type EndReviewDto_Serialize = {
+	pid: number,
+	name: string,
+	/**  `allow`, `confirm` (confirmação reforçada) ou `deny`. */
+	verdict: string,
+	/**  Código estável do motivo (ex.: `CriticalProcess`), traduzido pela interface. */
+	reason: string | null,
 };
 
 export type GpuDto = GpuDto_Serialize | GpuDto_Deserialize;
