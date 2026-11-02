@@ -1714,6 +1714,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "klyn-elevation"
+version = "0.1.0"
+dependencies = [
+ "klyn-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "klyn-platform"
 version = "0.1.0"
 dependencies = [

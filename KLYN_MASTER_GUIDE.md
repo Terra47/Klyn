@@ -484,6 +484,7 @@ Versões exatas são fixadas na Fase 1 após consulta à documentação oficial.
 | `windows` (windows-rs) | APIs Win32/WinRT | 1 |
 | `sysinfo` | Métricas base multiplataforma | 1 |
 | `serde` | Serialização | 1 |
+| `serde_json` | Protocolo do helper (JSON com tamanho prefixado) e exportação do diário | 3 |
 | `tokio` | Concorrência | 1 |
 | `thiserror` / `anyhow` | Erros (bibliotecas / binário) | 1 |
 | `tracing` + `tracing-appender` | Logs estruturados com rotação | 1 |
@@ -729,16 +730,16 @@ Persistência:
 - [x] API de leitura/exportação do diário (leitura paginada e exportação completa em `klyn-store`; o formato de arquivo JSON/CSV fica no shell, que já tem `serde_json`, sem nova dependência)
 
 Elevação:
-- [ ] `klyn-elevation`: protocolo tipado e versionado
+- [x] `klyn-elevation`: protocolo tipado e versionado (JSON com tamanho prefixado, limite de 1 MiB, `deny_unknown_fields`; `serde_json` aprovado pela Terra)
 - [ ] `klyn-helper`: binário com manifesto `requireAdministrator`
 - [ ] Named pipe com ACL restrita ao usuário atual
-- [ ] Revalidação de cada item pelas políticas do Core
+- [x] Revalidação de cada item pelas políticas do Core (`run_request`: reaprova o plano inteiro e confere cada item antes de agir)
 - [ ] Abertura sem seguir reparse points, verificação de caminho pelo handle, exclusão pelo handle
 - [ ] Resultado item por item e encerramento
 - [ ] App principal com manifesto `asInvoker`
 
 Segurança:
-- [ ] `docs/security/threat-model.md`
+- [x] `docs/security/threat-model.md` (rascunho v0.1)
 - [ ] Testes de ataque: junction trocada entre plano e execução, symlink para System32, pipe acessado por outro usuário
 - [ ] Revisão de `unsafe`
 
@@ -1023,3 +1024,4 @@ Antes das fases seguintes:
 | 1.16 | 2026-11-02 | Fase 3 (fatia 3): adaptadores Windows de leitura (RAM, uptime, volumes, processos, serviços, apps, inicialização, scanner sem seguir reparse points) | Claude |
 | 1.17 | 2026-11-02 | Fase 3 (fatia 4): diário de operações append-only (gatilhos recusam UPDATE/DELETE) com leitura paginada e exportação | Claude |
 | 1.18 | 2026-11-02 | Tema padrão sempre escuro (sem escolha salva) e barra de título nativa confirmados pela Terra | Claude |
+| 1.19 | 2026-11-02 | Fase 3 (fatia 5a): crate klyn-elevation (protocolo + revalidação); `Plan` valida invariantes ao desserializar; `serde_json` adicionado (aprovado pela Terra); modelo de ameaças v0.1 | Claude |

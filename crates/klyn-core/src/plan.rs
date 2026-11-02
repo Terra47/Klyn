@@ -81,10 +81,27 @@ pub enum PlanError {
     DuplicateItemId,
 }
 
+/// Desserializar passa por `Plan::new`: um plano recebido por um canal (IPC) nunca escapa das
+/// invariantes (não vazio, ids de item únicos).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "RawPlan")]
 pub struct Plan {
     id: PlanId,
     items: Vec<PlanItem>,
+}
+
+#[derive(Deserialize)]
+struct RawPlan {
+    id: PlanId,
+    items: Vec<PlanItem>,
+}
+
+impl TryFrom<RawPlan> for Plan {
+    type Error = PlanError;
+
+    fn try_from(raw: RawPlan) -> Result<Self, PlanError> {
+        Plan::new(raw.id, raw.items)
+    }
 }
 
 /// Veredito de um item na pré-visualização.
