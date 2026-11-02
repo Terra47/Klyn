@@ -774,7 +774,7 @@ Performance:
 
 Qualidade:
 - [ ] Comparação manual com o Gerenciador de Tarefas documentada
-- [ ] Orçamento de consumo medido no CI
+- [~] Orçamento de consumo medido no CI (medição pronta, só avisa): 1ª leitura no runner windows-latest (2 núcleos) = CPU 0,66 % da máquina, RAM 347 MB em 7 processos (app + WebView2). CPU dentro de 1 %; RAM acima de 150 MB — **decisão da Terra**: o orçamento vale só para o processo Rust ou para a árvore toda com WebView2?
 - [ ] **Portão da Fase 4 — aprovação do Terra**
 
 ---
@@ -1037,3 +1037,4 @@ Antes das fases seguintes:
 | 1.29 | 2026-11-02 | Fase 4 (fatia 5): gráfico de GPU e cartão de temperatura "indisponível" com motivo no Painel; leitura real de temperatura depende de NVML (guia §12) e fica a decidir | Claude |
 | 1.30 | 2026-11-02 | Fase 4 (fatia 6): CPU por processo — campo aditivo `cpu_time_100ns` em `ProcessInfo` (GetProcessTimes), `klyn-core::process_cpu::ProcessCpuTracker` (delta ÷ relógio ÷ núcleos, sem dado na 1ª leitura, PID reaproveitado detectado), coluna CPU na página Desempenho | Claude |
 | 1.31 | 2026-11-02 | Fase 4 (fatia 7): diagnóstico de processo com CPU alta sustentada (`ProcessDiagnostics`, limite 25 % / 5 min — padrão proposto, ajustável pela Terra); corrige texto em inglês de `performance.cpuWarming` | Claude |
+| 1.32 | 2026-11-02 | Fase 4 (fatia 8): medição de consumo em repouso no CI (`scripts/measure-budget.ps1`); **corrige defeito real**: o .exe de release não abria (manifesto embutido com acentos = XML inválido); 1ª medição: CPU 0,66 %, RAM 347 MB (árvore com WebView2) | Claude |

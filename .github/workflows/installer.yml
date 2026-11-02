@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - "apps/desktop/**"
+      - "scripts/measure-budget.ps1"
       - "crates/**"
       - "Cargo.*"
       - ".github/workflows/installer.yml"
@@ -44,6 +45,10 @@ jobs:
           if (Has "target/release/klyn-desktop.exe" "requireAdministrator") { throw "klyn-desktop.exe não pode pedir administrador" }
           if (-not (Has "target/release/klyn-helper.exe" "requireAdministrator")) { throw "klyn-helper.exe sem requireAdministrator" }
           Write-Host "manifestos ok"
+      - name: Medir consumo do Klyn em repouso (orçamento da Fase 4; só avisa por enquanto)
+        timeout-minutes: 5
+        shell: pwsh
+        run: ./scripts/measure-budget.ps1 -Exe target/release/klyn-desktop.exe
       - name: SHA-256 do instalador
         shell: pwsh
         run: |

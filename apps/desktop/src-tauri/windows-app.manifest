@@ -6,7 +6,7 @@
         processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*" />
     </dependentAssembly>
   </dependency>
-  <!-- O app principal NUNCA pede administrador. Só o klyn-helper eleva, por operação (guia 10.1). -->
+  <!-- O app principal NUNCA pede administrador. So o klyn-helper eleva, por operacao (guia 10.1). Manter este arquivo em ASCII: o recurso embutido nao aceita acentos. -->
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
