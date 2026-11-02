@@ -170,6 +170,8 @@ export type ProcessDto_Deserialize = {
 	threads?: number | null,
 	/**  Uso de CPU desde a leitura anterior (100 % = todos os núcleos). `None` até haver duas leituras. */
 	cpuPercent?: number | null,
+	/**  Há quantos segundos o processo está acima do limite de CPU (diagnóstico), se estiver. */
+	highCpuSeconds?: number | null,
 	/**  Verdadeiro se o sistema negou o acesso a algum dado deste processo. */
 	partlyDenied: boolean,
 };
@@ -184,6 +186,8 @@ export type ProcessDto_Serialize = {
 	threads: number | null,
 	/**  Uso de CPU desde a leitura anterior (100 % = todos os núcleos). `None` até haver duas leituras. */
 	cpuPercent: number | null,
+	/**  Há quantos segundos o processo está acima do limite de CPU (diagnóstico), se estiver. */
+	highCpuSeconds: number | null,
 	/**  Verdadeiro se o sistema negou o acesso a algum dado deste processo. */
 	partlyDenied: boolean,
 };

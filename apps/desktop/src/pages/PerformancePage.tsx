@@ -99,6 +99,13 @@ export function PerformancePage() {
       cell: (r) => (
         <span title={r.path ?? undefined} className={isHighMemory(r) ? "font-semibold" : ""}>
           {r.name}
+          {r.highCpuSeconds != null && (
+            <span className="ml-2 text-xs text-muted" title={t("performance.highCpuRule")}>
+              {t("performance.highCpu", {
+                minutes: Math.max(1, Math.floor(r.highCpuSeconds / 60)),
+              })}
+            </span>
+          )}
         </span>
       ),
     },

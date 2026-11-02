@@ -79,6 +79,9 @@ export const ptBR = {
     threads: "Threads",
     cpu: "CPU",
     cpuWarming: "Medindo… precisa de duas leituras",
+    highCpu: "CPU alta há {{minutes}} min",
+    highCpuRule:
+      "Regra: acima de 25 % da CPU total, sem interrupção, por 5 minutos. Só conta enquanto esta página está aberta.",
     flag: "Destaque",
     end: "Encerrar",
     endAnyway: "Encerrar mesmo assim",

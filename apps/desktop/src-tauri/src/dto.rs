@@ -177,6 +177,8 @@ pub struct ProcessDto {
     pub cpu_time_100ns: Option<u64>,
     /// Uso de CPU desde a leitura anterior (100 % = todos os núcleos). `None` até haver duas leituras.
     pub cpu_percent: Option<f64>,
+    /// Há quantos segundos o processo está acima do limite de CPU (diagnóstico), se estiver.
+    pub high_cpu_seconds: Option<u32>,
     /// Verdadeiro se o sistema negou o acesso a algum dado deste processo.
     pub partly_denied: bool,
 }
@@ -203,6 +205,7 @@ impl From<ProcessInfo> for ProcessDto {
             threads,
             cpu_time_100ns: cpu_time,
             cpu_percent: None,
+            high_cpu_seconds: None,
             partly_denied: d1 || d2 || d3 || d4,
         }
     }

@@ -40,7 +40,13 @@ struct Plans(PlanIds);
 
 /// Leituras anteriores de CPU por processo, para calcular o percentual entre duas chamadas.
 #[derive(Default)]
-struct ProcessCpu(Mutex<klyn_core::process_cpu::ProcessCpuTracker>);
+struct ProcessCpu(Mutex<ProcessCpuState>);
+
+#[derive(Default)]
+struct ProcessCpuState {
+    tracker: klyn_core::process_cpu::ProcessCpuTracker,
+    diagnostics: klyn_core::process_cpu::ProcessDiagnostics,
+}
 
 fn open_journal(app: &tauri::AppHandle) -> Result<Store, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
@@ -250,15 +256,23 @@ async fn list_processes(cpu: State<'_, ProcessCpu>) -> Result<Vec<ProcessDto>, S
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0);
     let cores = std::thread::available_parallelism().map_or(1, |n| n.get() as u32);
-    let mut tracker = cpu.0.lock().unwrap_or_else(|p| p.into_inner());
+    let mut guard = cpu.0.lock().unwrap_or_else(|p| p.into_inner());
+    let ProcessCpuState {
+        tracker,
+        diagnostics,
+    } = &mut *guard;
     let mut dtos: Vec<ProcessDto> = list.into_iter().map(ProcessDto::from).collect();
     for p in &mut dtos {
         if let Some(t) = p.cpu_time_100ns {
             p.cpu_percent = tracker.observe(p.pid, now_ms, t, cores);
         }
+        p.high_cpu_seconds = diagnostics
+            .observe(p.pid, now_ms as i64, p.cpu_percent)
+            .map(|s| ((now_ms as i64 - s.since_ms) / 1000) as u32);
     }
     let alive: Vec<u32> = dtos.iter().map(|p| p.pid).collect();
     tracker.retain_alive(&alive);
+    diagnostics.retain_alive(&alive);
     Ok(dtos)
 }
 

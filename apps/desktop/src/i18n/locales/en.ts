@@ -82,7 +82,10 @@ export const en: Messages = {
     memory: "Memory",
     threads: "Threads",
     cpu: "CPU",
-    cpuWarming: "Medindo… precisa de duas leituras",
+    cpuWarming: "Measuring… needs two readings",
+    highCpu: "High CPU for {{minutes}} min",
+    highCpuRule:
+      "Rule: above 25% of total CPU, uninterrupted, for 5 minutes. Only counted while this page is open.",
     flag: "Flag",
     end: "End",
     endAnyway: "End anyway",

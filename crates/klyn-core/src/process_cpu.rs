@@ -5,7 +5,13 @@
 //! lógicos (100 % = todos os núcleos ocupados). A primeira leitura de um processo não tem
 //! percentual: o Klyn mostra "sem dado" em vez de inventar um número.
 
+use crate::findings::{Sustained, SustainedTracker};
 use std::collections::HashMap;
+
+/// Uso de CPU (em % do total da máquina) acima do qual um processo entra em diagnóstico.
+pub const HIGH_PROCESS_CPU_PERCENT: f64 = 25.0;
+/// Por quanto tempo, sem interrupção, o processo precisa ficar acima do limite.
+pub const HIGH_PROCESS_CPU_MS: i64 = 5 * 60 * 1000;
 
 /// Unidade do tempo de CPU acumulado: 100 ns, como no Windows.
 const UNITS_PER_MS: f64 = 10_000.0;
@@ -43,9 +49,55 @@ impl ProcessCpuTracker {
     }
 }
 
+/// Diagnóstico: processo com CPU alta de forma sustentada. Só enxerga o tempo em que a
+/// página que lista processos está aberta; sem leitura, a contagem reinicia.
+#[derive(Debug, Default)]
+pub struct ProcessDiagnostics {
+    trackers: HashMap<u32, SustainedTracker>,
+}
+
+impl ProcessDiagnostics {
+    pub fn observe(
+        &mut self,
+        pid: u32,
+        now_ms: i64,
+        cpu_percent: Option<f64>,
+    ) -> Option<Sustained> {
+        self.trackers
+            .entry(pid)
+            .or_insert_with(|| SustainedTracker::new(HIGH_PROCESS_CPU_PERCENT, HIGH_PROCESS_CPU_MS))
+            .observe(now_ms, cpu_percent)
+    }
+
+    pub fn retain_alive(&mut self, alive: &[u32]) {
+        self.trackers.retain(|pid, _| alive.contains(pid));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn diagnostics_flag_only_after_five_minutes_above_limit() {
+        let mut d = ProcessDiagnostics::default();
+        assert!(d.observe(7, 0, Some(40.0)).is_none());
+        assert!(d.observe(7, 299_000, Some(40.0)).is_none());
+        let s = d.observe(7, 300_000, Some(41.0)).expect("sustentado");
+        assert_eq!(s.since_ms, 0);
+        // uma leitura ausente reinicia
+        assert!(d.observe(7, 301_000, None).is_none());
+        assert!(d.observe(7, 700_000, Some(50.0)).is_none());
+    }
+
+    #[test]
+    fn diagnostics_are_per_process() {
+        let mut d = ProcessDiagnostics::default();
+        d.observe(1, 0, Some(90.0));
+        d.observe(2, 0, Some(1.0));
+        assert!(d.observe(1, 300_000, Some(90.0)).is_some());
+        assert!(d.observe(2, 300_000, Some(1.0)).is_none());
+    }
 
     #[test]
     fn first_reading_has_no_percentage() {

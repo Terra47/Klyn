@@ -769,7 +769,7 @@ Performance:
 - [x] Destaque de consumo elevado com critério explicado (memória residente a partir de 1 GiB)
 - [x] Histórico agregado (1 min: média, máximo, p95) com retenção (CPU e RAM gravadas pelo amostrador; poda de 30 dias ao abrir o Painel; sem tela de histórico ainda)
 - [x] Buffer circular em memória para 1 s (`RingBuffer` no núcleo; ligar ao amostrador na próxima fatia)
-- [ ] Diagnósticos básicos (ex.: processo com CPU alta por mais de N minutos)
+- [x] Diagnósticos básicos: processo com CPU acima de 25 % da CPU total por 5 min sem interrupção (regra visível na interface; só conta com a página Desempenho aberta — limite honesto, sem coleta em segundo plano)
 - [x] Encerrar processo não crítico com confirmação e diário (sem elevação: se o Windows negar, o resultado é explícito)
 
 Qualidade:
@@ -1036,3 +1036,4 @@ Antes das fases seguintes:
 | 1.28 | 2026-11-02 | Fase 4 (fatia 4): achados do Painel com regra e limite visíveis (`klyn-core::findings`), histórico por minuto de CPU/RAM gravado pelo amostrador com poda de 30 dias; resumo mais completo do minuto não é sobrescrito | Claude |
 | 1.29 | 2026-11-02 | Fase 4 (fatia 5): gráfico de GPU e cartão de temperatura "indisponível" com motivo no Painel; leitura real de temperatura depende de NVML (guia §12) e fica a decidir | Claude |
 | 1.30 | 2026-11-02 | Fase 4 (fatia 6): CPU por processo — campo aditivo `cpu_time_100ns` em `ProcessInfo` (GetProcessTimes), `klyn-core::process_cpu::ProcessCpuTracker` (delta ÷ relógio ÷ núcleos, sem dado na 1ª leitura, PID reaproveitado detectado), coluna CPU na página Desempenho | Claude |
+| 1.31 | 2026-11-02 | Fase 4 (fatia 7): diagnóstico de processo com CPU alta sustentada (`ProcessDiagnostics`, limite 25 % / 5 min — padrão proposto, ajustável pela Terra); corrige texto em inglês de `performance.cpuWarming` | Claude |
