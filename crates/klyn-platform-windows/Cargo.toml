@@ -11,6 +11,8 @@ klyn-elevation = { path = "../klyn-elevation" }
 klyn-platform = { path = "../klyn-platform" }
 
 [target.'cfg(windows)'.dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+wmi = { version = "0.18", default-features = false }
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_Security",

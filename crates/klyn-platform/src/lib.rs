@@ -6,8 +6,8 @@ pub mod model;
 use klyn_core::plan::{ApprovedPlan, PlanResult};
 use klyn_core::Metric;
 use model::{
-    DirEntry, InstalledApp, MemoryInfo, ProcessInfo, ServiceInfo, StartupItem, UptimeInfo,
-    VolumeInfo,
+    DirEntry, GpuUsage, HardwareInfo, InstalledApp, MemoryInfo, ProcessInfo, ServiceInfo,
+    StartupItem, UptimeInfo, VolumeInfo,
 };
 use thiserror::Error;
 
@@ -38,6 +38,16 @@ pub trait SystemMetrics: Send + Sync {
     fn uptime(&self) -> Result<UptimeInfo>;
     /// Volumes montados com espaço total e livre.
     fn volumes(&self) -> Result<Vec<VolumeInfo>>;
+}
+
+/// Uso de GPU (contadores do sistema). Indisponível é `Access::Unavailable`, nunca zero.
+pub trait GpuSource: Send + Sync {
+    fn gpu_usage(&self) -> Result<GpuUsage>;
+}
+
+/// Descrição do equipamento (CPU, GPU, memória, discos, placa-mãe, BIOS, sistema).
+pub trait HardwareSource: Send + Sync {
+    fn hardware(&self) -> Result<HardwareInfo>;
 }
 
 /// Lista de processos. Campos que o SO nega são marcados explicitamente

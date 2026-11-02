@@ -52,3 +52,13 @@ pub mod identity;
 mod elevation;
 #[cfg(windows)]
 pub use elevation::{create_pipe_server, pipe_sddl, WindowsElevation};
+
+#[cfg(windows)]
+mod gpu;
+#[cfg(windows)]
+pub use gpu::WindowsGpu;
+
+#[cfg(windows)]
+mod hardware;
+#[cfg(windows)]
+pub use hardware::WindowsHardware;

@@ -717,9 +717,9 @@ Núcleo:
 
 Adaptadores Windows (somente leitura):
 - [x] CPU, RAM, uptime (PDH e APIs de memória)
-- [ ] GPU via contadores PDH
+- [x] GPU via contadores PDH
 - [x] Processos (com "acesso negado" explícito)
-- [ ] Hardware via WMI/CIM com cache
+- [x] Hardware via WMI/CIM com cache
 - [x] Volumes e espaço livre
 - [ ] Itens de inicialização (feito: Run, Startup, StartupApproved; falta: Agendador de Tarefas)
 - [x] Serviços (leitura)
@@ -1026,3 +1026,4 @@ Antes das fases seguintes:
 | 1.18 | 2026-11-02 | Tema padrão sempre escuro (sem escolha salva) e barra de título nativa confirmados pela Terra | Claude |
 | 1.19 | 2026-11-02 | Fase 3 (fatia 5a): crate klyn-elevation (protocolo + revalidação); `Plan` valida invariantes ao desserializar; `serde_json` adicionado (aprovado pela Terra); modelo de ameaças v0.1 | Claude |
 | 1.20 | 2026-11-02 | Fase 3 (fatia 5b): klyn-helper (manifesto requireAdministrator), pipe com ACL, exclusão segura por handle, testes de ataque, app principal asInvoker, helper no instalador, autorrevisão de unsafe | Claude |
+| 1.21 | 2026-11-02 | Fase 3 (fatia 6a): GPU via PDH (GPU Engine) e hardware via WMI com cache de 10 min; dependência `wmi` (prevista no §12) | Claude |

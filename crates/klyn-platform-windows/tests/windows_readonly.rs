@@ -3,10 +3,12 @@
 
 use klyn_platform::model::Access;
 use klyn_platform::{
-    AppInventory, FileSystemScanner, ProcessSource, ServiceControl, StartupRegistry, SystemMetrics,
+    AppInventory, FileSystemScanner, GpuSource, HardwareSource, ProcessSource, ServiceControl,
+    StartupRegistry, SystemMetrics,
 };
 use klyn_platform_windows::{
-    WindowsApps, WindowsMetrics, WindowsProcesses, WindowsScanner, WindowsServices, WindowsStartup,
+    WindowsApps, WindowsGpu, WindowsHardware, WindowsMetrics, WindowsProcesses, WindowsScanner,
+    WindowsServices, WindowsStartup,
 };
 
 #[test]
@@ -85,4 +87,16 @@ fn scanner_reports_junction_as_link_and_does_not_follow_it() {
 #[test]
 fn scanner_rejects_unc_paths() {
     assert!(WindowsScanner.list_dir(r"\\servidor\share").is_err());
+}
+
+#[test]
+fn hardware_reports_at_least_one_cpu() {
+    let h = WindowsHardware::default().hardware().unwrap();
+    assert!(!h.cpus.is_empty());
+}
+
+#[test]
+fn gpu_usage_does_not_fail() {
+    // Pode ser Unavailable (VM sem GPU), mas nunca erro.
+    WindowsGpu.gpu_usage().unwrap();
 }
