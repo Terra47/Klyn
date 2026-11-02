@@ -8,12 +8,12 @@ export function savedTheme(): Theme {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved && (THEMES as readonly string[]).includes(saved)) return saved as Theme;
   } catch {
-    // sem armazenamento: usa o tema do sistema
+    // sem armazenamento: usa o tema padrão (escuro)
   }
-  return "system";
+  return "dark";
 }
 
-/** Aplica o tema no documento. "system" segue prefers-color-scheme; o escuro é o padrão. */
+/** Aplica o tema no documento. "system" segue prefers-color-scheme; o padrão sem escolha salva é o escuro. */
 export function applyTheme(theme: Theme): void {
   const light =
     theme === "light" ||

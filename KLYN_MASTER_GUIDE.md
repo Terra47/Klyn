@@ -1022,3 +1022,4 @@ Antes das fases seguintes:
 | 1.15 | 2026-11-02 | Fase 3 (fatia 2): portas em klyn-platform e crate klyn-services (casos de uso que montam planos); Portão 1 sem assinatura (D13 confirmada pela Terra) | Claude |
 | 1.16 | 2026-11-02 | Fase 3 (fatia 3): adaptadores Windows de leitura (RAM, uptime, volumes, processos, serviços, apps, inicialização, scanner sem seguir reparse points) | Claude |
 | 1.17 | 2026-11-02 | Fase 3 (fatia 4): diário de operações append-only (gatilhos recusam UPDATE/DELETE) com leitura paginada e exportação | Claude |
+| 1.18 | 2026-11-02 | Tema padrão sempre escuro (sem escolha salva) e barra de título nativa confirmados pela Terra | Claude |
