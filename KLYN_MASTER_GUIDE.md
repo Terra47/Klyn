@@ -693,13 +693,13 @@ Shell:
 
 Qualidade:
 - [x] Testes de componentes
-- [ ] Revisão visual no WebView2 (Windows) — Terra confere no instalador
+- [x] Revisão visual no WebView2 (Windows): Terra revisou o instalador
 - [x] Revisão visual no WebKitGTK (Linux): app real sob Xvfb, tema/idioma/rotas ok
 - [x] Nenhum dado falso nas telas (a galeria mostra exemplos rotulados como tal)
 
 Aceite:
-- [ ] Componentes revisados e aprovados pelo Terra
-- [ ] **Portão da Fase 2 — aprovação do Terra**
+- [x] Componentes revisados e aprovados pelo Terra
+- [x] **Portão da Fase 2 — aprovação do Terra** (aprovado em 2026-11-02)
 
 ---
 
@@ -710,9 +710,9 @@ Aceite:
 Núcleo:
 - [ ] `klyn-services` criado
 - [ ] Portas: `SystemMetrics`, `ProcessSource`, `FileSystemScanner`, `StartupRegistry`, `ServiceControl`, `AppInventory`, `Elevation`
-- [ ] Modelo `Plan` / `PlanItem` / `PlanId` / `PlanResult` (sucesso, parcial, falha por item)
-- [ ] Políticas: caminhos protegidos, serviços protegidos, processos críticos (revisar lista com o Terra)
-- [ ] Testes negativos das políticas
+- [x] Modelo `Plan` / `PlanItem` / `PlanId` / `PlanResult` (sucesso, parcial, falha por item)
+- [x] Políticas: caminhos protegidos, serviços protegidos, processos críticos (listas em rascunho — **pendente revisão da Terra**)
+- [x] Testes negativos das políticas
 
 Adaptadores Windows (somente leitura):
 - [ ] CPU, RAM, uptime (PDH e APIs de memória)
@@ -1017,3 +1017,5 @@ Antes das fases seguintes:
 | 1.10 | 2026-11-01 | Fase 2: revisão no Linux, ícones do app a partir do logo; faltam revisão no Windows e portão | Terra |
 | 1.11 | 2026-11-02 | Fase 2: D20 (preto e branco, layout de referência) e D21 (controles próprios); Select e alternador de segmentos próprios, painel e barra lateral redesenhados | Terra |
 | 1.12 | 2026-11-02 | Barra lateral mostra só o nome "Klyn", sem o símbolo (pedido do Terra); o K segue como ícone do app | Terra |
+| 1.13 | 2026-11-02 | Portão da Fase 2 aprovado | Terra |
+| 1.14 | 2026-11-02 | Fase 3 (fatia 1): modelo Plan/Apply, normalização de caminhos e políticas de proteção no klyn-core | Claude |

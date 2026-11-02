@@ -2,6 +2,9 @@
 
 mod error;
 mod metric;
+pub mod path;
+pub mod plan;
+pub mod policy;
 
 pub use error::{CoreError, Result};
 pub use metric::{Availability, Metric, MetricKind, SampleWindow, Source, Unit};
