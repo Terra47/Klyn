@@ -8,7 +8,7 @@ export function ModulePage({ id }: { id: ModuleId }) {
   const phase = MODULES.find((m) => m.id === id)?.phase;
   return (
     <section className="flex flex-col gap-2">
-      <h1 className="text-xl font-semibold tracking-tight">{t(`modules.${id}.name`)}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t(`modules.${id}.name`)}</h1>
       <p className="text-muted">{t(`modules.${id}.description`)}</p>
       <p className="mt-4 rounded-lg border border-dashed border-border p-6 text-sm text-muted">
         {t("modules.notReady", { phase })}

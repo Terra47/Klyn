@@ -4,6 +4,7 @@ import {
   createRouter,
   createMemoryHistory,
   Outlet,
+  useRouterState,
 } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Sidebar } from "./components/Sidebar";
@@ -14,6 +15,23 @@ import { Dashboard } from "./pages/Dashboard";
 import { Gallery } from "./pages/Gallery";
 import { ModulePage } from "./pages/ModulePage";
 import { SettingsPage } from "./pages/SettingsPage";
+
+/** Barra superior com o nome da tela atual. */
+function PageHeader() {
+  const { t } = useTranslation();
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  const module = MODULES.find((m) => m.path === path);
+  const title = module
+    ? t(`modules.${module.id}.name`)
+    : path === "/settings"
+      ? t("settings.title")
+      : t("gallery.title");
+  return (
+    <header className="flex h-14 shrink-0 items-center border-b border-border px-8 text-sm">
+      {title}
+    </header>
+  );
+}
 
 function Shell() {
   const { t } = useTranslation();
@@ -28,11 +46,14 @@ function Shell() {
             {t("nav.skip")}
           </a>
           <Sidebar />
-          <main id="conteudo" tabIndex={-1} className="flex-1 overflow-auto p-8 outline-none">
-            <div className="mx-auto max-w-3xl">
-              <Outlet />
-            </div>
-          </main>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <PageHeader />
+            <main id="conteudo" tabIndex={-1} className="flex-1 overflow-auto p-8 outline-none">
+              <div className="mx-auto max-w-5xl">
+                <Outlet />
+              </div>
+            </main>
+          </div>
         </div>
       </ToastProvider>
     </TooltipProvider>

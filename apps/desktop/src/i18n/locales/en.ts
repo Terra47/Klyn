@@ -71,12 +71,20 @@ export const en: Messages = {
     colItem: "Item",
     colValue: "Value",
     sampleItem: "Sample item",
+    segments: "Segments",
     open: "Open component gallery",
     openHelp: "To review how the components look.",
   },
   common: { close: "Close" },
+  dashboard: {
+    welcome: "Welcome to Klyn",
+    subtitle: "Monitor and maintain your computer with transparency.",
+    shortcuts: "Shortcuts",
+    notYet: "Not available yet",
+  },
   nav: { label: "Modules", skip: "Skip to content" },
   modules: {
+    arrives: "Arrives in Phase {{phase}}.",
     notReady:
       "This module is not available yet. It arrives in Phase {{phase}} of the plan, with real data.",
     dashboard: { name: "Dashboard", description: "Overview of this computer." },

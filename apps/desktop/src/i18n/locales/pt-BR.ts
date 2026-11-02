@@ -67,12 +67,20 @@ export const ptBR = {
     colItem: "Item",
     colValue: "Valor",
     sampleItem: "Item de exemplo",
+    segments: "Segmentos",
     open: "Abrir galeria de componentes",
     openHelp: "Para revisar a aparência dos componentes.",
   },
   common: { close: "Fechar" },
+  dashboard: {
+    welcome: "Bem-vindo ao Klyn",
+    subtitle: "Monitore e mantenha o seu computador com transparência.",
+    shortcuts: "Atalhos",
+    notYet: "Ainda não disponível",
+  },
   nav: { label: "Módulos", skip: "Pular para o conteúdo" },
   modules: {
+    arrives: "Chega na Fase {{phase}}.",
     notReady:
       "Este módulo ainda não está disponível. Ele chega na Fase {{phase}} do plano, com dados reais.",
     dashboard: { name: "Painel", description: "Visão geral do computador." },

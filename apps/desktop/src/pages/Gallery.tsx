@@ -11,6 +11,7 @@ import { MetricIndicator } from "../components/ui/MetricIndicator";
 import { PlanPreview } from "../components/ui/PlanPreview";
 import { Popover } from "../components/ui/Popover";
 import { SearchField } from "../components/ui/SearchField";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { Select } from "../components/ui/Select";
 import { Switch } from "../components/ui/Switch";
 import { TextField } from "../components/ui/TextField";
@@ -40,6 +41,7 @@ const SAMPLE_VALUES = SAMPLE_TIMES.map((_, i) => 40 + 25 * Math.sin(i / 6));
 export function Gallery() {
   const { t, i18n } = useTranslation();
   const toast = useToast();
+  const [choice, setChoice] = useState("a");
   const [on, setOn] = useState(true);
   const [checked, setChecked] = useState(false);
   const [dialog, setDialog] = useState(false);
@@ -64,7 +66,7 @@ export function Gallery() {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="text-xl font-semibold tracking-tight">{g("title")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{g("title")}</h1>
         <p className="text-sm text-muted">{g("note")}</p>
       </header>
 
@@ -82,6 +84,17 @@ export function Gallery() {
         <SearchField label={g("search")} />
         <Select
           label={g("choose")}
+          value={choice}
+          onValueChange={setChoice}
+          options={[
+            { value: "a", label: g("optionA") },
+            { value: "b", label: g("optionB") },
+          ]}
+        />
+        <SegmentedControl
+          label={g("segments")}
+          value={choice}
+          onValueChange={setChoice}
           options={[
             { value: "a", label: g("optionA") },
             { value: "b", label: g("optionB") },

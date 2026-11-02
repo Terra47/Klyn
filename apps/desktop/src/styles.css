@@ -42,3 +42,34 @@ body {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
 }
+
+/* Barras de rolagem próprias (o padrão do WebView não segue a identidade). */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
+}
+*::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+    background: var(--color-border);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::selection {
+    background: var(--color-text);
+    color: var(--color-bg);
+}
+
+/* Campo de busca com visual próprio: remove o botão "x" nativo do navegador. */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+    appearance: none;
+    -webkit-appearance: none;
+}

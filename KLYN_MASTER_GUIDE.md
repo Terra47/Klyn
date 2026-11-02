@@ -662,7 +662,7 @@ Aceite:
 **Objetivo:** identidade visual própria, componentes base e layout navegável, usando dados reais da Fase 1.
 
 Pré-requisitos (perguntar ao Terra):
-- [x] Cor de acento (D17: azul-petróleo, #3aa6b9 escuro / #0e6f83 claro)
+- [x] Cor de acento (D17 substituída pela D20: identidade preto e branco, sem azul)
 - [x] Biblioteca de i18n (D18: i18next + react-i18next; pt-BR e en, mais idiomas depois)
 - [x] Logotipo/símbolo do Klyn (D19: SVG "K" geométrico; wordmark "Klyn" quando couber, só o K quando não)
 
@@ -964,9 +964,11 @@ Formato: `ID · data · decisão · alternativas consideradas · quem aprovou`.
 | D14 | 2026-11-01 | Instalador NSIS | MSI (WiX) | Terra (aceitou a recomendação) |
 | D15 | 2026-11-01 | Máquina de desenvolvimento é Windows 10; o app deve funcionar em Windows 10 22H2 e Windows 11 (reforça D4) | — | Terra |
 | D16 | 2026-11-01 | Permissão permanente: o assistente pode fazer merges de PRs com CI verde e ações equivalentes sem pedir. Deve perguntar antes apenas se a mudança alterar a estrutura atual do código (arquitetura, dependências fora da seção 12, escopo, contratos, regras de segurança), como já prevê a seção 0. Vale durante a fase de criação | — | Terra |
-| D17 | 2026-11-01 | Cor de acento azul-petróleo (#3aa6b9 no escuro, #0e6f83 no claro) | Outras cores | Terra |
+| D17 | 2026-11-01 | Cor de acento azul-petróleo (#3aa6b9 no escuro, #0e6f83 no claro). **Substituída pela D20** | Outras cores | Terra |
 | D18 | 2026-11-01 | i18n com i18next + react-i18next; pt-BR e en | LinguiJS, FormatJS | Terra |
 | D19 | 2026-11-01 | Logo: K geométrico em SVG, com wordmark quando couber | Contratar logo | Terra |
+| D20 | 2026-11-02 | Identidade visual **preto e branco**, nada azul; layout de referência do Terra (DiskCleaner): barra lateral com ícone ativo invertido, cartões de métrica, atalhos, alternador de tema e idioma no rodapé. "Acento" = tinta de maior destaque (branco no escuro, preto no claro) | Cor de acento | Terra |
+| D21 | 2026-11-02 | Todos os controles (seleção, campo, botão, alternador, diálogo, etc.) têm **design próprio**; nada com a aparência padrão do navegador/WebView. Primitivos sem estilo (Radix) só dão acessibilidade | Controles nativos estilizados | Terra |
 
 ---
 
@@ -1013,3 +1015,4 @@ Antes das fases seguintes:
 | 1.8 | 2026-11-01 | Fase 2: componentes base e galeria de revisão | Terra |
 | 1.9 | 2026-11-01 | Fase 2: tabela e gráfico; faltam revisão visual e portão | Terra |
 | 1.10 | 2026-11-01 | Fase 2: revisão no Linux, ícones do app a partir do logo; faltam revisão no Windows e portão | Terra |
+| 1.11 | 2026-11-02 | Fase 2: D20 (preto e branco, layout de referência) e D21 (controles próprios); Select e alternador de segmentos próprios, painel e barra lateral redesenhados | Terra |

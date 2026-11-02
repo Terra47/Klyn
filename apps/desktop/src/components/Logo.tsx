@@ -4,10 +4,10 @@ type LogoProps = {
   className?: string;
 };
 
-/** Símbolo do Klyn: um K geométrico. Usa a cor de acento e do texto do tema. */
+/** Símbolo do Klyn: um K geométrico. Monocromático: usa a cor do texto do tema. */
 export function Logo({ variant = "full", className }: LogoProps) {
   return (
-    <span className={`inline-flex items-center gap-2 ${className ?? ""}`}>
+    <span className={`inline-flex items-center gap-2 text-text ${className ?? ""}`}>
       <svg
         viewBox="0 0 24 24"
         width="22"
@@ -15,7 +15,7 @@ export function Logo({ variant = "full", className }: LogoProps) {
         role="img"
         aria-label="Klyn"
         fill="none"
-        stroke="var(--color-accent)"
+        stroke="currentColor"
         strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -24,7 +24,7 @@ export function Logo({ variant = "full", className }: LogoProps) {
         <path d="M18 4 8.5 12.5 18 20" />
       </svg>
       {variant === "full" && (
-        <span aria-hidden="true" className="text-base font-semibold tracking-tight">
+        <span aria-hidden="true" className="text-sm font-semibold uppercase tracking-[0.25em]">
           Klyn
         </span>
       )}

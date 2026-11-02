@@ -42,6 +42,7 @@ const pairs: [string, string][] = [
   ["text", "surface-2"],
   ["text-muted", "bg"],
   ["text-muted", "surface"],
+  ["text-muted", "surface-2"],
   ["accent-fg", "accent"],
   ["danger-fg", "danger"],
   ["accent", "bg"],
