@@ -1,6 +1,7 @@
 //! Persistência local em SQLite: configurações e (nas próximas fases) diário e histórico.
 
 mod journal;
+mod metrics;
 pub use journal::JournalEntry;
 
 use rusqlite::{params, Connection, OptionalExtension};
@@ -27,6 +28,7 @@ fn migrations() -> Migrations<'static> {
         ) STRICT;",
         ),
         M::up(journal::MIGRATION),
+        M::up(metrics::MIGRATION),
     ])
 }
 

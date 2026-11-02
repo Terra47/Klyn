@@ -753,9 +753,9 @@ Aceite:
 ### FASE 4 — Dashboard e Performance · M
 
 Pré-requisitos (perguntar):
-- [ ] Regras e limites dos "achados" do Dashboard
-- [ ] Orçamento de CPU/RAM do próprio Klyn
-- [ ] Retenção do histórico (sugestão: 30 dias)
+- [x] Regras e limites dos "achados" do Dashboard (padrão aprovado pela Terra: disco >90%, RAM >90% por 5 min, CPU >90% por 5 min)
+- [x] Orçamento de CPU/RAM do próprio Klyn (<1% CPU e 150 MB de RAM em repouso)
+- [x] Retenção do histórico (30 dias)
 
 Dashboard:
 - [ ] Resumo CPU, GPU, RAM, discos, uptime (com unidades e janelas)
@@ -767,8 +767,8 @@ Performance:
 - [ ] Gráficos em tempo real (CPU, RAM, GPU)
 - [ ] Lista de processos com ordenação e busca
 - [ ] Destaque de consumo elevado com critério explicado
-- [ ] Histórico agregado (1 min: média, máximo, p95) com retenção
-- [ ] Buffer circular em memória para 1 s
+- [ ] Histórico agregado (1 min: média, máximo, p95) com retenção (feito: agregador no núcleo, tabela e poda no `klyn-store`; falta ligar ao amostrador)
+- [x] Buffer circular em memória para 1 s (`RingBuffer` no núcleo; ligar ao amostrador na próxima fatia)
 - [ ] Diagnósticos básicos (ex.: processo com CPU alta por mais de N minutos)
 - [ ] Encerrar processo não crítico com confirmação e diário
 
@@ -1029,3 +1029,4 @@ Antes das fases seguintes:
 | 1.21 | 2026-11-02 | Fase 3 (fatia 6a): GPU via PDH (GPU Engine) e hardware via WMI com cache de 10 min; dependência `wmi` (prevista no §12) | Claude |
 | 1.22 | 2026-11-02 | Fase 3 (fatia 6b): itens de inicialização do Agendador de Tarefas (COM) e apps MSIX (PackageManager); adaptadores de leitura da Fase 3 completos | Claude |
 | 1.23 | 2026-11-02 | Portão da Fase 3 aprovado pela Terra (testes manuais e listas de proteção ok); revisão independente de `unsafe` segue pendente como item aberto | Claude |
+| 1.24 | 2026-11-02 | Fase 4 (fatia 1): `RingBuffer` e `MinuteAggregator` no núcleo, tabela `metrics_minute` com poda no store; pré-requisitos da Fase 4 respondidos (padrões aprovados pela Terra) | Claude |
