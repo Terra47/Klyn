@@ -693,9 +693,9 @@ Shell:
 
 Qualidade:
 - [x] Testes de componentes
-- [ ] Revisão visual no WebView2 (Windows)
-- [ ] Revisão visual no WebKitGTK (Linux)
-- [ ] Nenhum dado falso nas telas
+- [ ] Revisão visual no WebView2 (Windows) — Terra confere no instalador
+- [x] Revisão visual no WebKitGTK (Linux): app real sob Xvfb, tema/idioma/rotas ok
+- [x] Nenhum dado falso nas telas (a galeria mostra exemplos rotulados como tal)
 
 Aceite:
 - [ ] Componentes revisados e aprovados pelo Terra
@@ -1012,3 +1012,4 @@ Antes das fases seguintes:
 | 1.7 | 2026-11-01 | Fase 2: shell (barra lateral, rotas, Configurações) | Terra |
 | 1.8 | 2026-11-01 | Fase 2: componentes base e galeria de revisão | Terra |
 | 1.9 | 2026-11-01 | Fase 2: tabela e gráfico; faltam revisão visual e portão | Terra |
+| 1.10 | 2026-11-01 | Fase 2: revisão no Linux, ícones do app a partir do logo; faltam revisão no Windows e portão | Terra |
