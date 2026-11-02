@@ -148,6 +148,10 @@ export const en: Messages = {
     disks: "Drives",
     diskUsage: "{{free}} free of {{total}}",
     system: "system",
+    chartsGpu: "GPU over the last {{seconds}} s",
+    temperature: "Temperature",
+    temperatureWhy:
+      "Windows does not expose CPU or GPU temperature without a vendor driver. Klyn does not estimate or invent this value.",
     chartsCpu: "CPU over the last {{seconds}} s",
     chartsMemory: "Memory over the last {{seconds}} s",
     unavailableDisks: "Drives unavailable",

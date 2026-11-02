@@ -145,6 +145,10 @@ export const ptBR = {
     disks: "Discos",
     diskUsage: "{{free}} livres de {{total}}",
     system: "sistema",
+    chartsGpu: "GPU nos últimos {{seconds}} s",
+    temperature: "Temperatura",
+    temperatureWhy:
+      "O Windows não expõe temperatura de CPU ou GPU sem driver do fabricante. O Klyn não estima nem inventa esse valor.",
     chartsCpu: "CPU nos últimos {{seconds}} s",
     chartsMemory: "Memória nos últimos {{seconds}} s",
     unavailableDisks: "Discos indisponíveis",

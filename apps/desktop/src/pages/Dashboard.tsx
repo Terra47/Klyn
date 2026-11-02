@@ -16,9 +16,14 @@ import { MODULES } from "../modules";
 /** Pontos mantidos nos gráficos (1 por segundo com a janela visível). */
 const HISTORY_POINTS = 120;
 
-type History = { times: number[]; cpu: Array<number | null>; memory: Array<number | null> };
+type History = {
+  times: number[];
+  cpu: Array<number | null>;
+  memory: Array<number | null>;
+  gpu: Array<number | null>;
+};
 
-const EMPTY_HISTORY: History = { times: [], cpu: [], memory: [] };
+const EMPTY_HISTORY: History = { times: [], cpu: [], memory: [], gpu: [] };
 
 function push<T>(list: T[], item: T): T[] {
   const next = [...list, item];
@@ -49,6 +54,8 @@ export function Dashboard() {
         times: push(h.times, at),
         cpu: push(h.cpu, next.cpu.value ?? null),
         memory: push(h.memory, next.memory.usedPercent.value ?? null),
+        // A GPU é lida a cada ~3 s; entre leituras repete-se a última (rótulo informa isso).
+        gpu: push(h.gpu, next.gpu?.utilization.value ?? null),
       }));
     };
     void commands.streamSnapshot(channel).then((result) => {
@@ -163,6 +170,13 @@ export function Dashboard() {
             {t("cpu.source")}: {t("dashboard.uptimeSource")}
           </p>
         </section>
+        <section aria-live="off" className="rounded-lg border border-border bg-surface p-5">
+          <h2 className="text-xs font-medium uppercase tracking-widest text-muted">
+            {t("dashboard.temperature")}
+          </h2>
+          <p className="mt-3 text-lg font-medium">{t("cpu.unavailable")}</p>
+          <p className="mt-1 text-xs text-muted">{t("dashboard.temperatureWhy")}</p>
+        </section>
       </div>
 
       <section aria-labelledby="achados" className="flex flex-col gap-3">
@@ -236,6 +250,20 @@ export function Dashboard() {
             yRange={[0, 100]}
             height={160}
           />
+        </section>
+        <section className="rounded-lg border border-border bg-surface p-5">
+          <h2 className="mb-2 text-xs font-medium uppercase tracking-widest text-muted">
+            {t("dashboard.chartsGpu", { seconds })}
+          </h2>
+          <LineChart
+            label={t("dashboard.chartsGpu", { seconds })}
+            times={history.times}
+            values={history.gpu}
+            unit="%"
+            yRange={[0, 100]}
+            height={160}
+          />
+          <p className="mt-2 text-xs text-muted">{t("dashboard.gpuWindow")}</p>
         </section>
       </div>
 
