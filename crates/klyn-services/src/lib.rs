@@ -175,6 +175,7 @@ mod tests {
                 path: Access::Denied,
                 working_set_bytes: Access::Denied,
                 threads: Access::Denied,
+                cpu_time_100ns: Access::Denied,
             };
             Ok(vec![
                 mk(4, "System"),

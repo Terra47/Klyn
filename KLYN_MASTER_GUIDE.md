@@ -765,7 +765,7 @@ Dashboard:
 
 Performance:
 - [x] Gráficos em tempo real (CPU, RAM, GPU) no Painel; gráficos detalhados ficam na página Desempenho com CPU por processo
-- [x] Lista de processos com ordenação e busca (memória e threads; CPU por processo ainda não)
+- [x] Lista de processos com ordenação e busca (CPU, memória e threads; CPU = delta do tempo acumulado entre leituras, "—" na primeira)
 - [x] Destaque de consumo elevado com critério explicado (memória residente a partir de 1 GiB)
 - [x] Histórico agregado (1 min: média, máximo, p95) com retenção (CPU e RAM gravadas pelo amostrador; poda de 30 dias ao abrir o Painel; sem tela de histórico ainda)
 - [x] Buffer circular em memória para 1 s (`RingBuffer` no núcleo; ligar ao amostrador na próxima fatia)
@@ -1035,3 +1035,4 @@ Antes das fases seguintes:
 | 1.27 | 2026-11-02 | Fase 4 (fatia 3b): encerrar processo — `end_process_safely` (política + conferência do executável do PID), caso de uso em `klyn-services`, comandos `review_end_process`/`end_process`, diálogo de confirmação (reforçada quando a política pede), diário gravado; sem diário não há ação; sem elevação nesta fatia | Claude |
 | 1.28 | 2026-11-02 | Fase 4 (fatia 4): achados do Painel com regra e limite visíveis (`klyn-core::findings`), histórico por minuto de CPU/RAM gravado pelo amostrador com poda de 30 dias; resumo mais completo do minuto não é sobrescrito | Claude |
 | 1.29 | 2026-11-02 | Fase 4 (fatia 5): gráfico de GPU e cartão de temperatura "indisponível" com motivo no Painel; leitura real de temperatura depende de NVML (guia §12) e fica a decidir | Claude |
+| 1.30 | 2026-11-02 | Fase 4 (fatia 6): CPU por processo — campo aditivo `cpu_time_100ns` em `ProcessInfo` (GetProcessTimes), `klyn-core::process_cpu::ProcessCpuTracker` (delta ÷ relógio ÷ núcleos, sem dado na 1ª leitura, PID reaproveitado detectado), coluna CPU na página Desempenho | Claude |

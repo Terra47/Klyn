@@ -81,6 +81,8 @@ export const en: Messages = {
     pid: "PID",
     memory: "Memory",
     threads: "Threads",
+    cpu: "CPU",
+    cpuWarming: "Medindo… precisa de duas leituras",
     flag: "Flag",
     end: "End",
     endAnyway: "End anyway",

@@ -3,13 +3,14 @@
 use klyn_platform::model::{Access, ProcessInfo};
 use klyn_platform::{PlatformError, ProcessSource};
 use windows::core::PWSTR;
-use windows::Win32::Foundation::{CloseHandle, ERROR_ACCESS_DENIED, HANDLE};
+use windows::Win32::Foundation::{CloseHandle, ERROR_ACCESS_DENIED, FILETIME, HANDLE};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
 use windows::Win32::System::Threading::{
-    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    GetProcessTimes, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION,
 };
 
 #[derive(Debug, Default)]
@@ -44,21 +45,25 @@ fn name_from(entry: &PROCESSENTRY32W) -> String {
     String::from_utf16_lossy(&entry.szExeFile[..end])
 }
 
-fn details(pid: u32) -> (Access<String>, Access<u64>) {
+fn filetime_u64(f: FILETIME) -> u64 {
+    (u64::from(f.dwHighDateTime) << 32) | u64::from(f.dwLowDateTime)
+}
+
+fn details(pid: u32) -> (Access<String>, Access<u64>, Access<u64>) {
     // SAFETY: parâmetros por valor; o handle retornado é encapsulado em `Owned`.
     let handle = match unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) } {
         Ok(h) => Owned(h),
         Err(e) => {
             let reason = |a: Access<()>| match a {
-                Access::Denied => (Access::Denied, Access::Denied),
-                _ => (
-                    Access::Unavailable {
-                        reason: format!("OpenProcess falhou: {e}"),
-                    },
-                    Access::Unavailable {
-                        reason: format!("OpenProcess falhou: {e}"),
-                    },
-                ),
+                Access::Denied => (Access::Denied, Access::Denied, Access::Denied),
+                _ => {
+                    let why = || format!("OpenProcess falhou: {e}");
+                    (
+                        Access::Unavailable { reason: why() },
+                        Access::Unavailable { reason: why() },
+                        Access::Unavailable { reason: why() },
+                    )
+                }
             };
             return reason(classify(&e));
         }
@@ -98,7 +103,26 @@ fn details(pid: u32) -> (Access<String>, Access<u64>) {
             },
         },
     };
-    (path, memory)
+
+    let (mut created, mut exited, mut kernel, mut user) = (
+        FILETIME::default(),
+        FILETIME::default(),
+        FILETIME::default(),
+        FILETIME::default(),
+    );
+    // SAFETY: os quatro FILETIME são válidos e o handle tem direito de consulta.
+    let cpu = match unsafe {
+        GetProcessTimes(handle.0, &mut created, &mut exited, &mut kernel, &mut user)
+    } {
+        Ok(()) => Access::Available(filetime_u64(kernel).saturating_add(filetime_u64(user))),
+        Err(e) => match classify(&e) {
+            Access::Denied => Access::Denied,
+            _ => Access::Unavailable {
+                reason: format!("GetProcessTimes falhou: {e}"),
+            },
+        },
+    };
+    (path, memory, cpu)
 }
 
 impl ProcessSource for WindowsProcesses {
@@ -117,14 +141,12 @@ impl ProcessSource for WindowsProcesses {
         let mut more = unsafe { Process32FirstW(snapshot.0, &mut entry) }.is_ok();
         while more {
             let pid = entry.th32ProcessID;
-            let (path, working_set_bytes) = if pid == 0 {
+            let (path, working_set_bytes, cpu_time_100ns) = if pid == 0 {
+                let why = || "processo ocioso do sistema".to_string();
                 (
-                    Access::Unavailable {
-                        reason: "processo ocioso do sistema".into(),
-                    },
-                    Access::Unavailable {
-                        reason: "processo ocioso do sistema".into(),
-                    },
+                    Access::Unavailable { reason: why() },
+                    Access::Unavailable { reason: why() },
+                    Access::Unavailable { reason: why() },
                 )
             } else {
                 details(pid)
@@ -136,6 +158,7 @@ impl ProcessSource for WindowsProcesses {
                 path,
                 working_set_bytes,
                 threads: Access::Available(entry.cntThreads),
+                cpu_time_100ns,
             });
             // SAFETY: mesmo contrato do `Process32FirstW`.
             more = unsafe { Process32NextW(snapshot.0, &mut entry) }.is_ok();

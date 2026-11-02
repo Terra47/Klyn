@@ -110,6 +110,23 @@ export function PerformancePage() {
       cell: (r) => r.pid,
     },
     {
+      id: "cpu",
+      header: t("performance.cpu"),
+      align: "right",
+      sortValue: (r) => r.cpuPercent ?? -1,
+      cell: (r) =>
+        r.cpuPercent == null ? (
+          <span
+            className="text-muted"
+            title={r.partlyDenied ? t("performance.denied") : t("performance.cpuWarming")}
+          >
+            {dash}
+          </span>
+        ) : (
+          `${r.cpuPercent.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %`
+        ),
+    },
+    {
       id: "memory",
       header: t("performance.memory"),
       align: "right",

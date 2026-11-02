@@ -171,6 +171,12 @@ pub struct ProcessDto {
     /// Memória residente (working set) em bytes.
     pub working_set_bytes: Option<f64>,
     pub threads: Option<u32>,
+    /// Tempo de CPU acumulado, em unidades de 100 ns (a interface não o mostra; o percentual vem do Rust).
+    #[serde(skip)]
+    #[specta(skip)]
+    pub cpu_time_100ns: Option<u64>,
+    /// Uso de CPU desde a leitura anterior (100 % = todos os núcleos). `None` até haver duas leituras.
+    pub cpu_percent: Option<f64>,
     /// Verdadeiro se o sistema negou o acesso a algum dado deste processo.
     pub partly_denied: bool,
 }
@@ -188,13 +194,16 @@ impl From<ProcessInfo> for ProcessDto {
         let (path, d1) = available(p.path);
         let (ws, d2) = available(p.working_set_bytes);
         let (threads, d3) = available(p.threads);
+        let (cpu_time, d4) = available(p.cpu_time_100ns);
         Self {
             pid: p.pid,
             name: p.image_name,
             path,
             working_set_bytes: ws.map(|b| b as f64),
             threads,
-            partly_denied: d1 || d2 || d3,
+            cpu_time_100ns: cpu_time,
+            cpu_percent: None,
+            partly_denied: d1 || d2 || d3 || d4,
         }
     }
 }
@@ -380,6 +389,7 @@ mod tests {
             path: Access::Denied,
             working_set_bytes: Access::Available(1024),
             threads: Access::Unavailable { reason: "x".into() },
+            cpu_time_100ns: Access::Denied,
         });
         assert!(p.partly_denied);
         assert_eq!(p.path, None);

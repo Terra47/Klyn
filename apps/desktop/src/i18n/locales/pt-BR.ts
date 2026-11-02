@@ -77,6 +77,8 @@ export const ptBR = {
     pid: "PID",
     memory: "Memória",
     threads: "Threads",
+    cpu: "CPU",
+    cpuWarming: "Medindo… precisa de duas leituras",
     flag: "Destaque",
     end: "Encerrar",
     endAnyway: "Encerrar mesmo assim",

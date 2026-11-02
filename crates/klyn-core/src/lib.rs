@@ -7,6 +7,7 @@ mod metric;
 pub mod path;
 pub mod plan;
 pub mod policy;
+pub mod process_cpu;
 
 pub use error::{CoreError, Result};
 pub use metric::{Availability, Metric, MetricKind, SampleWindow, Source, Unit};

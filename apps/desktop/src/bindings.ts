@@ -168,6 +168,8 @@ export type ProcessDto_Deserialize = {
 	/**  Memória residente (working set) em bytes. */
 	workingSetBytes?: number | null,
 	threads?: number | null,
+	/**  Uso de CPU desde a leitura anterior (100 % = todos os núcleos). `None` até haver duas leituras. */
+	cpuPercent?: number | null,
 	/**  Verdadeiro se o sistema negou o acesso a algum dado deste processo. */
 	partlyDenied: boolean,
 };
@@ -180,6 +182,8 @@ export type ProcessDto_Serialize = {
 	/**  Memória residente (working set) em bytes. */
 	workingSetBytes: number | null,
 	threads: number | null,
+	/**  Uso de CPU desde a leitura anterior (100 % = todos os núcleos). `None` até haver duas leituras. */
+	cpuPercent: number | null,
 	/**  Verdadeiro se o sistema negou o acesso a algum dado deste processo. */
 	partlyDenied: boolean,
 };

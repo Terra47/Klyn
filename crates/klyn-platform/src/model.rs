@@ -40,6 +40,8 @@ pub struct ProcessInfo {
     pub path: Access<String>,
     pub working_set_bytes: Access<u64>,
     pub threads: Access<u32>,
+    /// Tempo de CPU acumulado (núcleo + usuário), em unidades de 100 ns.
+    pub cpu_time_100ns: Access<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
