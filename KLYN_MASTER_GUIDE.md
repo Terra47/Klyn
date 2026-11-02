@@ -758,13 +758,13 @@ Pré-requisitos (perguntar):
 - [x] Retenção do histórico (30 dias)
 
 Dashboard:
-- [ ] Resumo CPU, GPU, RAM, discos, uptime (com unidades e janelas)
+- [x] Resumo CPU, GPU, RAM, discos, uptime (com unidades e janelas)
 - [ ] Temperaturas quando suportadas; "não disponível" quando não
 - [ ] Achados com regra visível e link para o módulo
 - [ ] Atividade recente (a partir do diário)
 
 Performance:
-- [ ] Gráficos em tempo real (CPU, RAM, GPU)
+- [ ] Gráficos em tempo real (CPU, RAM, GPU) (feito: CPU e RAM no Painel; falta GPU e a página Desempenho)
 - [ ] Lista de processos com ordenação e busca
 - [ ] Destaque de consumo elevado com critério explicado
 - [ ] Histórico agregado (1 min: média, máximo, p95) com retenção (feito: agregador no núcleo, tabela e poda no `klyn-store`; falta ligar ao amostrador)
@@ -1030,3 +1030,4 @@ Antes das fases seguintes:
 | 1.22 | 2026-11-02 | Fase 3 (fatia 6b): itens de inicialização do Agendador de Tarefas (COM) e apps MSIX (PackageManager); adaptadores de leitura da Fase 3 completos | Claude |
 | 1.23 | 2026-11-02 | Portão da Fase 3 aprovado pela Terra (testes manuais e listas de proteção ok); revisão independente de `unsafe` segue pendente como item aberto | Claude |
 | 1.24 | 2026-11-02 | Fase 4 (fatia 1): `RingBuffer` e `MinuteAggregator` no núcleo, tabela `metrics_minute` com poda no store; pré-requisitos da Fase 4 respondidos (padrões aprovados pela Terra) | Claude |
+| 1.25 | 2026-11-02 | Fase 4 (fatia 2): comando `stream_snapshot` (CPU, memória, GPU, uptime, volumes) e Painel com valores reais, gráficos de CPU/RAM e discos; leituras ausentes aparecem como indisponíveis com motivo | Claude |

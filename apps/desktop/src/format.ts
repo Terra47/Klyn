@@ -29,3 +29,29 @@ export function formatNumber(value: number, locale: string): string {
     maximumFractionDigits: 1,
   }).format(value);
 }
+
+/** Tamanho em unidades binárias (KiB, MiB, GiB, TiB), uma casa decimal. */
+export function formatBytes(bytes: number, locale: string): string {
+  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+  let value = bytes;
+  let i = 0;
+  while (value >= 1024 && i < units.length - 1) {
+    value /= 1024;
+    i += 1;
+  }
+  const digits = i === 0 ? 0 : 1;
+  return `${new Intl.NumberFormat(locale, {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value)} ${units[i]}`;
+}
+
+/** Divide segundos em dias, horas e minutos (o resto é descartado, não arredondado). */
+export function splitUptime(seconds: number): { days: number; hours: number; minutes: number } {
+  const total = Math.max(0, Math.floor(seconds));
+  return {
+    days: Math.floor(total / 86400),
+    hours: Math.floor((total % 86400) / 3600),
+    minutes: Math.floor((total % 3600) / 60),
+  };
+}

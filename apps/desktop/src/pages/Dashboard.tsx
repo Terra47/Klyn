@@ -3,21 +3,55 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type CpuSample_Deserialize as CpuSample } from "../bindings";
+import {
+  commands,
+  type Reading_Deserialize as Reading,
+  type Snapshot_Deserialize as Snapshot,
+} from "../bindings";
+import { LineChart } from "../components/ui/LineChart";
 import { MetricIndicator } from "../components/ui/MetricIndicator";
-import { formatNumber, toCpuView } from "../format";
+import { formatBytes, formatNumber, splitUptime, toCpuView } from "../format";
 import { MODULES } from "../modules";
+
+/** Pontos mantidos nos gráficos (1 por segundo com a janela visível). */
+const HISTORY_POINTS = 120;
+
+type History = { times: number[]; cpu: Array<number | null>; memory: Array<number | null> };
+
+const EMPTY_HISTORY: History = { times: [], cpu: [], memory: [] };
+
+function push<T>(list: T[], item: T): T[] {
+  const next = [...list, item];
+  return next.length > HISTORY_POINTS ? next.slice(next.length - HISTORY_POINTS) : next;
+}
+
+/** Um indicador a partir de uma leitura; leitura sem valor vira "indisponível" com o motivo. */
+function readingProps(r: Reading | undefined) {
+  return {
+    value: r?.value ?? null,
+    reason: r?.unavailableReason ?? undefined,
+  };
+}
 
 export function Dashboard() {
   const { t, i18n } = useTranslation();
-  const [sample, setSample] = useState<CpuSample | null>(null);
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [history, setHistory] = useState<History>(EMPTY_HISTORY);
   const [error, setError] = useState<string | null>(null);
 
-  // Transmissão de amostras de CPU vinda do núcleo Rust.
+  // Transmissão de amostras vinda do núcleo Rust.
   useEffect(() => {
-    const channel = new Channel<CpuSample>();
-    channel.onmessage = setSample;
-    void commands.streamCpu(channel).then((result) => {
+    const channel = new Channel<Snapshot>();
+    channel.onmessage = (next) => {
+      setSnapshot(next);
+      const at = (next.timestampMs ?? Date.now()) / 1000;
+      setHistory((h) => ({
+        times: push(h.times, at),
+        cpu: push(h.cpu, next.cpu.value ?? null),
+        memory: push(h.memory, next.memory.usedPercent.value ?? null),
+      }));
+    };
+    void commands.streamSnapshot(channel).then((result) => {
       if (result.status === "error") setError(result.error);
     });
     // O canal é fechado pelo Rust quando a janela some; nada a cancelar aqui.
@@ -30,8 +64,17 @@ export function Dashboard() {
     return () => document.removeEventListener("visibilitychange", report);
   }, []);
 
-  const view = sample ? toCpuView(sample, i18n.language) : null;
-  const source = view?.source ?? "—";
+  const locale = i18n.language;
+  const cpuView = snapshot ? toCpuView(snapshot.cpu, locale) : null;
+  const waiting = t("cpu.waiting");
+  const dash = "—";
+  const common = { sourceLabel: t("cpu.source"), unavailableText: t("cpu.unavailable"), locale };
+  const mem = snapshot?.memory;
+  const memRead = readingProps(mem?.usedPercent);
+  const gpuRead = readingProps(snapshot?.gpu?.utilization);
+  const uptimeRead = readingProps(snapshot?.uptimeSeconds);
+  const up = uptimeRead.value === null ? null : splitUptime(uptimeRead.value);
+  const seconds = Math.max(history.times.length, 1);
 
   return (
     <div className="flex flex-col gap-8">
@@ -40,71 +83,171 @@ export function Dashboard() {
         <p className="mt-1 text-muted">{t("dashboard.subtitle")}</p>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {error ? (
           <MetricIndicator
+            {...common}
             label={t("cpu.title")}
             value={null}
             unit=""
             window=""
-            source={source}
-            sourceLabel={t("cpu.source")}
+            source={dash}
             unavailableText={t("cpu.error")}
             unavailableReason={error}
-            locale={i18n.language}
           />
-        ) : view === null ? (
+        ) : cpuView === null ? (
           <MetricIndicator
+            {...common}
             label={t("cpu.title")}
             value={null}
             unit=""
             window=""
-            source={source}
-            sourceLabel={t("cpu.source")}
-            unavailableText={t("cpu.waiting")}
-            locale={i18n.language}
-          />
-        ) : view.kind === "value" ? (
-          <MetricIndicator
-            label={t("cpu.title")}
-            value={Number(sample?.value)}
-            unit={view.unit}
-            window={t("cpu.window", { seconds: formatNumber(view.windowMs / 1000, i18n.language) })}
-            source={view.source}
-            sourceLabel={t("cpu.source")}
-            unavailableText={t("cpu.unavailable")}
-            locale={i18n.language}
+            source={dash}
+            unavailableText={waiting}
           />
         ) : (
           <MetricIndicator
+            {...common}
             label={t("cpu.title")}
-            value={null}
-            unit=""
-            window=""
-            source={view.source}
-            sourceLabel={t("cpu.source")}
-            unavailableText={t("cpu.unavailable")}
-            unavailableReason={view.reason}
-            locale={i18n.language}
+            value={cpuView.kind === "value" ? Number(snapshot?.cpu.value) : null}
+            unit={cpuView.kind === "value" ? cpuView.unit : ""}
+            window={
+              cpuView.kind === "value"
+                ? t("cpu.window", { seconds: formatNumber(cpuView.windowMs / 1000, locale) })
+                : ""
+            }
+            source={cpuView.source}
+            unavailableReason={cpuView.kind === "unavailable" ? cpuView.reason : undefined}
           />
         )}
-        {(["memory", "storage"] as const).map((id) => (
-          <MetricIndicator
-            key={id}
-            label={t(`modules.${id}.name`)}
-            value={null}
-            unit=""
-            window=""
-            source="—"
-            sourceLabel={t("cpu.source")}
-            unavailableText={t("dashboard.notYet")}
-            unavailableReason={t("modules.arrives", {
-              phase: MODULES.find((m) => m.id === id)?.phase,
-            })}
-            locale={i18n.language}
-          />
-        ))}
+        <MetricIndicator
+          {...common}
+          label={t("dashboard.memory")}
+          value={memRead.value}
+          unit="%"
+          window={
+            mem?.usedBytes != null && mem.totalBytes != null
+              ? t("dashboard.memoryDetail", {
+                  used: formatBytes(mem.usedBytes, locale),
+                  total: formatBytes(mem.totalBytes, locale),
+                })
+              : ""
+          }
+          source={mem?.source ?? dash}
+          unavailableText={snapshot ? t("cpu.unavailable") : waiting}
+          unavailableReason={memRead.reason}
+        />
+        <MetricIndicator
+          {...common}
+          label={t("dashboard.gpu")}
+          value={gpuRead.value}
+          unit="%"
+          window={t("dashboard.gpuWindow")}
+          source={snapshot?.gpu?.source ?? dash}
+          unavailableText={snapshot?.gpu ? t("cpu.unavailable") : waiting}
+          unavailableReason={gpuRead.reason}
+        />
+        <section aria-live="off" className="rounded-lg border border-border bg-surface p-5">
+          <h2 className="text-xs font-medium uppercase tracking-widest text-muted">
+            {t("dashboard.uptime")}
+          </h2>
+          {up === null ? (
+            <p className="mt-3 text-lg font-medium">{snapshot ? t("cpu.unavailable") : waiting}</p>
+          ) : (
+            <p className="mt-3 text-3xl font-semibold tabular-nums">
+              {t("dashboard.uptimeValue", up)}
+            </p>
+          )}
+          <p className="mt-1 text-xs text-muted">
+            {uptimeRead.reason ? `${uptimeRead.reason} · ` : ""}
+            {t("cpu.source")}: {t("dashboard.uptimeSource")}
+          </p>
+        </section>
       </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section className="rounded-lg border border-border bg-surface p-5">
+          <h2 className="mb-2 text-xs font-medium uppercase tracking-widest text-muted">
+            {t("dashboard.chartsCpu", { seconds })}
+          </h2>
+          <LineChart
+            label={t("dashboard.chartsCpu", { seconds })}
+            times={history.times}
+            values={history.cpu}
+            unit="%"
+            yRange={[0, 100]}
+            height={160}
+          />
+        </section>
+        <section className="rounded-lg border border-border bg-surface p-5">
+          <h2 className="mb-2 text-xs font-medium uppercase tracking-widest text-muted">
+            {t("dashboard.chartsMemory", { seconds })}
+          </h2>
+          <LineChart
+            label={t("dashboard.chartsMemory", { seconds })}
+            times={history.times}
+            values={history.memory}
+            unit="%"
+            yRange={[0, 100]}
+            height={160}
+          />
+        </section>
+      </div>
+
+      <section aria-labelledby="discos" className="flex flex-col gap-3">
+        <h2 id="discos" className="text-xs font-medium uppercase tracking-widest text-muted">
+          {t("dashboard.disks")}
+        </h2>
+        {snapshot?.volumesUnavailableReason ? (
+          <p className="text-sm text-muted">
+            {t("dashboard.unavailableDisks")} · {snapshot.volumesUnavailableReason}
+          </p>
+        ) : (
+          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {(snapshot?.volumes ?? []).map((v) => {
+              const { totalBytes, freeBytes, usedPercent } = v;
+              const title = `${v.mount}${v.label ? ` · ${v.label}` : ""}${
+                v.isSystem ? ` (${t("dashboard.system")})` : ""
+              }`;
+              // Valor não finito chega como null: mostramos a falta, nunca um zero inventado.
+              if (totalBytes == null || freeBytes == null || usedPercent == null) {
+                return (
+                  <li key={v.mount} className="rounded-lg border border-border bg-surface p-4">
+                    <span className="font-medium">{title}</span>
+                    <p className="mt-2 text-xs text-muted">{t("cpu.unavailable")}</p>
+                  </li>
+                );
+              }
+              return (
+                <li key={v.mount} className="rounded-lg border border-border bg-surface p-4">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-medium">{title}</span>
+                    <span className="text-sm tabular-nums text-muted">
+                      {formatNumber(usedPercent, locale)} %
+                    </span>
+                  </div>
+                  <div
+                    role="img"
+                    aria-label={`${v.mount} ${formatNumber(usedPercent, locale)} %`}
+                    className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-2"
+                  >
+                    <div
+                      className="h-full bg-accent"
+                      style={{ width: `${Math.min(100, Math.max(0, usedPercent))}%` }}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-muted">
+                    {t("dashboard.diskUsage", {
+                      free: formatBytes(freeBytes, locale),
+                      total: formatBytes(totalBytes, locale),
+                    })}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <section aria-labelledby="atalhos" className="flex flex-col gap-3">
         <h2 id="atalhos" className="text-xs font-medium uppercase tracking-widest text-muted">

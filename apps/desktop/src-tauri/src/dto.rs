@@ -2,6 +2,7 @@
 //! independente de Tauri e de geração de tipos.
 
 use klyn_core::{Availability, Metric, Unit};
+use klyn_platform::model::{Access, GpuUsage, MemoryInfo, VolumeInfo};
 use serde::Serialize;
 use specta::Type;
 
@@ -44,6 +45,134 @@ impl From<Metric> for CpuSample {
     }
 }
 
+/// Um valor numérico que pode estar indisponível, sempre com o motivo quando falta.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Reading {
+    pub value: Option<f64>,
+    pub unavailable_reason: Option<String>,
+}
+
+impl Reading {
+    pub fn available(value: f64) -> Self {
+        Self {
+            value: Some(value),
+            unavailable_reason: None,
+        }
+    }
+
+    pub fn unavailable(reason: impl Into<String>) -> Self {
+        Self {
+            value: None,
+            unavailable_reason: Some(reason.into()),
+        }
+    }
+
+    pub fn from_access(a: Access<f64>) -> Self {
+        match a {
+            Access::Available(v) => Self::available(v),
+            Access::Denied => Self::unavailable("acesso negado pelo sistema"),
+            Access::Unavailable { reason } => Self::unavailable(reason),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryDto {
+    /// Porcentagem em uso (0 a 100), calculada a partir de usado/total.
+    pub used_percent: Reading,
+    pub used_bytes: Option<f64>,
+    pub total_bytes: Option<f64>,
+    pub source: Option<String>,
+}
+
+impl MemoryDto {
+    pub fn from_info(m: MemoryInfo) -> Self {
+        let total = m.total_bytes as f64;
+        let percent = if m.total_bytes == 0 {
+            Reading::unavailable("o sistema informou memória total zero")
+        } else {
+            Reading::available((m.used_bytes as f64 / total * 100.0).clamp(0.0, 100.0))
+        };
+        Self {
+            used_percent: percent,
+            used_bytes: Some(m.used_bytes as f64),
+            total_bytes: Some(total),
+            source: Some(m.source),
+        }
+    }
+
+    pub fn unavailable(reason: impl Into<String>) -> Self {
+        Self {
+            used_percent: Reading::unavailable(reason),
+            used_bytes: None,
+            total_bytes: None,
+            source: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct VolumeDto {
+    pub mount: String,
+    pub label: Option<String>,
+    pub total_bytes: f64,
+    pub free_bytes: f64,
+    pub used_percent: f64,
+    pub is_system: bool,
+}
+
+impl From<VolumeInfo> for VolumeDto {
+    fn from(v: VolumeInfo) -> Self {
+        let used = v.total_bytes.saturating_sub(v.free_bytes);
+        let used_percent = if v.total_bytes == 0 {
+            0.0
+        } else {
+            used as f64 / v.total_bytes as f64 * 100.0
+        };
+        Self {
+            mount: v.mount,
+            label: v.label,
+            total_bytes: v.total_bytes as f64,
+            free_bytes: v.free_bytes as f64,
+            used_percent,
+            is_system: v.is_system,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GpuDto {
+    pub utilization: Reading,
+    pub source: String,
+}
+
+impl From<GpuUsage> for GpuDto {
+    fn from(g: GpuUsage) -> Self {
+        Self {
+            utilization: Reading::from_access(g.utilization_percent),
+            source: g.source,
+        }
+    }
+}
+
+/// Tudo o que o Painel mostra, num único pacote por amostra.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    /// Milissegundos desde a época Unix (cabe em f64 sem perda).
+    pub timestamp_ms: f64,
+    pub cpu: CpuSample,
+    pub memory: MemoryDto,
+    pub gpu: Option<GpuDto>,
+    pub uptime_seconds: Reading,
+    pub volumes: Vec<VolumeDto>,
+    pub volumes_unavailable_reason: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,5 +198,42 @@ mod tests {
         let s = CpuSample::from(m);
         assert_eq!(s.value, None);
         assert_eq!(s.unavailable_reason.as_deref(), Some("sem dado"));
+    }
+
+    #[test]
+    fn memory_percent_is_computed_not_invented() {
+        let m = MemoryDto::from_info(MemoryInfo {
+            total_bytes: 200,
+            used_bytes: 50,
+            source: "teste".into(),
+        });
+        assert_eq!(m.used_percent.value, Some(25.0));
+        let zero = MemoryDto::from_info(MemoryInfo {
+            total_bytes: 0,
+            used_bytes: 0,
+            source: "teste".into(),
+        });
+        assert_eq!(zero.used_percent.value, None);
+        assert!(zero.used_percent.unavailable_reason.is_some());
+    }
+
+    #[test]
+    fn denied_gpu_reading_says_why() {
+        let r = Reading::from_access(Access::Denied);
+        assert_eq!(r.value, None);
+        assert!(r.unavailable_reason.is_some());
+    }
+
+    #[test]
+    fn volume_percent_handles_zero_total() {
+        let v = VolumeDto::from(VolumeInfo {
+            mount: "C:".into(),
+            label: None,
+            file_system: None,
+            total_bytes: 0,
+            free_bytes: 0,
+            is_system: true,
+        });
+        assert_eq!(v.used_percent, 0.0);
     }
 }

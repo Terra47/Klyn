@@ -3,7 +3,7 @@
 mod dto;
 mod platform;
 
-use dto::CpuSample;
+use dto::{CpuSample, GpuDto, MemoryDto, Reading, Snapshot, VolumeDto};
 use specta_typescript::Typescript;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -56,8 +56,86 @@ async fn stream_cpu(
     }
 }
 
+/// A leitura de GPU espera 300 ms entre duas coletas; por isso roda a cada N amostras,
+/// fora do laço principal, e o último valor lido é reaproveitado.
+const GPU_EVERY: u32 = 3;
+
+fn now_ms() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as f64)
+        .unwrap_or(0.0)
+}
+
+/// Transmite o pacote completo do Painel (CPU, memória, GPU, uptime, volumes).
+#[tauri::command]
+#[specta::specta]
+async fn stream_snapshot(
+    on_snapshot: Channel<Snapshot>,
+    state: State<'_, SamplingState>,
+) -> Result<(), String> {
+    let metrics = platform::system_metrics().map_err(|e| e.to_string())?;
+    let visible = state.visible.clone();
+    let mut gpu: Option<GpuDto> = None;
+    let mut tick: u32 = 0;
+
+    loop {
+        let interval = if visible.load(Ordering::Relaxed) {
+            VISIBLE_INTERVAL
+        } else {
+            HIDDEN_INTERVAL
+        };
+        tokio::time::sleep(interval).await;
+
+        if tick.is_multiple_of(GPU_EVERY) {
+            let read = tauri::async_runtime::spawn_blocking(|| platform::gpu_source().gpu_usage())
+                .await
+                .map_err(|e| e.to_string())?;
+            gpu = Some(match read {
+                Ok(g) => GpuDto::from(g),
+                Err(e) => GpuDto {
+                    utilization: Reading::unavailable(e.to_string()),
+                    source: "—".into(),
+                },
+            });
+        }
+        tick = tick.wrapping_add(1);
+
+        let cpu = CpuSample::from(metrics.cpu_usage().map_err(|e| e.to_string())?);
+        let memory = match metrics.memory() {
+            Ok(m) => MemoryDto::from_info(m),
+            Err(e) => MemoryDto::unavailable(e.to_string()),
+        };
+        let uptime_seconds = match metrics.uptime() {
+            Ok(u) => Reading::available(u.seconds as f64),
+            Err(e) => Reading::unavailable(e.to_string()),
+        };
+        let (volumes, volumes_unavailable_reason) = match metrics.volumes() {
+            Ok(v) => (v.into_iter().map(VolumeDto::from).collect(), None),
+            Err(e) => (Vec::new(), Some(e.to_string())),
+        };
+
+        let snapshot = Snapshot {
+            timestamp_ms: now_ms(),
+            cpu,
+            memory,
+            gpu: gpu.clone(),
+            uptime_seconds,
+            volumes,
+            volumes_unavailable_reason,
+        };
+        if on_snapshot.send(snapshot).is_err() {
+            return Ok(());
+        }
+    }
+}
+
 fn builder() -> Builder<tauri::Wry> {
-    Builder::<tauri::Wry>::new().commands(collect_commands![set_window_visible, stream_cpu])
+    Builder::<tauri::Wry>::new().commands(collect_commands![
+        set_window_visible,
+        stream_cpu,
+        stream_snapshot
+    ])
 }
 
 /// Caminho do arquivo de tipos TypeScript gerado, relativo a `src-tauri`.

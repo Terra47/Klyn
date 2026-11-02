@@ -8,6 +8,8 @@ export const commands = {
 	setWindowVisible: (visible: boolean) => __TAURI_INVOKE<void>("set_window_visible", { visible }),
 	/**  Transmite amostras de CPU pelo canal até a interface fechar o canal. */
 	streamCpu: (onSample: Channel<CpuSample_Deserialize>) => typedError<null, string>(__TAURI_INVOKE("stream_cpu", { onSample })),
+	/**  Transmite o pacote completo do Painel (CPU, memória, GPU, uptime, volumes). */
+	streamSnapshot: (onSnapshot: Channel<Snapshot_Deserialize>) => typedError<null, string>(__TAURI_INVOKE("stream_snapshot", { onSnapshot })),
 };
 
 /* Types */
@@ -35,6 +37,98 @@ export type CpuSample_Serialize = {
 	windowMs: number,
 	/**  API do sistema que originou o dado. */
 	source: string,
+};
+
+export type GpuDto = GpuDto_Serialize | GpuDto_Deserialize;
+
+export type GpuDto_Deserialize = {
+	utilization: Reading_Deserialize,
+	source: string,
+};
+
+export type GpuDto_Serialize = {
+	utilization: Reading_Serialize,
+	source: string,
+};
+
+export type MemoryDto = MemoryDto_Serialize | MemoryDto_Deserialize;
+
+export type MemoryDto_Deserialize = {
+	/**  Porcentagem em uso (0 a 100), calculada a partir de usado/total. */
+	usedPercent: Reading_Deserialize,
+	usedBytes?: number | null,
+	totalBytes?: number | null,
+	source?: string | null,
+};
+
+export type MemoryDto_Serialize = {
+	/**  Porcentagem em uso (0 a 100), calculada a partir de usado/total. */
+	usedPercent: Reading_Serialize,
+	usedBytes: number | null,
+	totalBytes: number | null,
+	source: string | null,
+};
+
+/**  Um valor numérico que pode estar indisponível, sempre com o motivo quando falta. */
+export type Reading = Reading_Serialize | Reading_Deserialize;
+
+/**  Um valor numérico que pode estar indisponível, sempre com o motivo quando falta. */
+export type Reading_Deserialize = {
+	value?: number | null,
+	unavailableReason?: string | null,
+};
+
+/**  Um valor numérico que pode estar indisponível, sempre com o motivo quando falta. */
+export type Reading_Serialize = {
+	value: number | null,
+	unavailableReason: string | null,
+};
+
+/**  Tudo o que o Painel mostra, num único pacote por amostra. */
+export type Snapshot = Snapshot_Serialize | Snapshot_Deserialize;
+
+/**  Tudo o que o Painel mostra, num único pacote por amostra. */
+export type Snapshot_Deserialize = {
+	/**  Milissegundos desde a época Unix (cabe em f64 sem perda). */
+	timestampMs: number | null,
+	cpu: CpuSample_Deserialize,
+	memory: MemoryDto_Deserialize,
+	gpu?: GpuDto_Deserialize | null,
+	uptimeSeconds: Reading_Deserialize,
+	volumes: VolumeDto_Deserialize[],
+	volumesUnavailableReason?: string | null,
+};
+
+/**  Tudo o que o Painel mostra, num único pacote por amostra. */
+export type Snapshot_Serialize = {
+	/**  Milissegundos desde a época Unix (cabe em f64 sem perda). */
+	timestampMs: number | null,
+	cpu: CpuSample_Serialize,
+	memory: MemoryDto_Serialize,
+	gpu: GpuDto_Serialize | null,
+	uptimeSeconds: Reading_Serialize,
+	volumes: VolumeDto_Serialize[],
+	volumesUnavailableReason: string | null,
+};
+
+export type VolumeDto = VolumeDto_Serialize | VolumeDto_Deserialize;
+
+export type VolumeDto_Deserialize = {
+	mount: string,
+	label?: string | null,
+	totalBytes: number | null,
+	freeBytes: number | null,
+	usedPercent: number | null,
+	isSystem: boolean,
+};
+
+export type VolumeDto_Serialize = {
+	mount: string,
+	label: string | null,
+	totalBytes: number | null,
+	freeBytes: number | null,
+	usedPercent: number | null,
+	isSystem: boolean,
 };
 
 /* Tauri Specta runtime */
