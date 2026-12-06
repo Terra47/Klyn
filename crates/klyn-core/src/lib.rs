@@ -1,5 +1,6 @@
 //! Núcleo de domínio do Klyn. Não depende de nenhum SO nem de nenhum outro crate do projeto.
 
+pub mod cleanup;
 mod error;
 pub mod findings;
 pub mod history;

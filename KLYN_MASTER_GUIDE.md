@@ -804,7 +804,7 @@ Análise (somente leitura):
 - [ ] Sem seguir reparse points (feito em `klyn-services::storage`: links são pulados e contados); hardlinks contados uma vez (pendente)
 - [x] Visualização de espaço ocupado (árvore navegável com barras proporcionais)
 - [x] Maiores pastas e arquivos
-- [ ] Temporários e caches de categorias documentadas
+- [x] Temporários e caches de categorias documentadas (`klyn-core::cleanup`: temporários do usuário, despejos de falha, relatórios de erro, cache de sombreadores, miniaturas, temporários do Windows; só medição, nada é apagado)
 - [ ] Resíduos de aplicativos (com confiança)
 
 Limpeza:
@@ -1048,3 +1048,4 @@ Antes das fases seguintes:
 | 1.38 | 2026-12-06 | Fase 6 (fatia 1): núcleo da análise de espaço (`klyn-services::storage`): soma por pasta, maiores filhos, cancelamento, progresso, links pulados e áreas ilegíveis marcadas como parciais | Claude |
 | 1.39 | 2026-12-06 | Fase 6 (fatia 2): página Armazenamento (escolha de volume, progresso, cancelar, árvore navegável, maiores arquivos); prazo da quarentena fixado em 7 dias | Claude |
 | 1.40 | 2026-12-06 | Prazo da quarentena configurável (7 dias padrão, 30 dias, 3 meses) em Configurações, gravado nas configurações do app | Claude |
+| 1.41 | 2026-12-06 | Fase 6 (fatia 3): categorias de limpeza documentadas (`klyn-core::cleanup`, validadas pela política) e medição somente leitura (`klyn-services::cleanup_scan`), exibidas na página Armazenamento | Claude |

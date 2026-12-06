@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
+  type CleanupCategoryDto_Serialize as Category,
   type StorageStatusDto_Serialize as Status,
   type UsageNodeDto,
   type VolumeDto_Serialize as Volume,
@@ -55,6 +56,7 @@ export function StoragePage() {
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [trail, setTrail] = useState<string[]>([]);
+  const [categories, setCategories] = useState<Category[] | null>(null);
 
   useEffect(() => {
     void commands.listVolumes().then((r) => {
@@ -63,6 +65,9 @@ export function StoragePage() {
     });
     void commands.storageStatus().then((r) => {
       if (r.status === "ok") setStatus(r.data);
+    });
+    void commands.cleanupOverview().then((r) => {
+      if (r.status === "ok") setCategories(r.data);
     });
   }, []);
 
@@ -129,6 +134,38 @@ export function StoragePage() {
           </ul>
         )}
         <p className="mt-3 text-xs text-muted">{t("storage.readOnly")}</p>
+      </section>
+
+      <section aria-labelledby="limpeza" className="rounded-lg border border-border bg-surface p-5">
+        <h2 id="limpeza" className="text-xs font-medium uppercase tracking-widest text-muted">
+          {t("storage.cleanup.title")}
+        </h2>
+        <p className="mt-2 text-xs text-muted">{t("storage.cleanup.intro")}</p>
+        {categories === null ? (
+          <p className="mt-3 text-sm text-muted">{t("cpu.waiting")}</p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-3">
+            {categories.map((c) => (
+              <li key={c.id}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span>{t(`storage.cleanup.cat.${c.id}.name`)}</span>
+                  <span className="shrink-0 tabular-nums text-muted">
+                    {c.path === null
+                      ? t("cpu.unavailable")
+                      : `${formatBytes(c.bytes ?? 0, locale)} · ${t("storage.fileCount", { count: formatNumber(c.files ?? 0, locale) })}`}
+                  </span>
+                </div>
+                <p className="text-xs text-muted">{t(`storage.cleanup.cat.${c.id}.what`)}</p>
+                {(c.needsElevation || c.partial) && (
+                  <p className="text-xs text-muted">
+                    {c.needsElevation ? t("storage.cleanup.elevation") : ""}{" "}
+                    {c.partial ? t("storage.cleanup.partial") : ""}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {running && status && (

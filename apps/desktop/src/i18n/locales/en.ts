@@ -201,6 +201,36 @@ export const en: Messages = {
     others: "Another {{size}} in smaller items not shown in the list.",
     largestFiles: "Largest files in this folder",
     noFiles: "No large files kept for this folder.",
+    cleanup: {
+      title: "Cleanup candidates",
+      intro:
+        "Only these documented categories can be cleaned, and only after you review each item and approve. For now Klyn only measures: nothing is deleted.",
+      elevation: "Needs administrator permission to clean.",
+      partial: "Part could not be read; the total may be larger.",
+      cat: {
+        user_temp: {
+          name: "User temporary files",
+          what: "Files programs leave in your user's temporary folder.",
+        },
+        crash_dumps: { name: "Crash dumps", what: "Files Windows writes when a program crashes." },
+        error_reports: {
+          name: "Error reports",
+          what: "Crash reports Windows keeps to send to Microsoft.",
+        },
+        shader_cache: {
+          name: "Shader cache",
+          what: "Graphics cache from games and programs; rebuilt when needed.",
+        },
+        thumbnail_cache: {
+          name: "Explorer thumbnails",
+          what: "Thumbnail images kept by Explorer; rebuilt when folders are opened.",
+        },
+        windows_temp: {
+          name: "Windows temporary files",
+          what: "System temporary files, in C:\\Windows\\Temp.",
+        },
+      },
+    },
   },
   activity: {
     title: "Recent activity",

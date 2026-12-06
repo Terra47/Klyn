@@ -601,3 +601,28 @@ pub struct StorageStatusDto {
     pub bytes_seen: f64,
     pub report: Option<UsageReportDto>,
 }
+
+/// Quanto uma categoria de limpeza documentada ocupa agora (medição somente leitura).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupCategoryDto {
+    pub id: String,
+    pub path: Option<String>,
+    pub bytes: f64,
+    pub files: f64,
+    pub needs_elevation: bool,
+    pub partial: bool,
+}
+
+impl From<klyn_services::cleanup_scan::CategoryUsage> for CleanupCategoryDto {
+    fn from(c: klyn_services::cleanup_scan::CategoryUsage) -> Self {
+        Self {
+            id: c.id.to_owned(),
+            path: c.path,
+            bytes: c.bytes as f64,
+            files: c.files as f64,
+            needs_elevation: c.needs_elevation,
+            partial: c.partial,
+        }
+    }
+}

@@ -197,6 +197,39 @@ export const ptBR = {
     others: "Mais {{size}} em itens menores que não aparecem na lista.",
     largestFiles: "Maiores arquivos desta pasta",
     noFiles: "Nenhum arquivo grande guardado nesta pasta.",
+    cleanup: {
+      title: "Candidatos à limpeza",
+      intro:
+        "Só estas categorias documentadas podem ser limpas, e só depois de você ver cada item e aprovar. Por enquanto o Klyn apenas mede: nada é apagado.",
+      elevation: "Precisa de permissão de administrador para limpar.",
+      partial: "Parte não pôde ser lida; o total pode ser maior.",
+      cat: {
+        user_temp: {
+          name: "Temporários do usuário",
+          what: "Arquivos que programas deixam na pasta temporária do seu usuário.",
+        },
+        crash_dumps: {
+          name: "Despejos de falha",
+          what: "Arquivos que o Windows grava quando um programa trava.",
+        },
+        error_reports: {
+          name: "Relatórios de erro",
+          what: "Relatórios de falha guardados pelo Windows para enviar à Microsoft.",
+        },
+        shader_cache: {
+          name: "Cache de sombreadores",
+          what: "Cache gráfico de jogos e programas; é recriado quando preciso.",
+        },
+        thumbnail_cache: {
+          name: "Miniaturas do Explorador",
+          what: "Imagens em miniatura guardadas pelo Explorador; recriadas ao abrir as pastas.",
+        },
+        windows_temp: {
+          name: "Temporários do Windows",
+          what: "Arquivos temporários do sistema, em C:\\Windows\\Temp.",
+        },
+      },
+    },
   },
   activity: {
     title: "Atividade recente",

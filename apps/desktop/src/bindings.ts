@@ -38,6 +38,8 @@ export const commands = {
 	getQuarantineRetention: () => typedError<string, string>(__TAURI_INVOKE("get_quarantine_retention")),
 	/**  Grava o prazo da quarentena. Aceita só os códigos permitidos. */
 	setQuarantineRetention: (code: string) => typedError<null, string>(__TAURI_INVOKE("set_quarantine_retention", { code })),
+	/**  Mede as categorias de limpeza documentadas (só leitura; nada é apagado). */
+	cleanupOverview: () => typedError<CleanupCategoryDto_Serialize[], string>(__TAURI_INVOKE("cleanup_overview")),
 };
 
 /* Types */
@@ -66,6 +68,29 @@ export type ActivityDto_Serialize = {
 	/**  `succeeded`, `skipped` ou `failed`. */
 	status: string,
 	failure: string | null,
+};
+
+/**  Quanto uma categoria de limpeza documentada ocupa agora (medição somente leitura). */
+export type CleanupCategoryDto = CleanupCategoryDto_Serialize | CleanupCategoryDto_Deserialize;
+
+/**  Quanto uma categoria de limpeza documentada ocupa agora (medição somente leitura). */
+export type CleanupCategoryDto_Deserialize = {
+	id: string,
+	path?: string | null,
+	bytes: number | null,
+	files: number | null,
+	needsElevation: boolean,
+	partial: boolean,
+};
+
+/**  Quanto uma categoria de limpeza documentada ocupa agora (medição somente leitura). */
+export type CleanupCategoryDto_Serialize = {
+	id: string,
+	path: string | null,
+	bytes: number | null,
+	files: number | null,
+	needsElevation: boolean,
+	partial: boolean,
 };
 
 export type CpuSample = CpuSample_Serialize | CpuSample_Deserialize;

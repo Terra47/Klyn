@@ -4,8 +4,9 @@ mod dto;
 mod platform;
 
 use dto::{
-    ActivityDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto, GpuDto, MemoryDetailDto,
-    MemoryDto, ProcessDto, Reading, Snapshot, StorageStatusDto, UsageReportDto, VolumeDto,
+    ActivityDto, CleanupCategoryDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto, GpuDto,
+    MemoryDetailDto, MemoryDto, ProcessDto, Reading, Snapshot, StorageStatusDto, UsageReportDto,
+    VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -520,6 +521,23 @@ async fn set_quarantine_retention(
         .map_err(|e| e.to_string())
 }
 
+/// Mede as categorias de limpeza documentadas (só leitura; nada é apagado).
+#[tauri::command]
+#[specta::specta]
+async fn cleanup_overview() -> Result<Vec<CleanupCategoryDto>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let scanner = platform::file_scanner();
+        let cancel = AtomicBool::new(false);
+        let env = |name: &str| std::env::var(name).ok();
+        klyn_services::cleanup_scan::measure_all(scanner.as_ref(), &env, &cancel)
+            .into_iter()
+            .map(CleanupCategoryDto::from)
+            .collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         set_window_visible,
@@ -535,7 +553,8 @@ fn builder() -> Builder<tauri::Wry> {
         storage_status,
         cancel_storage_scan,
         get_quarantine_retention,
-        set_quarantine_retention
+        set_quarantine_retention,
+        cleanup_overview
     ])
 }
 

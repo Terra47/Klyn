@@ -1,6 +1,7 @@
 //! Serviços (casos de uso): montam planos a partir das portas e das políticas do núcleo.
 //! Não conhecem SO; só falam com `klyn-core` e as portas de `klyn-platform`.
 
+pub mod cleanup_scan;
 pub mod storage;
 use klyn_core::plan::{
     ApprovalError, ApprovedPlan, ItemOutcome, ItemStatus, Operation, Plan, PlanError, PlanId,
