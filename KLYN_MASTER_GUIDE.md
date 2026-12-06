@@ -799,9 +799,9 @@ Pré-requisitos (perguntar):
 - [x] Prazo da quarentena: configurável pelo usuário em Configurações — 7 dias (padrão), 30 dias ou 3 meses (Terra, 2026-12-06); `klyn-core::quarantine`
 
 Análise (somente leitura):
-- [ ] Varredura paralela, cancelável, com progresso (cancelável e com progresso prontos; ainda sequencial, paralelismo pendente)
-- [ ] Sem abrir arquivos só-na-nuvem
-- [ ] Sem seguir reparse points (feito em `klyn-services::storage`: links são pulados e contados); hardlinks contados uma vez (pendente)
+- [x] Varredura paralela, cancelável, com progresso (pastas de primeiro nível medidas por até 4 trabalhadores, `std::thread::scope`, sem dependência nova; totais idênticos ao modo sequencial, com teste)
+- [x] Sem abrir arquivos só-na-nuvem (a varredura só lê atributos; marcadores do OneDrive são pontos de reanálise e são pulados como links; o conteúdo nunca é aberto. Ainda não testado com um OneDrive real: fica no teste manual da Terra)
+- [ ] Sem seguir reparse points (feito em `klyn-services::storage`: links são pulados e contados); hardlinks contados uma vez (feito: `DirEntry.hardlink_id` pelo Windows via `GetFileInformationByHandle` só com `FILE_READ_ATTRIBUTES`, e deduplicação na varredura, com teste)
 - [x] Visualização de espaço ocupado (árvore navegável com barras proporcionais)
 - [x] Maiores pastas e arquivos
 - [x] Temporários e caches de categorias documentadas (`klyn-core::cleanup`: temporários do usuário, despejos de falha, relatórios de erro, cache de sombreadores, miniaturas, temporários do Windows; só medição, nada é apagado)
@@ -809,9 +809,9 @@ Análise (somente leitura):
 
 Limpeza:
 - [x] Geração de plano com pré-visualização item a item (marcar itens, revisar o plano com o veredito da política, confirmar)
-- [ ] Lixeira quando possível; quarentena do Klyn caso contrário (quarentena pronta e ligada à interface; Lixeira ainda não: hoje tudo vai para a quarentena)
+- [x] Lixeira quando possível; quarentena do Klyn caso contrário (Configurações > Destino da limpeza: Quarentena é o padrão; Lixeira do Windows e Exclusão permanente são opções escolhidas pela Terra, 2026-12-06; a Lixeira usa `SHFileOperationW` com `FOF_WANTNUKEWARNING`, que recusa em vez de apagar de vez; só compilada no CI, falta teste manual no Windows)
 - [x] Restauração da quarentena (sem sobrescrever; política confere o destino)
-- [ ] Execução elevada só para pastas do sistema
+- [x] Execução elevada só para pastas do sistema (Windows\\Temp, só com a exclusão permanente habilitada: prévia, UAC, plano revalidado pelo `klyn-helper` e só filhos diretos da pasta; apaga de vez, sem quarentena; diário gravado; falta teste manual com UAC real)
 - [x] Resultado parcial exibido honestamente (aviso de sucesso, parcial ou falha com a contagem)
 - [x] Diário completo (limpeza por plano; restaurar e apagar no fim do prazo como eventos do diário, `journal_event`)
 
@@ -1055,3 +1055,4 @@ Antes das fases seguintes:
 | 1.45 | 2026-12-06 | Fase 6 (fatia 7): restaurar da quarentena e apagar no fim do prazo gravados no diário (`journal_event`, sem alterar o contrato dos planos); nomes das operações na Atividade recente | Claude |
 | 1.46 | 2026-12-06 | Fase 6 (fatia 8): possíveis resíduos de aplicativos (somente leitura, com confiança e aviso de que é suposição); porta de diretório passa a informar a data de modificação | Claude |
 | 1.47 | 2026-12-06 | Fase 6 (fatia 9): teste de ponta a ponta da limpeza com quarentena em disco de verdade (Windows): só o selecionado move, nada fora da categoria é tocado, restaura sem sobrescrever, fim do prazo só dentro da quarentena | Claude |
+| 1.48 | 2026-12-06 | Fase 6 (fatia 10): hardlinks contados uma vez; varredura paralela; Configurações > Destino da limpeza (Quarentena, Lixeira do Windows ou Exclusão permanente, escolha da Terra); limpeza elevada de Windows\\Temp pelo auxiliar (exige exclusão permanente habilitada). Itens da Fase 6 completos; falta o portão e os testes manuais da Terra | Claude |
