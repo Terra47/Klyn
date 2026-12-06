@@ -40,6 +40,7 @@ fn run_keys(root: Root, source: StartupSource, out: &mut Vec<StartupItem>) {
             name,
             command,
             source,
+            publisher: None,
         });
     }
 }
@@ -76,6 +77,7 @@ fn folder_items(
             command: entry.path().to_string_lossy().into_owned(),
             name,
             source,
+            publisher: None,
         });
     }
 }
@@ -103,6 +105,11 @@ impl StartupRegistry for WindowsStartup {
             &mut items,
         );
         items.extend(crate::tasks::startup_tasks());
+        for item in &mut items {
+            if item.publisher.is_none() {
+                item.publisher = crate::publisher::company_of_command(&item.command);
+            }
+        }
         Ok(items)
     }
 }

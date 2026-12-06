@@ -201,6 +201,9 @@ export const ptBR = {
     list: "Itens de inicialização",
     empty: "Nenhum item de inicialização encontrado.",
     colName: "Nome",
+    colPublisher: "Fabricante",
+    publisherNote:
+      "Nome declarado pelo próprio arquivo; não é uma verificação de assinatura digital.",
     colSource: "Origem",
     colState: "Estado",
     colCommand: "Comando",

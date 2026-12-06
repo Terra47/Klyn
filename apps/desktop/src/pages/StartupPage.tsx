@@ -68,6 +68,7 @@ export function StartupPage() {
                 <tr className="text-xs text-muted">
                   <th className="py-1 pr-3 font-medium">{t("startup.colName")}</th>
                   <th className="py-1 pr-3 font-medium">{t("startup.colSource")}</th>
+                  <th className="py-1 pr-3 font-medium">{t("startup.colPublisher")}</th>
                   <th className="py-1 pr-3 font-medium">{t("startup.colState")}</th>
                   <th className="py-1 font-medium">{t("startup.colCommand")}</th>
                 </tr>
@@ -77,6 +78,9 @@ export function StartupPage() {
                   <tr key={i.id} className="border-t border-border align-top">
                     <td className="py-1.5 pr-3">{i.name}</td>
                     <td className="py-1.5 pr-3 text-muted">{t(`startup.source.${i.source}`)}</td>
+                    <td className="py-1.5 pr-3 text-muted" title={t("startup.publisherNote")}>
+                      {i.publisher ?? "—"}
+                    </td>
                     <td className="py-1.5 pr-3">
                       {i.canToggle ? (
                         <>

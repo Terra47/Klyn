@@ -204,6 +204,8 @@ export const en: Messages = {
     list: "Startup items",
     empty: "No startup items found.",
     colName: "Name",
+    colPublisher: "Publisher",
+    publisherNote: "Name declared by the file itself; it is not a digital signature check.",
     colSource: "Source",
     colState: "State",
     colCommand: "Command",

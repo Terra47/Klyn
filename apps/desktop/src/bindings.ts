@@ -13,7 +13,7 @@ export const commands = {
 	/**  Lista os processos agora. A coleta roda fora da thread de interface. */
 	listProcesses: () => typedError<ProcessDto_Serialize[], string>(__TAURI_INVOKE("list_processes")),
 	/**  Lista os itens de inicialização (só leitura; nada é alterado). */
-	listStartupItems: () => typedError<StartupItemDto[], string>(__TAURI_INVOKE("list_startup_items")),
+	listStartupItems: () => typedError<StartupItemDto_Serialize[], string>(__TAURI_INVOKE("list_startup_items")),
 	/**  Lista os aplicativos instalados (Win32 e MSIX), só leitura. */
 	listInstalledApps: () => typedError<InstalledAppDto_Serialize[], string>(__TAURI_INVOKE("list_installed_apps")),
 	/**  Lista os serviços do sistema com o veredito da política para desativá-los e o estado salvo. */
@@ -587,7 +587,10 @@ export type Snapshot_Serialize = {
 };
 
 /**  Um item que inicia com o Windows (só leitura). */
-export type StartupItemDto = {
+export type StartupItemDto = StartupItemDto_Serialize | StartupItemDto_Deserialize;
+
+/**  Um item que inicia com o Windows (só leitura). */
+export type StartupItemDto_Deserialize = {
 	id: string,
 	name: string,
 	command: string,
@@ -598,6 +601,24 @@ export type StartupItemDto = {
 	canToggle: boolean,
 	/**  Alterar este item pede administrador (UAC). */
 	needsAdmin: boolean,
+	/**  Empresa declarada pelo próprio executável (não é verificação de assinatura). */
+	publisher?: string | null,
+};
+
+/**  Um item que inicia com o Windows (só leitura). */
+export type StartupItemDto_Serialize = {
+	id: string,
+	name: string,
+	command: string,
+	/**  `run_user`, `run_machine`, `folder_user`, `folder_all` ou `task`. */
+	source: string,
+	enabled: boolean,
+	/**  O Klyn consegue ativar/desativar este item sem administrador. */
+	canToggle: boolean,
+	/**  Alterar este item pede administrador (UAC). */
+	needsAdmin: boolean,
+	/**  Empresa declarada pelo próprio executável (não é verificação de assinatura). */
+	publisher: string | null,
 };
 
 /**  Estado da análise de espaço: em andamento (com progresso) ou concluída (com o relatório). */

@@ -114,6 +114,7 @@ fn walk(folder: &ITaskFolder, depth: u32, out: &mut Vec<StartupItem>) {
                     command: command_of(&task).unwrap_or_default(),
                     source: StartupSource::ScheduledTask,
                     enabled: task.Enabled().map(|b| b.as_bool()).unwrap_or(true),
+                    publisher: None,
                 });
             }
         }

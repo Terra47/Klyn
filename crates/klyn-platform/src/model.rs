@@ -101,6 +101,9 @@ pub struct StartupItem {
     pub command: String,
     pub source: StartupSource,
     pub enabled: bool,
+    /// Empresa informada nos metadados do executável. Não é verificação de assinatura:
+    /// o próprio arquivo declara esse nome.
+    pub publisher: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

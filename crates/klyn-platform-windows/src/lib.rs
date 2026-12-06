@@ -25,7 +25,10 @@ pub use processes::WindowsProcesses;
 #[cfg(windows)]
 mod apps;
 #[cfg(windows)]
+mod publisher;
+#[cfg(windows)]
 mod registry;
+
 #[cfg(windows)]
 mod startup;
 #[cfg(windows)]

@@ -130,6 +130,7 @@ mod tests {
             command: "x.exe".into(),
             source,
             enabled,
+            publisher: None,
         }
     }
     fn policy() -> Policy {

@@ -736,6 +736,8 @@ pub struct StartupItemDto {
     pub can_toggle: bool,
     /// Alterar este item pede administrador (UAC).
     pub needs_admin: bool,
+    /// Empresa declarada pelo próprio executável (não é verificação de assinatura).
+    pub publisher: Option<String>,
 }
 
 impl From<klyn_platform::model::StartupItem> for StartupItemDto {
@@ -758,6 +760,7 @@ impl From<klyn_platform::model::StartupItem> for StartupItemDto {
             needs_admin: klyn_services::startup::needs_admin(i.source),
             source: source.to_owned(),
             enabled: i.enabled,
+            publisher: i.publisher,
         }
     }
 }
