@@ -39,5 +39,8 @@ windows = { version = "0.62", features = [
   "Win32_UI_WindowsAndMessaging",
 ] }
 
+[dev-dependencies]
+tempfile = "3.27.0"
+
 [lints]
 workspace = true

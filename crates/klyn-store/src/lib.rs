@@ -2,7 +2,9 @@
 
 mod journal;
 mod metrics;
+mod quarantine;
 pub use journal::JournalEntry;
+pub use quarantine::{NewQuarantine, QuarantineRecord};
 
 use rusqlite::{params, Connection, OptionalExtension};
 use rusqlite_migration::{Migrations, M};
@@ -29,6 +31,7 @@ fn migrations() -> Migrations<'static> {
         ),
         M::up(journal::MIGRATION),
         M::up(metrics::MIGRATION),
+        M::up(quarantine::MIGRATION),
     ])
 }
 

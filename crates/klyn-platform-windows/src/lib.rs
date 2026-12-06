@@ -5,6 +5,9 @@
 
 pub mod convert;
 
+mod quarantine_fs;
+pub use quarantine_fs::DiskQuarantine;
+
 #[cfg(windows)]
 mod pdh;
 

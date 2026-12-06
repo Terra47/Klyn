@@ -87,6 +87,48 @@ impl CleanupCategory {
     }
 }
 
+/// Por que um item pedido não pertence à categoria.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotInCategory {
+    /// A categoria não se aplica neste sistema (variável de ambiente ausente).
+    CategoryUnavailable,
+    /// Caminho inválido ou ambíguo (relativo, UNC, `..` que escapa, nome 8.3...).
+    InvalidPath,
+    /// O caminho não está dentro da pasta da categoria, ou é a própria pasta.
+    Outside,
+    /// Categoria só de certos arquivos e o item não é um deles.
+    FilterMismatch,
+}
+
+impl CleanupCategory {
+    /// Confere se `item` é uma entrada **direta** da pasta da categoria (arquivo ou pasta inteira)
+    /// e, quando há filtro, se o nome casa. É a barreira de "nada fora das categorias é tocado":
+    /// qualquer pedido de limpeza passa por aqui antes de virar plano.
+    pub fn check_item(
+        &self,
+        item: &str,
+        env: &dyn Fn(&str) -> Option<String>,
+    ) -> Result<(), NotInCategory> {
+        use crate::path::NormalizedPath;
+        let root = self
+            .resolve(env)
+            .ok_or(NotInCategory::CategoryUnavailable)?;
+        let root = NormalizedPath::parse(&root).map_err(|_| NotInCategory::InvalidPath)?;
+        let item_n = NormalizedPath::parse(item).map_err(|_| NotInCategory::InvalidPath)?;
+        let (rc, ic) = (root.components(), item_n.components());
+        if root.drive() != item_n.drive() || ic.len() != rc.len() + 1 || ic[..rc.len()] != *rc {
+            return Err(NotInCategory::Outside);
+        }
+        if let Some(filter) = self.only_files {
+            let name = ic.last().map_or("", String::as_str);
+            if !filter.matches(name) {
+                return Err(NotInCategory::FilterMismatch);
+            }
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,6 +160,67 @@ mod tests {
                 c.id
             );
         }
+    }
+
+    #[test]
+    fn check_item_accepts_only_direct_children_of_the_category_folder() {
+        let c = category("user_temp").unwrap();
+        let t = "C:\\Users\\Ana\\AppData\\Local\\Temp";
+        assert_eq!(c.check_item(&format!("{t}\\a.tmp"), &env), Ok(()));
+        assert_eq!(c.check_item(&format!("{t}\\SUB"), &env), Ok(()));
+        // a própria pasta, o pai, um irmão e um neto ficam de fora
+        assert_eq!(c.check_item(t, &env), Err(NotInCategory::Outside));
+        assert_eq!(
+            c.check_item("C:\\Users\\Ana\\AppData\\Local", &env),
+            Err(NotInCategory::Outside)
+        );
+        assert_eq!(
+            c.check_item("C:\\Users\\Ana\\Documents\\x", &env),
+            Err(NotInCategory::Outside)
+        );
+        assert_eq!(
+            c.check_item(&format!("{t}\\sub\\deep.tmp"), &env),
+            Err(NotInCategory::Outside)
+        );
+    }
+
+    #[test]
+    fn check_item_rejects_traversal_and_other_drives_and_bad_paths() {
+        let c = category("user_temp").unwrap();
+        let t = "C:\\Users\\Ana\\AppData\\Local\\Temp";
+        // `..` que sai da pasta resolve para fora
+        assert_eq!(
+            c.check_item(&format!("{t}\\..\\..\\Documents\\x"), &env),
+            Err(NotInCategory::Outside)
+        );
+        assert_eq!(
+            c.check_item("D:\\Users\\Ana\\AppData\\Local\\Temp\\a", &env),
+            Err(NotInCategory::Outside)
+        );
+        assert_eq!(c.check_item("a.tmp", &env), Err(NotInCategory::InvalidPath));
+        assert_eq!(
+            c.check_item("\\\\server\\share\\a", &env),
+            Err(NotInCategory::InvalidPath)
+        );
+        let none = |_: &str| None;
+        assert_eq!(
+            c.check_item(&format!("{t}\\a"), &none),
+            Err(NotInCategory::CategoryUnavailable)
+        );
+    }
+
+    #[test]
+    fn check_item_applies_the_name_filter() {
+        let c = category("thumbnail_cache").unwrap();
+        let d = "C:\\Users\\Ana\\AppData\\Local\\Microsoft\\Windows\\Explorer";
+        assert_eq!(
+            c.check_item(&format!("{d}\\thumbcache_96.db"), &env),
+            Ok(())
+        );
+        assert_eq!(
+            c.check_item(&format!("{d}\\iconcache_96.db"), &env),
+            Err(NotInCategory::FilterMismatch)
+        );
     }
 
     #[test]

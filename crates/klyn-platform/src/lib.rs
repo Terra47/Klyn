@@ -67,6 +67,26 @@ pub trait FileSystemScanner: Send + Sync {
     fn list_dir(&self, path: &str) -> Result<Vec<DirEntry>>;
 }
 
+/// O que o adaptador guardou na quarentena.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Moved {
+    pub is_dir: bool,
+    /// Soma dos tamanhos dos arquivos movidos, como o sistema informa.
+    pub bytes: u64,
+}
+
+/// Movimentação de itens para a quarentena do Klyn e de volta. Nunca segue links: um link no
+/// próprio alvo é recusado; links dentro de uma pasta movem-se como entradas, sem entrar neles.
+pub trait QuarantineFs: Send + Sync {
+    /// Move `source` para `stored` (cria as pastas de `stored`; recusa se já existe).
+    /// Falha, sem alterar nada, se o destino está em outro volume.
+    fn move_in(&self, source: &str, stored: &str) -> Result<Moved>;
+    /// Devolve `stored` ao lugar de origem. Recusa se `original` já existe (nunca sobrescreve).
+    fn move_out(&self, stored: &str, original: &str) -> Result<()>;
+    /// Apaga de vez um item guardado (fim do prazo).
+    fn remove_stored(&self, stored: &str) -> Result<()>;
+}
+
 /// Itens de inicialização (pasta Startup, chaves Run, tarefas de logon).
 pub trait StartupRegistry: Send + Sync {
     fn startup_items(&self) -> Result<Vec<StartupItem>>;

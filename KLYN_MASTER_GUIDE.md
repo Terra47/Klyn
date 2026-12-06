@@ -809,7 +809,7 @@ Análise (somente leitura):
 
 Limpeza:
 - [ ] Geração de plano com pré-visualização item a item (listagem dos itens por categoria pronta, só leitura; falta selecionar e gerar o plano)
-- [ ] Lixeira quando possível; quarentena do Klyn caso contrário
+- [ ] Lixeira quando possível; quarentena do Klyn caso contrário (quarentena pronta no núcleo: porta `QuarantineFs`, `klyn-services::cleanup`, registro no banco; Lixeira e interface pendentes)
 - [ ] Restauração da quarentena
 - [ ] Execução elevada só para pastas do sistema
 - [ ] Resultado parcial exibido honestamente
@@ -817,7 +817,7 @@ Limpeza:
 
 Qualidade:
 - [ ] Testes com árvores de arquivos de exemplo
-- [ ] Testes de que nada fora das categorias é tocado
+- [ ] Testes de que nada fora das categorias é tocado (barreira `CleanupCategory::check_item` e plano que recusa itens fora da categoria já testados; falta teste de ponta a ponta)
 - [ ] **Portão da Fase 6 — aprovação do Terra**
 
 Futuro (não nesta fase, perguntar quando chegar): duplicados, leitura de MFT.
@@ -1050,3 +1050,4 @@ Antes das fases seguintes:
 | 1.40 | 2026-12-06 | Prazo da quarentena configurável (7 dias padrão, 30 dias, 3 meses) em Configurações, gravado nas configurações do app | Claude |
 | 1.41 | 2026-12-06 | Fase 6 (fatia 3): categorias de limpeza documentadas (`klyn-core::cleanup`, validadas pela política) e medição somente leitura (`klyn-services::cleanup_scan`), exibidas na página Armazenamento | Claude |
 | 1.42 | 2026-12-06 | Fase 6 (fatia 4): pré-visualização dos itens de cada categoria de limpeza (somente leitura) | Claude |
+| 1.43 | 2026-12-06 | Fase 6 (fatia 5): motor de quarentena sem interface: barreira de categoria, porta `QuarantineFs` + `DiskQuarantine`, tabela `quarantine`, plano/aprovação/execução/restauração/limpeza do prazo em `klyn-services::cleanup` | Claude |

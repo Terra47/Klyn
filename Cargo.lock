@@ -1769,6 +1769,7 @@ dependencies = [
  "klyn-elevation",
  "klyn-platform",
  "serde",
+ "tempfile",
  "windows",
  "wmi",
 ]
