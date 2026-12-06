@@ -299,3 +299,20 @@ pub fn set_startup_enabled(_item_id: &str, _enabled: bool) -> klyn_core::plan::I
         detail: Some("inicialização não é suportada nesta plataforma".into()),
     }
 }
+
+/// Serviços do sistema (leitura).
+#[cfg(windows)]
+pub fn service_control() -> Box<dyn klyn_platform::ServiceControl> {
+    Box::new(klyn_platform_windows::WindowsServices)
+}
+
+#[cfg(not(windows))]
+pub fn service_control() -> Box<dyn klyn_platform::ServiceControl> {
+    struct NoServices;
+    impl klyn_platform::ServiceControl for NoServices {
+        fn services(&self) -> Result<Vec<klyn_platform::model::ServiceInfo>, PlatformError> {
+            Err(PlatformError::Unsupported("serviços nesta plataforma"))
+        }
+    }
+    Box::new(NoServices)
+}

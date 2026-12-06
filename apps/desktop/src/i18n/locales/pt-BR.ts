@@ -123,6 +123,37 @@ export const ptBR = {
     criterion:
       "Destaque: processo com memória residente (working set) a partir de {{limit}}. O critério é só este; ele não significa que o processo esteja com problema. Memória por processo é um valor real do sistema; uso de CPU por processo ainda não é exibido.",
   },
+  services: {
+    title: "Serviços",
+    intro:
+      "Serviços do Windows e o tipo de início de cada um. O Klyn guarda o estado anterior para você poder voltar.",
+    search: "Buscar serviço",
+    error: "Não foi possível ler os serviços: {{reason}}",
+    colName: "Serviço",
+    colState: "Estado",
+    colMode: "Tipo de início",
+    colSaved: "Antes do Klyn",
+    state: { running: "Em execução", stopped: "Parado", other: "Outro" },
+    mode: { automatic: "Automático", manual: "Manual", disabled: "Desativado" },
+    protected: "protegido",
+    changeMode: "Tipo de início de {{name}}",
+    restore: "Voltar para {{mode}}",
+    confirmTitle: "Alterar {{name}}?",
+    confirmBody: "O Windows vai pedir permissão de administrador. O estado atual fica guardado.",
+    confirmStrong:
+      "O Klyn não conhece este serviço ({{reason}}). Desativar algo que o sistema ou um programa usa pode causar falhas. O Windows vai pedir permissão de administrador.",
+    confirmDetail: "De {{from}} para {{to}}.",
+    apply: "Alterar",
+    cancel: "Cancelar",
+    changed: "Tipo de início alterado.",
+    notJournaled: "Atenção: não foi possível gravar no diário.",
+    failed: "Nada foi alterado: {{reason}}",
+    uac: "Alterar serviços exige administrador: o Windows mostra o pedido (UAC) a cada alteração. Serviços essenciais do Windows ficam bloqueados.",
+    reason: {
+      ProtectedService: "Serviço essencial do Windows: o Klyn não altera.",
+      UnknownService: "serviço desconhecido",
+    },
+  },
   apps: {
     intro: "Programas instalados no computador (instaladores tradicionais e da Microsoft Store).",
     error: "Não foi possível ler os aplicativos: {{reason}}",

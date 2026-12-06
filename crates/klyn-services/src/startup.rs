@@ -87,6 +87,24 @@ pub fn run_set_enabled(
     Ok((approved, result))
 }
 
+/// Altera o tipo de início de um serviço pelo auxiliar elevado (UAC). O plano é aprovado aqui
+/// pela política (serviços protegidos barram tudo; desconhecidos exigem `strongly_confirmed`);
+/// o auxiliar revalida tudo por conta própria.
+pub fn run_service_change(
+    plan: Plan,
+    policy: &Policy,
+    strongly_confirmed: &[u32],
+    elevation: &dyn klyn_platform::Elevation,
+) -> Result<(ApprovedPlan, PlanResult), StartupError> {
+    let approved = plan
+        .approve(policy, strongly_confirmed)
+        .map_err(ServiceError::from)?;
+    let result = elevation
+        .execute(&approved, strongly_confirmed)
+        .map_err(ServiceError::from)?;
+    Ok((approved, result))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,6 +151,57 @@ mod tests {
             plan_set_enabled(&ids, &list, "hkcu-run:Z", false),
             Err(StartupError::NotFound)
         ));
+    }
+
+    struct OkElevation;
+    impl klyn_platform::Elevation for OkElevation {
+        fn execute(&self, plan: &ApprovedPlan, _c: &[u32]) -> klyn_platform::Result<PlanResult> {
+            let items = plan
+                .plan()
+                .items()
+                .iter()
+                .map(|i| ItemOutcome {
+                    item_id: i.id,
+                    status: ItemStatus::Succeeded,
+                })
+                .collect();
+            Ok(PlanResult::new(plan, items).unwrap())
+        }
+    }
+
+    fn service_plan(name: &str) -> Plan {
+        Plan::new(
+            PlanIds::default().next(),
+            vec![PlanItem {
+                id: 1,
+                operation: Operation::SetServiceStartMode {
+                    name: name.into(),
+                    mode: klyn_core::plan::ServiceStartMode::Disabled,
+                },
+            }],
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn service_changes_respect_the_policy_before_any_elevation() {
+        // Protegido: barrado mesmo com confirmação.
+        assert!(run_service_change(service_plan("RpcSs"), &policy(), &[1], &OkElevation).is_err());
+        // Desconhecido: precisa da confirmação reforçada.
+        assert!(run_service_change(
+            service_plan("ServicoDeTerceiros"),
+            &policy(),
+            &[],
+            &OkElevation
+        )
+        .is_err());
+        assert!(run_service_change(
+            service_plan("ServicoDeTerceiros"),
+            &policy(),
+            &[1],
+            &OkElevation
+        )
+        .is_ok());
     }
 
     #[test]

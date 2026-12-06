@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { commands, type StartupItemDto as Item } from "../bindings";
 import { Switch } from "../components/ui/Switch";
 import { useToast } from "../components/ui/Toast";
+import { ServicesPanel } from "./ServicesPanel";
 
 export function StartupPage() {
   const { t } = useTranslation();
@@ -101,6 +102,8 @@ export function StartupPage() {
         )}
         <p className="mt-3 text-xs text-muted">{t("startup.help")}</p>
       </section>
+
+      <ServicesPanel />
     </section>
   );
 }

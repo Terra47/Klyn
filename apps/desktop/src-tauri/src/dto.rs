@@ -786,3 +786,69 @@ impl From<klyn_platform::model::InstalledApp> for InstalledAppDto {
         }
     }
 }
+
+/// Um serviço do sistema com o que o Klyn pode fazer com ele.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceDto {
+    pub name: String,
+    pub display_name: String,
+    /// `running`, `stopped` ou `other`.
+    pub state: String,
+    /// `automatic`, `manual`, `disabled`, ou `None` se o sistema não informou.
+    pub start_mode: Option<String>,
+    /// O que a política diz de DESATIVAR: `allow`, `confirm` ou `deny`.
+    pub verdict: String,
+    pub reason: Option<String>,
+    /// Estado que o serviço tinha antes de o Klyn mexer, se o Klyn já mexeu.
+    pub saved_mode: Option<String>,
+}
+
+pub fn mode_code(m: klyn_core::plan::ServiceStartMode) -> &'static str {
+    match m {
+        klyn_core::plan::ServiceStartMode::Automatic => "automatic",
+        klyn_core::plan::ServiceStartMode::Manual => "manual",
+        klyn_core::plan::ServiceStartMode::Disabled => "disabled",
+    }
+}
+
+pub fn parse_mode(code: &str) -> Option<klyn_core::plan::ServiceStartMode> {
+    match code {
+        "automatic" => Some(klyn_core::plan::ServiceStartMode::Automatic),
+        "manual" => Some(klyn_core::plan::ServiceStartMode::Manual),
+        "disabled" => Some(klyn_core::plan::ServiceStartMode::Disabled),
+        _ => None,
+    }
+}
+
+impl ServiceDto {
+    pub fn new(
+        s: klyn_platform::model::ServiceInfo,
+        verdict: klyn_core::policy::Verdict,
+        saved_mode: Option<String>,
+    ) -> Self {
+        use klyn_core::policy::Verdict;
+        let (verdict, reason) = match verdict {
+            Verdict::Allow => ("allow", None),
+            Verdict::RequireStrongConfirmation(r) => ("confirm", Some(format!("{r:?}"))),
+            Verdict::Deny(r) => ("deny", Some(format!("{r:?}"))),
+        };
+        Self {
+            name: s.name,
+            display_name: s.display_name,
+            state: match s.state {
+                klyn_platform::model::ServiceState::Running => "running",
+                klyn_platform::model::ServiceState::Stopped => "stopped",
+                klyn_platform::model::ServiceState::Other => "other",
+            }
+            .to_owned(),
+            start_mode: match s.start_mode {
+                klyn_platform::model::Access::Available(m) => Some(mode_code(m).to_owned()),
+                _ => None,
+            },
+            verdict: verdict.to_owned(),
+            reason,
+            saved_mode,
+        }
+    }
+}

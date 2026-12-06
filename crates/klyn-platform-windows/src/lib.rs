@@ -48,6 +48,10 @@ mod end_process;
 #[cfg(windows)]
 pub use end_process::end_process_safely;
 #[cfg(windows)]
+mod service_config;
+#[cfg(windows)]
+pub use service_config::set_service_start_mode_safely;
+#[cfg(windows)]
 mod recycle;
 #[cfg(windows)]
 pub use recycle::recycle_path_safely;

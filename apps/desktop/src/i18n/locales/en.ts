@@ -127,6 +127,37 @@ export const en: Messages = {
     criterion:
       "Flag: process with resident memory (working set) of {{limit}} or more. That is the only criterion; it does not mean the process has a problem. Per-process memory is a real system value; per-process CPU usage is not shown yet.",
   },
+  services: {
+    title: "Services",
+    intro:
+      "Windows services and each one's start type. Klyn keeps the previous state so you can go back.",
+    search: "Search services",
+    error: "Could not read services: {{reason}}",
+    colName: "Service",
+    colState: "State",
+    colMode: "Start type",
+    colSaved: "Before Klyn",
+    state: { running: "Running", stopped: "Stopped", other: "Other" },
+    mode: { automatic: "Automatic", manual: "Manual", disabled: "Disabled" },
+    protected: "protected",
+    changeMode: "Start type of {{name}}",
+    restore: "Back to {{mode}}",
+    confirmTitle: "Change {{name}}?",
+    confirmBody: "Windows will ask for administrator permission. The current state is kept.",
+    confirmStrong:
+      "Klyn does not know this service ({{reason}}). Disabling something the system or a program uses can cause failures. Windows will ask for administrator permission.",
+    confirmDetail: "From {{from}} to {{to}}.",
+    apply: "Change",
+    cancel: "Cancel",
+    changed: "Start type changed.",
+    notJournaled: "Warning: could not write to the journal.",
+    failed: "Nothing was changed: {{reason}}",
+    uac: "Changing services needs administrator rights: Windows shows a prompt (UAC) for each change. Essential Windows services are blocked.",
+    reason: {
+      ProtectedService: "Essential Windows service: Klyn does not change it.",
+      UnknownService: "unknown service",
+    },
+  },
   apps: {
     intro: "Programs installed on this computer (classic installers and Microsoft Store).",
     error: "Could not read installed apps: {{reason}}",

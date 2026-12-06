@@ -1,0 +1,181 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { commands, type ServiceDto as Service } from "../bindings";
+import { Button } from "../components/ui/Button";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { Select } from "../components/ui/Select";
+import { SearchField } from "../components/ui/SearchField";
+import { useToast } from "../components/ui/Toast";
+
+const MODES = ["automatic", "manual", "disabled"] as const;
+
+type Pending = { service: Service; mode: string };
+
+export function ServicesPanel() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const [services, setServices] = useState<Service[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const r = await commands.listServices();
+    if (r.status === "ok") {
+      setServices(r.data);
+      setError(null);
+    } else {
+      setError(r.error);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!services) return [];
+    if (!q) return services;
+    return services.filter((s) => `${s.displayName} ${s.name}`.toLowerCase().includes(q));
+  }, [services, query]);
+
+  const report = (ok: boolean, detail: string | null | undefined, journaled: boolean) => {
+    if (ok) {
+      toast("success", t("services.changed") + (journaled ? "" : ` ${t("services.notJournaled")}`));
+    } else {
+      toast("failure", t("services.failed", { reason: detail ?? "" }));
+    }
+  };
+
+  const run = async (action: () => ReturnType<typeof commands.setServiceStartMode>) => {
+    setBusy(true);
+    try {
+      const r = await action();
+      if (r.status === "error") report(false, r.error, true);
+      else if (r.data.status === "succeeded") report(true, null, r.data.journaled);
+      else report(false, r.data.detail ?? r.data.failure ?? r.data.status, r.data.journaled);
+    } finally {
+      setBusy(false);
+      await load();
+    }
+  };
+
+  const confirm = () => {
+    if (!pending) return;
+    const { service, mode } = pending;
+    void run(() => commands.setServiceStartMode(service.name, mode, service.verdict === "confirm"));
+  };
+
+  const reasonText = (code: string | null | undefined) =>
+    code ? t(`services.reason.${code}`, { defaultValue: code }) : "";
+
+  return (
+    <section aria-labelledby="servicos" className="rounded-lg border border-border bg-surface p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="servicos" className="text-xs font-medium uppercase tracking-widest text-muted">
+          {t("services.title")}
+        </h2>
+        <SearchField
+          label={t("services.search")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="w-64"
+        />
+      </div>
+      <p className="mt-2 text-xs text-muted">{t("services.intro")}</p>
+      {error && (
+        <p role="alert" className="mt-3 text-sm">
+          {t("services.error", { reason: error })}
+        </p>
+      )}
+      {services === null ? (
+        <p className="mt-3 text-sm text-muted">{error ? "" : t("cpu.waiting")}</p>
+      ) : (
+        <div className="mt-3 max-h-[28rem] overflow-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="sticky top-0 bg-surface">
+              <tr className="text-xs text-muted">
+                <th className="py-1 pr-3 font-medium">{t("services.colName")}</th>
+                <th className="py-1 pr-3 font-medium">{t("services.colState")}</th>
+                <th className="py-1 pr-3 font-medium">{t("services.colMode")}</th>
+                <th className="py-1 font-medium">{t("services.colSaved")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((s) => (
+                <tr key={s.name} className="border-t border-border align-top">
+                  <td className="py-1.5 pr-3">
+                    {s.displayName}
+                    <span className="block text-xs text-muted">{s.name}</span>
+                  </td>
+                  <td className="py-1.5 pr-3 text-muted">{t(`services.state.${s.state}`)}</td>
+                  <td className="py-1.5 pr-3">
+                    {s.startMode == null ? (
+                      <span className="text-muted">{t("cpu.unavailable")}</span>
+                    ) : s.verdict === "deny" ? (
+                      <span className="text-muted" title={reasonText(s.reason)}>
+                        {t(`services.mode.${s.startMode}`)} · {t("services.protected")}
+                      </span>
+                    ) : (
+                      <Select
+                        label={t("services.changeMode", { name: s.displayName })}
+                        hideLabel
+                        value={s.startMode}
+                        disabled={busy}
+                        options={MODES.map((m) => ({ value: m, label: t(`services.mode.${m}`) }))}
+                        onValueChange={(m) => {
+                          if (m !== s.startMode) setPending({ service: s, mode: m });
+                        }}
+                      />
+                    )}
+                  </td>
+                  <td className="py-1.5">
+                    {s.savedMode ? (
+                      <Button
+                        variant="secondary"
+                        className="px-2 py-1 text-xs"
+                        disabled={busy}
+                        onClick={() => void run(() => commands.restoreServiceStartMode(s.name))}
+                      >
+                        {t("services.restore", { mode: t(`services.mode.${s.savedMode}`) })}
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-muted">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="mt-3 text-xs text-muted">{t("services.uac")}</p>
+
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(o) => {
+          if (!o) setPending(null);
+        }}
+        danger={pending?.service.verdict === "confirm"}
+        title={t("services.confirmTitle", { name: pending?.service.displayName ?? "" })}
+        description={
+          pending?.service.verdict === "confirm"
+            ? t("services.confirmStrong", { reason: reasonText(pending.service.reason) })
+            : t("services.confirmBody")
+        }
+        confirmLabel={t("services.apply")}
+        cancelLabel={t("services.cancel")}
+        onConfirm={confirm}
+      >
+        <p className="mt-3 text-xs text-muted">
+          {t("services.confirmDetail", {
+            from: t(`services.mode.${pending?.service.startMode ?? "manual"}`),
+            to: t(`services.mode.${pending?.mode ?? "manual"}`),
+          })}
+        </p>
+      </ConfirmDialog>
+    </section>
+  );
+}

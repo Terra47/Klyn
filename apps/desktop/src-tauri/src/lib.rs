@@ -7,7 +7,7 @@ use dto::{
     ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
     CleanupReviewItemDto, CleanupRunDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto,
     GpuDto, InstalledAppDto, MemoryDetailDto, MemoryDto, ProcessDto, QuarantineItemDto, Reading,
-    ResidueDto, Snapshot, StartupItemDto, StorageStatusDto, UsageReportDto, VolumeDto,
+    ResidueDto, ServiceDto, Snapshot, StartupItemDto, StorageStatusDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -339,6 +339,145 @@ async fn list_installed_apps() -> Result<Vec<InstalledAppDto>, String> {
         .map_err(|e| e.to_string())?
         .map_err(|e| e.to_string())?;
     Ok(apps.into_iter().map(InstalledAppDto::from).collect())
+}
+
+/// Lista os serviços do sistema com o veredito da política para desativá-los e o estado salvo.
+#[tauri::command]
+#[specta::specta]
+async fn list_services(journal: State<'_, JournalState>) -> Result<Vec<ServiceDto>, String> {
+    let list = tauri::async_runtime::spawn_blocking(|| platform::service_control().services())
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    let saved = match journal.0.lock() {
+        Ok(g) => g
+            .as_ref()
+            .ok()
+            .and_then(|s| s.service_prev_list().ok())
+            .unwrap_or_default(),
+        Err(_) => Vec::new(),
+    };
+    let policy = platform::policy();
+    let mut out: Vec<ServiceDto> = list
+        .into_iter()
+        .map(|s| {
+            let verdict = policy.check(&klyn_core::plan::Operation::SetServiceStartMode {
+                name: s.name.clone(),
+                mode: klyn_core::plan::ServiceStartMode::Disabled,
+            });
+            let prev = saved
+                .iter()
+                .find(|p| p.name.eq_ignore_ascii_case(&s.name))
+                .map(|p| p.previous_mode.clone());
+            ServiceDto::new(s, verdict, prev)
+        })
+        .collect();
+    out.sort_by_key(|s| s.display_name.to_lowercase());
+    Ok(out)
+}
+
+/// Muda o tipo de início de um serviço (pede administrador/UAC). Guarda o estado anterior antes
+/// de mexer; sem diário aberto, nada é feito.
+#[tauri::command]
+#[specta::specta]
+async fn set_service_start_mode(
+    name: String,
+    mode: String,
+    strongly_confirmed: bool,
+    plans: State<'_, Plans>,
+    journal: State<'_, JournalState>,
+) -> Result<EndOutcomeDto, String> {
+    let target = dto::parse_mode(&mode).ok_or_else(|| "modo inválido".to_owned())?;
+    change_service(&name, target, strongly_confirmed, false, &plans, &journal)
+}
+
+/// Devolve o serviço ao tipo de início que ele tinha antes de o Klyn mexer.
+#[tauri::command]
+#[specta::specta]
+async fn restore_service_start_mode(
+    name: String,
+    plans: State<'_, Plans>,
+    journal: State<'_, JournalState>,
+) -> Result<EndOutcomeDto, String> {
+    let prev = {
+        let guard = journal
+            .0
+            .lock()
+            .map_err(|_| "diário indisponível".to_owned())?;
+        let store = guard
+            .as_ref()
+            .map_err(|e| format!("diário indisponível ({e})"))?;
+        store
+            .service_prev_get(&name)
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| "o Klyn não guardou o estado anterior deste serviço".to_owned())?
+    };
+    let target = dto::parse_mode(&prev.previous_mode).ok_or("estado salvo inválido")?;
+    // Voltar ao estado original nunca é mais arriscado que o que o usuário já tinha: sem
+    // confirmação reforçada extra, mas a política continua barrando os protegidos.
+    change_service(&name, target, true, true, &plans, &journal)
+}
+
+fn change_service(
+    name: &str,
+    target: klyn_core::plan::ServiceStartMode,
+    strongly_confirmed: bool,
+    restoring: bool,
+    plans: &Plans,
+    journal: &JournalState,
+) -> Result<EndOutcomeDto, String> {
+    let mut guard = journal
+        .0
+        .lock()
+        .map_err(|_| "diário indisponível".to_owned())?;
+    let store = guard
+        .as_mut()
+        .map_err(|e| format!("diário indisponível; nada foi alterado ({e})"))?;
+
+    let control = platform::service_control();
+    let current = control
+        .services()
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .find(|s| s.name.eq_ignore_ascii_case(name))
+        .ok_or_else(|| "serviço não encontrado".to_owned())?;
+    let before = match current.start_mode {
+        klyn_platform::model::Access::Available(m) => m,
+        _ => return Err("o tipo de início atual não pôde ser lido; nada foi alterado".to_owned()),
+    };
+    if before == target {
+        return Err("o serviço já está nesse tipo de início".to_owned());
+    }
+
+    let plan = klyn_services::ServiceService::new(control.as_ref(), &plans.0)
+        .plan_set_start_mode(name, target)
+        .map_err(|e| e.to_string())?;
+    let confirmed: &[u32] = if strongly_confirmed { &[1] } else { &[] };
+    let elevation = platform::elevation();
+    let (approved, result) = klyn_services::startup::run_service_change(
+        plan,
+        &platform::policy(),
+        confirmed,
+        elevation.as_ref(),
+    )
+    .map_err(|e| e.to_string())?;
+
+    let now = now_ms() as i64;
+    let journaled = store.journal_record(&approved, &result, now).is_ok();
+    let status = result
+        .items()
+        .first()
+        .map(|o| o.status.clone())
+        .ok_or("resultado vazio")?;
+    if status == klyn_core::plan::ItemStatus::Succeeded {
+        if restoring {
+            let _ = store.service_prev_clear(name);
+        } else {
+            // O estado de antes só é guardado depois do sucesso, mas vem da leitura de antes.
+            let _ = store.service_prev_save(name, dto::mode_code(before), now);
+        }
+    }
+    Ok(EndOutcomeDto::new(&status, journaled))
 }
 
 /// Lista os processos agora. A coleta roda fora da thread de interface.
@@ -1029,6 +1168,9 @@ fn builder() -> Builder<tauri::Wry> {
         list_processes,
         list_startup_items,
         list_installed_apps,
+        list_services,
+        set_service_start_mode,
+        restore_service_start_mode,
         set_startup_item_enabled,
         review_end_process,
         end_process,

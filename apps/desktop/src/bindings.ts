@@ -16,6 +16,15 @@ export const commands = {
 	listStartupItems: () => typedError<StartupItemDto[], string>(__TAURI_INVOKE("list_startup_items")),
 	/**  Lista os aplicativos instalados (Win32 e MSIX), só leitura. */
 	listInstalledApps: () => typedError<InstalledAppDto_Serialize[], string>(__TAURI_INVOKE("list_installed_apps")),
+	/**  Lista os serviços do sistema com o veredito da política para desativá-los e o estado salvo. */
+	listServices: () => typedError<ServiceDto_Serialize[], string>(__TAURI_INVOKE("list_services")),
+	/**
+	 *  Muda o tipo de início de um serviço (pede administrador/UAC). Guarda o estado anterior antes
+	 *  de mexer; sem diário aberto, nada é feito.
+	 */
+	setServiceStartMode: (name: string, mode: string, stronglyConfirmed: boolean) => typedError<EndOutcomeDto_Serialize, string>(__TAURI_INVOKE("set_service_start_mode", { name, mode, stronglyConfirmed })),
+	/**  Devolve o serviço ao tipo de início que ele tinha antes de o Klyn mexer. */
+	restoreServiceStartMode: (name: string) => typedError<EndOutcomeDto_Serialize, string>(__TAURI_INVOKE("restore_service_start_mode", { name })),
 	/**  Ativa ou desativa um item de inicialização do usuário. Sem diário aberto, nada é feito. */
 	setStartupItemEnabled: (itemId: string, enabled: boolean) => typedError<CleanupItemResultDto_Serialize, string>(__TAURI_INVOKE("set_startup_item_enabled", { itemId, enabled })),
 	/**  Pergunta à política o que ela diz sobre encerrar este processo. Não altera nada. */
@@ -502,6 +511,39 @@ export type ResidueDto_Serialize = {
 	ageDays: number | null,
 	/**  `low` ou `medium`. */
 	confidence: string,
+};
+
+/**  Um serviço do sistema com o que o Klyn pode fazer com ele. */
+export type ServiceDto = ServiceDto_Serialize | ServiceDto_Deserialize;
+
+/**  Um serviço do sistema com o que o Klyn pode fazer com ele. */
+export type ServiceDto_Deserialize = {
+	name: string,
+	displayName: string,
+	/**  `running`, `stopped` ou `other`. */
+	state: string,
+	/**  `automatic`, `manual`, `disabled`, ou `None` se o sistema não informou. */
+	startMode?: string | null,
+	/**  O que a política diz de DESATIVAR: `allow`, `confirm` ou `deny`. */
+	verdict: string,
+	reason?: string | null,
+	/**  Estado que o serviço tinha antes de o Klyn mexer, se o Klyn já mexeu. */
+	savedMode?: string | null,
+};
+
+/**  Um serviço do sistema com o que o Klyn pode fazer com ele. */
+export type ServiceDto_Serialize = {
+	name: string,
+	displayName: string,
+	/**  `running`, `stopped` ou `other`. */
+	state: string,
+	/**  `automatic`, `manual`, `disabled`, ou `None` se o sistema não informou. */
+	startMode: string | null,
+	/**  O que a política diz de DESATIVAR: `allow`, `confirm` ou `deny`. */
+	verdict: string,
+	reason: string | null,
+	/**  Estado que o serviço tinha antes de o Klyn mexer, se o Klyn já mexeu. */
+	savedMode: string | null,
 };
 
 /**  Tudo o que o Painel mostra, num único pacote por amostra. */
