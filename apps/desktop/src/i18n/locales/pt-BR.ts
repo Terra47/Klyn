@@ -123,6 +123,26 @@ export const ptBR = {
     criterion:
       "Destaque: processo com memória residente (working set) a partir de {{limit}}. O critério é só este; ele não significa que o processo esteja com problema. Memória por processo é um valor real do sistema; uso de CPU por processo ainda não é exibido.",
   },
+  startup: {
+    intro: "O que inicia junto com o Windows e onde cada item está registrado.",
+    error: "Não foi possível ler a inicialização: {{reason}}",
+    list: "Itens de inicialização",
+    empty: "Nenhum item de inicialização encontrado.",
+    colName: "Nome",
+    colSource: "Origem",
+    colState: "Estado",
+    colCommand: "Comando",
+    enabled: "Ativado",
+    disabled: "Desativado",
+    readOnly: "Somente leitura por enquanto: o Klyn ainda não altera nada aqui.",
+    source: {
+      run_user: "Registro (usuário)",
+      run_machine: "Registro (todos os usuários)",
+      folder_user: "Pasta Inicializar (usuário)",
+      folder_all: "Pasta Inicializar (todos)",
+      task: "Agendador de Tarefas",
+    },
+  },
   memory: {
     intro: "Como a memória do computador está sendo usada e se falta de verdade.",
     error: "Não foi possível ler a memória em detalhe: {{reason}}",

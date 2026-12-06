@@ -266,3 +266,22 @@ pub fn recycle_path(
         detail: Some("Lixeira não é suportada nesta plataforma".into()),
     }
 }
+
+/// Itens de inicialização (Run, pastas Startup, Agendador), só leitura.
+#[cfg(windows)]
+pub fn startup_registry() -> Box<dyn klyn_platform::StartupRegistry> {
+    Box::new(klyn_platform_windows::WindowsStartup)
+}
+
+#[cfg(not(windows))]
+pub fn startup_registry() -> Box<dyn klyn_platform::StartupRegistry> {
+    struct NoStartup;
+    impl klyn_platform::StartupRegistry for NoStartup {
+        fn startup_items(&self) -> Result<Vec<klyn_platform::model::StartupItem>, PlatformError> {
+            Err(PlatformError::Unsupported(
+                "itens de inicialização nesta plataforma",
+            ))
+        }
+    }
+    Box::new(NoStartup)
+}

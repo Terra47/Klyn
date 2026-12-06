@@ -7,7 +7,7 @@ use dto::{
     ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
     CleanupReviewItemDto, CleanupRunDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto,
     GpuDto, MemoryDetailDto, MemoryDto, ProcessDto, QuarantineItemDto, Reading, ResidueDto,
-    Snapshot, StorageStatusDto, UsageReportDto, VolumeDto,
+    Snapshot, StartupItemDto, StorageStatusDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -267,6 +267,19 @@ async fn stream_snapshot(
             return Ok(());
         }
     }
+}
+
+/// Lista os itens de inicialização (só leitura; nada é alterado).
+#[tauri::command]
+#[specta::specta]
+async fn list_startup_items() -> Result<Vec<StartupItemDto>, String> {
+    let mut items =
+        tauri::async_runtime::spawn_blocking(|| platform::startup_registry().startup_items())
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())?;
+    items.sort_by_key(|a| a.name.to_lowercase());
+    Ok(items.into_iter().map(StartupItemDto::from).collect())
 }
 
 /// Lista os processos agora. A coleta roda fora da thread de interface.
@@ -955,6 +968,7 @@ fn builder() -> Builder<tauri::Wry> {
         stream_cpu,
         stream_snapshot,
         list_processes,
+        list_startup_items,
         review_end_process,
         end_process,
         recent_activity,

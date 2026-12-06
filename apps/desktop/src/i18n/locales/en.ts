@@ -127,6 +127,26 @@ export const en: Messages = {
     criterion:
       "Flag: process with resident memory (working set) of {{limit}} or more. That is the only criterion; it does not mean the process has a problem. Per-process memory is a real system value; per-process CPU usage is not shown yet.",
   },
+  startup: {
+    intro: "What starts with Windows and where each item is registered.",
+    error: "Could not read startup items: {{reason}}",
+    list: "Startup items",
+    empty: "No startup items found.",
+    colName: "Name",
+    colSource: "Source",
+    colState: "State",
+    colCommand: "Command",
+    enabled: "Enabled",
+    disabled: "Disabled",
+    readOnly: "Read-only for now: Klyn does not change anything here yet.",
+    source: {
+      run_user: "Registry (user)",
+      run_machine: "Registry (all users)",
+      folder_user: "Startup folder (user)",
+      folder_all: "Startup folder (all)",
+      task: "Task Scheduler",
+    },
+  },
   memory: {
     intro: "How the computer's memory is being used and whether it is truly running short.",
     error: "Could not read detailed memory: {{reason}}",

@@ -721,3 +721,35 @@ impl From<klyn_services::residue_scan::Residue> for ResidueDto {
         }
     }
 }
+
+/// Um item que inicia com o Windows (só leitura).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct StartupItemDto {
+    pub id: String,
+    pub name: String,
+    pub command: String,
+    /// `run_user`, `run_machine`, `folder_user`, `folder_all` ou `task`.
+    pub source: String,
+    pub enabled: bool,
+}
+
+impl From<klyn_platform::model::StartupItem> for StartupItemDto {
+    fn from(i: klyn_platform::model::StartupItem) -> Self {
+        use klyn_platform::model::StartupSource as S;
+        let source = match i.source {
+            S::RunKeyUser => "run_user",
+            S::RunKeyMachine => "run_machine",
+            S::StartupFolderUser => "folder_user",
+            S::StartupFolderAll => "folder_all",
+            S::ScheduledTask => "task",
+        };
+        Self {
+            id: i.id,
+            name: i.name,
+            command: i.command,
+            source: source.to_owned(),
+            enabled: i.enabled,
+        }
+    }
+}

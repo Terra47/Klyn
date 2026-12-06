@@ -564,7 +564,7 @@ Ordem aprovada (D3). Cada fase: objetivo, checklist, critério de aceite e port�
 - [ ] **Portão 1** — instalador (sem assinatura, D13) mostra CPU real e o auxiliar passa nos testes de ataque
 - [ ] **Fase 4** · M — Dashboard e Performance
 - [x] **Fase 5** · P — Memória e processos
-- [ ] **Fase 6** · G — Armazenamento e limpeza
+- [x] **Fase 6** · G — Armazenamento e limpeza
 - [ ] **Fase 7** · M — Inicialização e aplicativos instalados
 - [ ] **Fase 8** · M — Ferramentas e diagnósticos
 - [ ] **Portão 2** — beta privado no Windows; métricas conferem com o Gerenciador de Tarefas
@@ -818,7 +818,7 @@ Limpeza:
 Qualidade:
 - [x] Testes com árvores de arquivos de exemplo (`klyn-services/tests/cleanup_e2e.rs`, em disco de verdade, roda no CI do Windows)
 - [x] Testes de que nada fora das categorias é tocado (barreira `check_item`, plano que recusa itens de fora e teste de ponta a ponta)
-- [ ] **Portão da Fase 6 — aprovação do Terra**
+- [x] **Portão da Fase 6 — aprovação do Terra** (aprovado em 2026-12-06; testes manuais no Windows seguem com ela)
 
 Futuro (não nesta fase, perguntar quando chegar): duplicados, leitura de MFT.
 
@@ -1056,3 +1056,4 @@ Antes das fases seguintes:
 | 1.46 | 2026-12-06 | Fase 6 (fatia 8): possíveis resíduos de aplicativos (somente leitura, com confiança e aviso de que é suposição); porta de diretório passa a informar a data de modificação | Claude |
 | 1.47 | 2026-12-06 | Fase 6 (fatia 9): teste de ponta a ponta da limpeza com quarentena em disco de verdade (Windows): só o selecionado move, nada fora da categoria é tocado, restaura sem sobrescrever, fim do prazo só dentro da quarentena | Claude |
 | 1.48 | 2026-12-06 | Fase 6 (fatia 10): hardlinks contados uma vez; varredura paralela; Configurações > Destino da limpeza (Quarentena, Lixeira do Windows ou Exclusão permanente, escolha da Terra); limpeza elevada de Windows\\Temp pelo auxiliar (exige exclusão permanente habilitada). Itens da Fase 6 completos; falta o portão e os testes manuais da Terra | Claude |
+| 1.49 | 2026-12-06 | Portão da Fase 6 aprovado pela Terra; início da Fase 7 | Claude |

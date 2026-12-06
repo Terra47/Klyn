@@ -12,6 +12,8 @@ export const commands = {
 	streamSnapshot: (onSnapshot: Channel<Snapshot_Deserialize>) => typedError<null, string>(__TAURI_INVOKE("stream_snapshot", { onSnapshot })),
 	/**  Lista os processos agora. A coleta roda fora da thread de interface. */
 	listProcesses: () => typedError<ProcessDto_Serialize[], string>(__TAURI_INVOKE("list_processes")),
+	/**  Lista os itens de inicialização (só leitura; nada é alterado). */
+	listStartupItems: () => typedError<StartupItemDto[], string>(__TAURI_INVOKE("list_startup_items")),
 	/**  Pergunta à política o que ela diz sobre encerrar este processo. Não altera nada. */
 	reviewEndProcess: (pid: number) => typedError<EndReviewDto_Serialize, string>(__TAURI_INVOKE("review_end_process", { pid })),
 	/**
@@ -500,6 +502,16 @@ export type Snapshot_Serialize = {
 	volumes: VolumeDto_Serialize[],
 	volumesUnavailableReason: string | null,
 	findings: FindingDto_Serialize[],
+};
+
+/**  Um item que inicia com o Windows (só leitura). */
+export type StartupItemDto = {
+	id: string,
+	name: string,
+	command: string,
+	/**  `run_user`, `run_machine`, `folder_user`, `folder_all` ou `task`. */
+	source: string,
+	enabled: boolean,
 };
 
 /**  Estado da análise de espaço: em andamento (com progresso) ou concluída (com o relatório). */
