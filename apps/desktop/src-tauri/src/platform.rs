@@ -5,7 +5,8 @@ use klyn_core::Metric;
 #[cfg(not(windows))]
 use klyn_platform::model::{MemoryInfo, UptimeInfo, VolumeInfo};
 use klyn_platform::{
-    FileSystemScanner, GpuSource, MemoryDetailSource, PlatformError, ProcessSource, SystemMetrics,
+    FileSystemScanner, GpuSource, MemoryDetailSource, PlatformError, ProcessSource, QuarantineFs,
+    SystemMetrics,
 };
 
 #[cfg(windows)]
@@ -164,5 +165,28 @@ impl FileSystemScanner for Unsupported {
         Err(PlatformError::Unsupported(
             "leitura de pastas nesta plataforma",
         ))
+    }
+}
+
+#[cfg(windows)]
+pub fn quarantine_fs() -> Box<dyn QuarantineFs> {
+    Box::new(klyn_platform_windows::DiskQuarantine)
+}
+
+#[cfg(not(windows))]
+pub fn quarantine_fs() -> Box<dyn QuarantineFs> {
+    Box::new(Unsupported)
+}
+
+#[cfg(not(windows))]
+impl QuarantineFs for Unsupported {
+    fn move_in(&self, _: &str, _: &str) -> Result<klyn_platform::Moved, PlatformError> {
+        Err(PlatformError::Unsupported("quarentena nesta plataforma"))
+    }
+    fn move_out(&self, _: &str, _: &str) -> Result<(), PlatformError> {
+        Err(PlatformError::Unsupported("quarentena nesta plataforma"))
+    }
+    fn remove_stored(&self, _: &str) -> Result<(), PlatformError> {
+        Err(PlatformError::Unsupported("quarentena nesta plataforma"))
     }
 }

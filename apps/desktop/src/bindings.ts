@@ -42,6 +42,17 @@ export const commands = {
 	cleanupOverview: () => typedError<CleanupCategoryDto_Serialize[], string>(__TAURI_INVOKE("cleanup_overview")),
 	/**  Lista os itens de uma categoria de limpeza para pré-visualização. Só leitura. */
 	cleanupCandidates: (category: string) => typedError<CleanupCandidateDto[], string>(__TAURI_INVOKE("cleanup_candidates", { category })),
+	/**  Pré-visualização da limpeza: o que a política diz de cada item marcado. Não altera nada. */
+	cleanupReview: (category: string, paths: string[]) => typedError<CleanupReviewItemDto_Serialize[], string>(__TAURI_INVOKE("cleanup_review", { category, paths })),
+	/**
+	 *  Limpa os itens marcados movendo-os para a quarentena (nada é apagado de vez). Sem diário
+	 *  aberto, nada é feito.
+	 */
+	cleanupRun: (category: string, paths: string[]) => typedError<CleanupRunDto_Serialize, string>(__TAURI_INVOKE("cleanup_run", { category, paths })),
+	/**  Apaga de vez o que passou do prazo da quarentena e devolve o que continua guardado. */
+	quarantineList: () => typedError<QuarantineItemDto[], string>(__TAURI_INVOKE("quarantine_list")),
+	/**  Devolve um item guardado ao lugar de origem, sem sobrescrever nada. */
+	quarantineRestore: (id: number | null) => typedError<null, string>(__TAURI_INVOKE("quarantine_restore", { id })),
 };
 
 /* Types */
@@ -103,6 +114,58 @@ export type CleanupCategoryDto_Serialize = {
 	files: number | null,
 	needsElevation: boolean,
 	partial: boolean,
+};
+
+/**  Resultado de um item da limpeza. */
+export type CleanupItemResultDto = CleanupItemResultDto_Serialize | CleanupItemResultDto_Deserialize;
+
+/**  Resultado de um item da limpeza. */
+export type CleanupItemResultDto_Deserialize = {
+	path: string,
+	/**  `quarantined`, `skipped` ou `failed`. */
+	status: string,
+	detail?: string | null,
+};
+
+/**  Resultado de um item da limpeza. */
+export type CleanupItemResultDto_Serialize = {
+	path: string,
+	/**  `quarantined`, `skipped` ou `failed`. */
+	status: string,
+	detail: string | null,
+};
+
+/**  Veredito da política para um item selecionado, antes de qualquer ação. */
+export type CleanupReviewItemDto = CleanupReviewItemDto_Serialize | CleanupReviewItemDto_Deserialize;
+
+/**  Veredito da política para um item selecionado, antes de qualquer ação. */
+export type CleanupReviewItemDto_Deserialize = {
+	path: string,
+	allowed: boolean,
+	/**  Código do motivo quando não permitido (a interface traduz). */
+	reason?: string | null,
+};
+
+/**  Veredito da política para um item selecionado, antes de qualquer ação. */
+export type CleanupReviewItemDto_Serialize = {
+	path: string,
+	allowed: boolean,
+	/**  Código do motivo quando não permitido (a interface traduz). */
+	reason: string | null,
+};
+
+export type CleanupRunDto = CleanupRunDto_Serialize | CleanupRunDto_Deserialize;
+
+export type CleanupRunDto_Deserialize = {
+	items: CleanupItemResultDto_Deserialize[],
+	/**  Falso se o diário não pôde registrar (a ação já aconteceu; a interface avisa). */
+	journaled: boolean,
+};
+
+export type CleanupRunDto_Serialize = {
+	items: CleanupItemResultDto_Serialize[],
+	/**  Falso se o diário não pôde registrar (a ação já aconteceu; a interface avisa). */
+	journaled: boolean,
 };
 
 export type CpuSample = CpuSample_Serialize | CpuSample_Deserialize;
@@ -347,6 +410,18 @@ export type ProcessDto_Serialize = {
 	highCpuSeconds: number | null,
 	/**  Verdadeiro se o sistema negou o acesso a algum dado deste processo. */
 	partlyDenied: boolean,
+};
+
+/**  Item guardado na quarentena. */
+export type QuarantineItemDto = {
+	id: number | null,
+	category: string,
+	originalPath: string,
+	isDir: boolean,
+	sizeBytes: number | null,
+	createdAtMs: number | null,
+	/**  Quando o prazo termina e o item é apagado de vez. */
+	expiresAtMs: number | null,
 };
 
 /**  Um valor numérico que pode estar indisponível, sempre com o motivo quando falta. */

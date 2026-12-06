@@ -204,6 +204,17 @@ export const ptBR = {
       showItems: "Ver itens",
       hideItems: "Ocultar itens",
       noItems: "Nada encontrado nesta categoria.",
+      review: "Revisar limpeza ({{count}})",
+      planTitle: "O que será movido para a quarentena",
+      allowed: "Permitido. Fica guardado e pode ser restaurado até o fim do prazo.",
+      blocked: "Bloqueado pelas regras de segurança: nada será feito.",
+      confirm: "Mover para a quarentena",
+      cancel: "Cancelar",
+      result: "{{ok}} item(ns) movido(s) para a quarentena; {{bad}} não puderam ser movidos.",
+      runFailed: "Nada foi limpo: {{reason}}",
+      notJournaled: "Atenção: não foi possível gravar no diário.",
+      elevationSoon:
+        "Esta categoria precisa de administrador e ainda não pode ser limpa pelo Klyn.",
       elevation: "Precisa de permissão de administrador para limpar.",
       partial: "Parte não pôde ser lida; o total pode ser maior.",
       cat: {
@@ -233,6 +244,17 @@ export const ptBR = {
         },
       },
     },
+  },
+  quarantine: {
+    title: "Quarentena",
+    intro:
+      "O que o Klyn limpou fica aqui, guardado, e pode ser restaurado ao lugar de origem até o fim do prazo. Depois disso é apagado de vez. O prazo muda em Configurações.",
+    empty: "Nada na quarentena.",
+    until: "restaurável até {{date}}",
+    restore: "Restaurar",
+    restored: "Restaurado: {{path}}",
+    restoreFailed: "Não foi possível restaurar: {{reason}}",
+    error: "Não foi possível ler a quarentena: {{reason}}",
   },
   activity: {
     title: "Atividade recente",

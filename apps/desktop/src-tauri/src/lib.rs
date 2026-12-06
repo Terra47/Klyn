@@ -4,8 +4,9 @@ mod dto;
 mod platform;
 
 use dto::{
-    ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CpuSample, EndOutcomeDto, EndReviewDto,
-    FindingDto, GpuDto, MemoryDetailDto, MemoryDto, ProcessDto, Reading, Snapshot,
+    ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
+    CleanupReviewItemDto, CleanupRunDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto,
+    GpuDto, MemoryDetailDto, MemoryDto, ProcessDto, QuarantineItemDto, Reading, Snapshot,
     StorageStatusDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
@@ -51,6 +52,9 @@ struct ProcessCpuState {
     diagnostics: klyn_core::process_cpu::ProcessDiagnostics,
     growth: klyn_core::memory_trend::GrowthTracker,
 }
+
+/// Pasta da quarentena do Klyn (dentro dos dados do app).
+struct QuarantineDir(String);
 
 /// Chave da configuração do prazo da quarentena.
 const QUARANTINE_KEY: &str = "quarantine_retention";
@@ -556,6 +560,207 @@ async fn cleanup_candidates(category: String) -> Result<Vec<CleanupCandidateDto>
     .map_err(|e| e.to_string())
 }
 
+/// Ledger da quarentena sobre o banco (reserva antes de mexer no disco).
+struct StoreLedger<'a>(&'a Store);
+
+impl klyn_services::cleanup::QuarantineLedger for StoreLedger<'_> {
+    fn reserve(&self, category: &str, original_path: &str, now_ms: i64) -> Result<i64, String> {
+        self.0
+            .quarantine_add(&klyn_store::NewQuarantine {
+                created_at_ms: now_ms,
+                category,
+                original_path,
+                stored_path: "",
+                is_dir: false,
+                size_bytes: 0,
+            })
+            .map_err(|e| e.to_string())
+    }
+    fn finish(&self, id: i64, stored_path: &str, is_dir: bool, bytes: u64) -> Result<(), String> {
+        self.0
+            .quarantine_finish(
+                id,
+                stored_path,
+                is_dir,
+                i64::try_from(bytes).unwrap_or(i64::MAX),
+            )
+            .map_err(|e| e.to_string())
+    }
+    fn discard(&self, id: i64) {
+        let _ = self.0.quarantine_discard(id);
+    }
+}
+
+fn retention_of(store: &Store) -> QuarantineRetention {
+    QuarantineRetention::from_code(store.get_setting(QUARANTINE_KEY).ok().flatten().as_deref())
+}
+
+fn env_var(name: &str) -> Option<String> {
+    std::env::var(name).ok()
+}
+
+/// Pré-visualização da limpeza: o que a política diz de cada item marcado. Não altera nada.
+#[tauri::command]
+#[specta::specta]
+async fn cleanup_review(
+    category: String,
+    paths: Vec<String>,
+    plans: State<'_, Plans>,
+) -> Result<Vec<CleanupReviewItemDto>, String> {
+    let plan = klyn_services::cleanup::plan_cleanup(&plans.0, &category, &paths, &env_var)
+        .map_err(|e| e.to_string())?;
+    let policy = platform::policy();
+    let review = plan.review(&policy);
+    Ok(plan
+        .items()
+        .iter()
+        .zip(review.items.iter())
+        .map(|(item, r)| CleanupReviewItemDto {
+            path: item.operation.target(),
+            allowed: r.verdict == klyn_core::policy::Verdict::Allow,
+            reason: (r.verdict != klyn_core::policy::Verdict::Allow)
+                .then(|| format!("{:?}", r.verdict)),
+        })
+        .collect())
+}
+
+/// Limpa os itens marcados movendo-os para a quarentena (nada é apagado de vez). Sem diário
+/// aberto, nada é feito.
+#[tauri::command]
+#[specta::specta]
+async fn cleanup_run(
+    category: String,
+    paths: Vec<String>,
+    plans: State<'_, Plans>,
+    journal: State<'_, JournalState>,
+    qdir: State<'_, QuarantineDir>,
+) -> Result<CleanupRunDto, String> {
+    let mut guard = journal
+        .0
+        .lock()
+        .map_err(|_| "diário indisponível".to_owned())?;
+    let store = guard
+        .as_mut()
+        .map_err(|e| format!("diário indisponível; nada foi limpo ({e})"))?;
+    if qdir.0.is_empty() {
+        return Err("pasta da quarentena indisponível; nada foi limpo".to_owned());
+    }
+    let plan = klyn_services::cleanup::plan_cleanup(&plans.0, &category, &paths, &env_var)
+        .map_err(|e| e.to_string())?;
+    let fs = platform::quarantine_fs();
+    let now = now_ms() as i64;
+    let (approved, result) = {
+        let ledger = StoreLedger(store);
+        klyn_services::cleanup::quarantine_plan(
+            plan,
+            &category,
+            &platform::policy(),
+            fs.as_ref(),
+            &ledger,
+            &qdir.0,
+            now,
+        )
+        .map_err(|e| e.to_string())?
+    };
+    let journaled = store.journal_record(&approved, &result, now).is_ok();
+    let items = result
+        .items()
+        .iter()
+        .map(|o| {
+            let path = approved
+                .plan()
+                .items()
+                .iter()
+                .find(|i| i.id == o.item_id)
+                .map(|i| i.operation.target())
+                .unwrap_or_default();
+            let (status, detail) = match &o.status {
+                klyn_core::plan::ItemStatus::Succeeded => ("quarantined", None),
+                klyn_core::plan::ItemStatus::Skipped => ("skipped", None),
+                klyn_core::plan::ItemStatus::Failed { detail, .. } => ("failed", detail.clone()),
+            };
+            CleanupItemResultDto {
+                path,
+                status: status.to_owned(),
+                detail,
+            }
+        })
+        .collect();
+    Ok(CleanupRunDto { items, journaled })
+}
+
+/// Apaga de vez o que passou do prazo da quarentena e devolve o que continua guardado.
+#[tauri::command]
+#[specta::specta]
+async fn quarantine_list(
+    journal: State<'_, JournalState>,
+    qdir: State<'_, QuarantineDir>,
+) -> Result<Vec<QuarantineItemDto>, String> {
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "armazenamento indisponível".to_owned())?;
+    let store = guard
+        .as_ref()
+        .map_err(|e| format!("armazenamento indisponível ({e})"))?;
+    let retention = retention_of(store);
+    let now = now_ms() as i64;
+    let fs = platform::quarantine_fs();
+    let cutoff = now - i64::try_from(retention.millis()).unwrap_or(i64::MAX);
+    for rec in store
+        .quarantine_expired(cutoff)
+        .map_err(|e| e.to_string())?
+    {
+        if klyn_services::cleanup::purge(fs.as_ref(), &qdir.0, &rec.stored_path).is_ok() {
+            let _ = store.quarantine_set_state(rec.id, "purged");
+        }
+    }
+    let ms = i64::try_from(retention.millis()).unwrap_or(i64::MAX);
+    Ok(store
+        .quarantine_stored()
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|r| QuarantineItemDto {
+            id: r.id as f64,
+            category: r.category,
+            original_path: r.original_path,
+            is_dir: r.is_dir,
+            size_bytes: r.size_bytes as f64,
+            created_at_ms: r.created_at_ms as f64,
+            expires_at_ms: (r.created_at_ms + ms) as f64,
+        })
+        .collect())
+}
+
+/// Devolve um item guardado ao lugar de origem, sem sobrescrever nada.
+#[tauri::command]
+#[specta::specta]
+async fn quarantine_restore(id: f64, journal: State<'_, JournalState>) -> Result<(), String> {
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "armazenamento indisponível".to_owned())?;
+    let store = guard
+        .as_ref()
+        .map_err(|e| format!("armazenamento indisponível ({e})"))?;
+    let id = id as i64;
+    let rec = store
+        .quarantine_get(id)
+        .map_err(|e| e.to_string())?
+        .filter(|r| r.state == "stored")
+        .ok_or("item não encontrado na quarentena")?;
+    let fs = platform::quarantine_fs();
+    klyn_services::cleanup::restore(
+        fs.as_ref(),
+        &platform::policy(),
+        &rec.stored_path,
+        &rec.original_path,
+    )?;
+    store
+        .quarantine_set_state(id, "restored")
+        .map_err(|e| e.to_string())
+}
+
 fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         set_window_visible,
@@ -573,7 +778,11 @@ fn builder() -> Builder<tauri::Wry> {
         get_quarantine_retention,
         set_quarantine_retention,
         cleanup_overview,
-        cleanup_candidates
+        cleanup_candidates,
+        cleanup_review,
+        cleanup_run,
+        quarantine_list,
+        quarantine_restore
     ])
 }
 
@@ -601,6 +810,12 @@ pub fn run() {
         .setup(move |app| {
             builder.mount_events(app);
             app.manage(JournalState(Mutex::new(open_journal(app.handle()))));
+            let qdir = app
+                .path()
+                .app_data_dir()
+                .map(|d| d.join("quarantine").to_string_lossy().into_owned())
+                .unwrap_or_default();
+            app.manage(QuarantineDir(qdir));
             Ok(())
         })
         .run(tauri::generate_context!());

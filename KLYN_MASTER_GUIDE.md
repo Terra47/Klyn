@@ -808,12 +808,12 @@ Análise (somente leitura):
 - [ ] Resíduos de aplicativos (com confiança)
 
 Limpeza:
-- [ ] Geração de plano com pré-visualização item a item (listagem dos itens por categoria pronta, só leitura; falta selecionar e gerar o plano)
-- [ ] Lixeira quando possível; quarentena do Klyn caso contrário (quarentena pronta no núcleo: porta `QuarantineFs`, `klyn-services::cleanup`, registro no banco; Lixeira e interface pendentes)
-- [ ] Restauração da quarentena
+- [x] Geração de plano com pré-visualização item a item (marcar itens, revisar o plano com o veredito da política, confirmar)
+- [ ] Lixeira quando possível; quarentena do Klyn caso contrário (quarentena pronta e ligada à interface; Lixeira ainda não: hoje tudo vai para a quarentena)
+- [x] Restauração da quarentena (sem sobrescrever; política confere o destino)
 - [ ] Execução elevada só para pastas do sistema
-- [ ] Resultado parcial exibido honestamente
-- [ ] Diário completo
+- [x] Resultado parcial exibido honestamente (aviso de sucesso, parcial ou falha com a contagem)
+- [ ] Diário completo (limpeza gravada no diário; restaurar e apagar no fim do prazo ainda ficam só no registro da quarentena, porque o diário é por plano)
 
 Qualidade:
 - [ ] Testes com árvores de arquivos de exemplo
@@ -1051,3 +1051,4 @@ Antes das fases seguintes:
 | 1.41 | 2026-12-06 | Fase 6 (fatia 3): categorias de limpeza documentadas (`klyn-core::cleanup`, validadas pela política) e medição somente leitura (`klyn-services::cleanup_scan`), exibidas na página Armazenamento | Claude |
 | 1.42 | 2026-12-06 | Fase 6 (fatia 4): pré-visualização dos itens de cada categoria de limpeza (somente leitura) | Claude |
 | 1.43 | 2026-12-06 | Fase 6 (fatia 5): motor de quarentena sem interface: barreira de categoria, porta `QuarantineFs` + `DiskQuarantine`, tabela `quarantine`, plano/aprovação/execução/restauração/limpeza do prazo em `klyn-services::cleanup` | Claude |
+| 1.44 | 2026-12-06 | Fase 6 (fatia 6): limpeza ligada à interface: marcar itens, revisar o plano, mover para a quarentena (diário gravado), lista da quarentena com restauração e fim do prazo | Claude |

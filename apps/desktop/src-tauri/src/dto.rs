@@ -651,3 +651,45 @@ impl From<klyn_services::cleanup_scan::Candidate> for CleanupCandidateDto {
         }
     }
 }
+
+/// Veredito da política para um item selecionado, antes de qualquer ação.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupReviewItemDto {
+    pub path: String,
+    pub allowed: bool,
+    /// Código do motivo quando não permitido (a interface traduz).
+    pub reason: Option<String>,
+}
+
+/// Resultado de um item da limpeza.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupItemResultDto {
+    pub path: String,
+    /// `quarantined`, `skipped` ou `failed`.
+    pub status: String,
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupRunDto {
+    pub items: Vec<CleanupItemResultDto>,
+    /// Falso se o diário não pôde registrar (a ação já aconteceu; a interface avisa).
+    pub journaled: bool,
+}
+
+/// Item guardado na quarentena.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct QuarantineItemDto {
+    pub id: f64,
+    pub category: String,
+    pub original_path: String,
+    pub is_dir: bool,
+    pub size_bytes: f64,
+    pub created_at_ms: f64,
+    /// Quando o prazo termina e o item é apagado de vez.
+    pub expires_at_ms: f64,
+}

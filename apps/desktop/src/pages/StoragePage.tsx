@@ -9,9 +9,15 @@ import {
   type VolumeDto_Serialize as Volume,
 } from "../bindings";
 import { Button } from "../components/ui/Button";
+import { Checkbox } from "../components/ui/Checkbox";
+import { PlanPreview } from "../components/ui/PlanPreview";
+import { useToast } from "../components/ui/Toast";
+import { QuarantineList } from "./QuarantineList";
 import { formatBytes, formatNumber } from "../format";
 
 /** Nó com números sempre presentes (a ponte marca como anuláveis os tipos recursivos). */
+type ReviewRow = { path: string; allowed: boolean; reason: string | null };
+
 type Node = {
   name: string;
   isDir: boolean;
@@ -60,6 +66,14 @@ export function StoragePage() {
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [items, setItems] = useState<Candidate[] | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [review, setReview] = useState<{
+    category: string;
+    paths: string[];
+    rows: ReviewRow[];
+  } | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const toast = useToast();
 
   useEffect(() => {
     void commands.listVolumes().then((r) => {
@@ -93,12 +107,51 @@ export function StoragePage() {
       }
       setOpen(id);
       setItems(null);
+      setSelected(new Set());
+      setReview(null);
       const r = await commands.cleanupCandidates(id);
       if (r.status === "ok") setItems(r.data);
       else setError(r.error);
     },
     [open],
   );
+
+  const reload = useCallback(async (id: string) => {
+    const [cats, list] = await Promise.all([
+      commands.cleanupOverview(),
+      commands.cleanupCandidates(id),
+    ]);
+    if (cats.status === "ok") setCategories(cats.data);
+    if (list.status === "ok") setItems(list.data);
+  }, []);
+
+  const startReview = async (category: string) => {
+    const paths = [...selected];
+    const r = await commands.cleanupReview(category, paths);
+    if (r.status === "ok") setReview({ category, paths, rows: r.data });
+    else setError(r.error);
+  };
+
+  const confirmClean = async () => {
+    if (!review) return;
+    const { category, paths } = review;
+    setReview(null);
+    const r = await commands.cleanupRun(category, paths);
+    if (r.status === "error") {
+      toast("failure", t("storage.cleanup.runFailed", { reason: r.error }));
+      return;
+    }
+    const ok = r.data.items.filter((i) => i.status === "quarantined").length;
+    const bad = r.data.items.length - ok;
+    toast(
+      bad === 0 ? "success" : ok === 0 ? "failure" : "partial",
+      t("storage.cleanup.result", { ok, bad }) +
+        (r.data.journaled ? "" : ` ${t("storage.cleanup.notJournaled")}`),
+    );
+    setSelected(new Set());
+    setRefreshKey((k) => k + 1);
+    await reload(category);
+  };
 
   const start = useCallback(async (root: string) => {
     setError(null);
@@ -193,19 +246,40 @@ export function StoragePage() {
                     ) : items.length === 0 ? (
                       <p className="text-xs text-muted">{t("storage.cleanup.noItems")}</p>
                     ) : (
-                      <ul className="flex flex-col gap-1 text-xs">
-                        {items.map((i) => (
-                          <li key={i.path} className="flex justify-between gap-3">
-                            <span className="truncate" title={i.path}>
-                              {i.name}
-                              {i.isDir ? " \\" : ""}
-                            </span>
-                            <span className="shrink-0 tabular-nums text-muted">
-                              {formatBytes(i.bytes ?? 0, locale)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
+                      <>
+                        <ul className="flex flex-col gap-2">
+                          {items.map((i) => (
+                            <li key={i.path} className="flex items-center justify-between gap-3">
+                              <Checkbox
+                                label={`${i.name}${i.isDir ? " \\" : ""} · ${formatBytes(i.bytes ?? 0, locale)}`}
+                                checked={selected.has(i.path)}
+                                onCheckedChange={(v) =>
+                                  setSelected((prev) => {
+                                    const next = new Set(prev);
+                                    if (v) next.add(i.path);
+                                    else next.delete(i.path);
+                                    return next;
+                                  })
+                                }
+                                disabled={c.needsElevation}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                        {c.needsElevation ? (
+                          <p className="mt-2 text-xs text-muted">
+                            {t("storage.cleanup.elevationSoon")}
+                          </p>
+                        ) : (
+                          <Button
+                            className="mt-3"
+                            disabled={selected.size === 0}
+                            onClick={() => void startReview(c.id)}
+                          >
+                            {t("storage.cleanup.review", { count: selected.size })}
+                          </Button>
+                        )}
+                      </>
                     )}
                   </div>
                 )}
@@ -220,6 +294,24 @@ export function StoragePage() {
           </ul>
         )}
       </section>
+
+      {review && (
+        <PlanPreview
+          title={t("storage.cleanup.planTitle")}
+          items={review.rows.map((r) => ({
+            id: r.path,
+            label: r.path,
+            detail: r.allowed ? t("storage.cleanup.allowed") : t("storage.cleanup.blocked"),
+          }))}
+          confirmLabel={t("storage.cleanup.confirm")}
+          cancelLabel={t("storage.cleanup.cancel")}
+          emptyText={t("storage.cleanup.noItems")}
+          onConfirm={() => void confirmClean()}
+          onCancel={() => setReview(null)}
+        />
+      )}
+
+      <QuarantineList refreshKey={refreshKey} onChanged={() => setRefreshKey((k) => k + 1)} />
 
       {running && status && (
         <section className="rounded-lg border border-border bg-surface p-5" aria-live="polite">
