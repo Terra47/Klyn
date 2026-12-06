@@ -83,6 +83,26 @@ impl Store {
         Ok(written)
     }
 
+    /// Registra um evento que não vem de um plano (restaurar da quarentena, apagar no fim do
+    /// prazo). Usa `plan_id` 0 e `item_id` 0; `kind` é um nome estável como `quarantine_restore`.
+    /// `status` é `succeeded`, `skipped` ou `failed`; qualquer outro valor é recusado.
+    pub fn journal_event(
+        &self,
+        recorded_at_ms: i64,
+        kind: &str,
+        target: &str,
+        status: &str,
+        detail: Option<&str>,
+    ) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO journal
+             (recorded_at_ms, plan_id, item_id, operation_kind, target, status, failure_kind, detail)
+             VALUES (?1, 0, 0, ?2, ?3, ?4, NULL, ?5)",
+            params![recorded_at_ms, kind, target, status, detail],
+        )?;
+        Ok(())
+    }
+
     /// Lê o diário em ordem crescente de id, a partir de `after_id` (exclusivo).
     /// Use o último id recebido para paginar; serve também para exportação.
     pub fn journal_entries(&self, after_id: i64, limit: u32) -> Result<Vec<JournalEntry>> {
@@ -196,6 +216,19 @@ mod tests {
             ],
         )
         .unwrap_or_else(|_| unreachable!())
+    }
+
+    #[test]
+    fn records_events_outside_plans_and_rejects_bad_status() -> Result<()> {
+        let s = Store::open_in_memory()?;
+        s.journal_event(5, "quarantine_restore", "C:\\t\\a", "succeeded", None)?;
+        s.journal_event(6, "quarantine_purge", "C:\\q\\1", "failed", Some("em uso"))?;
+        assert!(s.journal_event(7, "x", "y", "banana", None).is_err());
+        let e = s.journal_export()?;
+        assert_eq!(e.len(), 2);
+        assert_eq!((e[0].plan_id, e[0].item_id), (0, 0));
+        assert_eq!(e[1].detail.as_deref(), Some("em uso"));
+        Ok(())
     }
 
     #[test]

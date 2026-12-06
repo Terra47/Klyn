@@ -813,7 +813,7 @@ Limpeza:
 - [x] Restauração da quarentena (sem sobrescrever; política confere o destino)
 - [ ] Execução elevada só para pastas do sistema
 - [x] Resultado parcial exibido honestamente (aviso de sucesso, parcial ou falha com a contagem)
-- [ ] Diário completo (limpeza gravada no diário; restaurar e apagar no fim do prazo ainda ficam só no registro da quarentena, porque o diário é por plano)
+- [x] Diário completo (limpeza por plano; restaurar e apagar no fim do prazo como eventos do diário, `journal_event`)
 
 Qualidade:
 - [ ] Testes com árvores de arquivos de exemplo
@@ -1052,3 +1052,4 @@ Antes das fases seguintes:
 | 1.42 | 2026-12-06 | Fase 6 (fatia 4): pré-visualização dos itens de cada categoria de limpeza (somente leitura) | Claude |
 | 1.43 | 2026-12-06 | Fase 6 (fatia 5): motor de quarentena sem interface: barreira de categoria, porta `QuarantineFs` + `DiskQuarantine`, tabela `quarantine`, plano/aprovação/execução/restauração/limpeza do prazo em `klyn-services::cleanup` | Claude |
 | 1.44 | 2026-12-06 | Fase 6 (fatia 6): limpeza ligada à interface: marcar itens, revisar o plano, mover para a quarentena (diário gravado), lista da quarentena com restauração e fim do prazo | Claude |
+| 1.45 | 2026-12-06 | Fase 6 (fatia 7): restaurar da quarentena e apagar no fim do prazo gravados no diário (`journal_event`, sem alterar o contrato dos planos); nomes das operações na Atividade recente | Claude |

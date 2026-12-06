@@ -260,7 +260,12 @@ export const en: Messages = {
     title: "Recent activity",
     none: "No actions recorded yet. Everything Klyn changes shows up here, read from the journal.",
     unavailable: "Journal unavailable: {{reason}}",
-    op: { end_process: "End process" },
+    op: {
+      end_process: "End process",
+      delete_path: "Move to quarantine",
+      quarantine_restore: "Restore from quarantine",
+      quarantine_purge: "Delete at end of period",
+    },
     status: { succeeded: "Done", skipped: "Skipped", failed: "Failed" },
   },
   findings: {

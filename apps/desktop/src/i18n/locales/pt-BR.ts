@@ -260,7 +260,12 @@ export const ptBR = {
     title: "Atividade recente",
     none: "Nenhuma ação registrada ainda. Tudo o que o Klyn alterar aparece aqui, vindo do diário.",
     unavailable: "Diário indisponível: {{reason}}",
-    op: { end_process: "Encerrar processo" },
+    op: {
+      end_process: "Encerrar processo",
+      delete_path: "Mover para a quarentena",
+      quarantine_restore: "Restaurar da quarentena",
+      quarantine_purge: "Apagar no fim do prazo",
+    },
     status: { succeeded: "Concluída", skipped: "Ignorada", failed: "Falhou" },
   },
   findings: {

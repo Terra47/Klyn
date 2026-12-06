@@ -711,8 +711,26 @@ async fn quarantine_list(
         .quarantine_expired(cutoff)
         .map_err(|e| e.to_string())?
     {
-        if klyn_services::cleanup::purge(fs.as_ref(), &qdir.0, &rec.stored_path).is_ok() {
-            let _ = store.quarantine_set_state(rec.id, "purged");
+        match klyn_services::cleanup::purge(fs.as_ref(), &qdir.0, &rec.stored_path) {
+            Ok(()) => {
+                let _ = store.quarantine_set_state(rec.id, "purged");
+                let _ = store.journal_event(
+                    now,
+                    "quarantine_purge",
+                    &rec.original_path,
+                    "succeeded",
+                    None,
+                );
+            }
+            Err(e) => {
+                let _ = store.journal_event(
+                    now,
+                    "quarantine_purge",
+                    &rec.original_path,
+                    "failed",
+                    Some(&e),
+                );
+            }
         }
     }
     let ms = i64::try_from(retention.millis()).unwrap_or(i64::MAX);
@@ -750,12 +768,24 @@ async fn quarantine_restore(id: f64, journal: State<'_, JournalState>) -> Result
         .filter(|r| r.state == "stored")
         .ok_or("item não encontrado na quarentena")?;
     let fs = platform::quarantine_fs();
-    klyn_services::cleanup::restore(
+    let outcome = klyn_services::cleanup::restore(
         fs.as_ref(),
         &platform::policy(),
         &rec.stored_path,
         &rec.original_path,
-    )?;
+    );
+    let _ = store.journal_event(
+        now_ms() as i64,
+        "quarantine_restore",
+        &rec.original_path,
+        if outcome.is_ok() {
+            "succeeded"
+        } else {
+            "failed"
+        },
+        outcome.as_ref().err().map(String::as_str),
+    );
+    outcome?;
     store
         .quarantine_set_state(id, "restored")
         .map_err(|e| e.to_string())
