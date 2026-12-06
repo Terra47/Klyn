@@ -9,6 +9,7 @@ use dto::{
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
+use klyn_core::quarantine::QuarantineRetention;
 use klyn_services::storage::{scan_usage, ScanProgress};
 use klyn_services::{PlanIds, ProcessService};
 use klyn_store::Store;
@@ -49,6 +50,9 @@ struct ProcessCpuState {
     diagnostics: klyn_core::process_cpu::ProcessDiagnostics,
     growth: klyn_core::memory_trend::GrowthTracker,
 }
+
+/// Chave da configuração do prazo da quarentena.
+const QUARANTINE_KEY: &str = "quarantine_retention";
 
 /// Análise de espaço em andamento ou a última concluída. Só uma por vez.
 #[derive(Default)]
@@ -474,6 +478,48 @@ fn cancel_storage_scan(scan: State<'_, StorageScan>) -> Result<(), String> {
     Ok(())
 }
 
+/// Prazo da quarentena escolhido pelo usuário (padrão: 7 dias).
+#[tauri::command]
+#[specta::specta]
+async fn get_quarantine_retention(journal: State<'_, JournalState>) -> Result<String, String> {
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "armazenamento indisponível".to_owned())?;
+    let value = match guard.as_ref() {
+        Ok(store) => store
+            .get_setting(QUARANTINE_KEY)
+            .map_err(|e| e.to_string())?,
+        Err(_) => None,
+    };
+    Ok(QuarantineRetention::from_code(value.as_deref())
+        .code()
+        .to_owned())
+}
+
+/// Grava o prazo da quarentena. Aceita só os códigos permitidos.
+#[tauri::command]
+#[specta::specta]
+async fn set_quarantine_retention(
+    code: String,
+    journal: State<'_, JournalState>,
+) -> Result<(), String> {
+    let retention = QuarantineRetention::ALL
+        .into_iter()
+        .find(|r| r.code() == code)
+        .ok_or_else(|| "prazo inválido".to_owned())?;
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "armazenamento indisponível".to_owned())?;
+    let store = guard
+        .as_ref()
+        .map_err(|e| format!("armazenamento indisponível ({e})"))?;
+    store
+        .set_setting(QUARANTINE_KEY, retention.code())
+        .map_err(|e| e.to_string())
+}
+
 fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         set_window_visible,
@@ -487,7 +533,9 @@ fn builder() -> Builder<tauri::Wry> {
         list_volumes,
         start_storage_scan,
         storage_status,
-        cancel_storage_scan
+        cancel_storage_scan,
+        get_quarantine_retention,
+        set_quarantine_retention
     ])
 }
 

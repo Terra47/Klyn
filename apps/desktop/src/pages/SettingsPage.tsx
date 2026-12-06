@@ -1,7 +1,53 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { commands } from "../bindings";
+import { Select } from "../components/ui/Select";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { ThemeToggle } from "../components/ThemeToggle";
+
+const RETENTION_CODES = ["7d", "30d", "3m"] as const;
+
+function QuarantineSelect() {
+  const { t } = useTranslation();
+  const [value, setValue] = useState<string>("7d");
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    void commands.getQuarantineRetention().then((r) => {
+      if (r.status === "ok") setValue(r.data);
+    });
+  }, []);
+
+  const change = async (code: string) => {
+    const previous = value;
+    setValue(code);
+    const r = await commands.setQuarantineRetention(code);
+    if (r.status === "error") {
+      setValue(previous);
+      setError(true);
+    } else {
+      setError(false);
+    }
+  };
+
+  return (
+    <div className="flex max-w-xs flex-col gap-2">
+      <Select
+        label={t("settings.quarantine")}
+        value={value}
+        onValueChange={(v) => void change(v)}
+        options={RETENTION_CODES.map((c) => ({ value: c, label: t(`settings.retention.${c}`) }))}
+      />
+      <p className="text-xs text-muted">{t("settings.quarantineHelp")}</p>
+      {error && (
+        <p role="alert" className="text-xs">
+          {t("settings.quarantineError")}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -17,6 +63,8 @@ export function SettingsPage() {
         <span className="text-muted">{t("settings.theme")}</span>
         <ThemeToggle iconOnly={false} />
       </div>
+
+      <QuarantineSelect />
 
       <div className="flex flex-col gap-1 text-sm">
         <Link to="/componentes" className="w-fit text-text underline underline-offset-4">

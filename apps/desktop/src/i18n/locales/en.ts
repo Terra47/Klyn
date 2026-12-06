@@ -262,6 +262,11 @@ export const en: Messages = {
     language: "Language",
     theme: "Theme",
     languages: { "pt-BR": "Português (Brasil)", en: "English" },
+    quarantine: "Quarantine period",
+    quarantineHelp:
+      "When Klyn removes something that does not go to the Recycle Bin, the item is kept and can be restored until this period ends. After that it is deleted for good.",
+    quarantineError: "Could not save the period. The previous value was kept.",
+    retention: { "7d": "7 days (default)", "30d": "30 days", "3m": "3 months" },
     themes: { system: "System", dark: "Dark", light: "Light" },
   },
 };

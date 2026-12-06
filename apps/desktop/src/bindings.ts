@@ -34,6 +34,10 @@ export const commands = {
 	storageStatus: () => typedError<StorageStatusDto_Serialize, string>(__TAURI_INVOKE("storage_status")),
 	/**  Pede o cancelamento da análise em andamento; o resultado parcial fica disponível. */
 	cancelStorageScan: () => typedError<null, string>(__TAURI_INVOKE("cancel_storage_scan")),
+	/**  Prazo da quarentena escolhido pelo usuário (padrão: 7 dias). */
+	getQuarantineRetention: () => typedError<string, string>(__TAURI_INVOKE("get_quarantine_retention")),
+	/**  Grava o prazo da quarentena. Aceita só os códigos permitidos. */
+	setQuarantineRetention: (code: string) => typedError<null, string>(__TAURI_INVOKE("set_quarantine_retention", { code })),
 };
 
 /* Types */

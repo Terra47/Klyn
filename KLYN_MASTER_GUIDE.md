@@ -400,7 +400,7 @@ Regras específicas:
 
 - **Dashboard:** "achados" com regra visível (ex.: "Disco C: com 6% livre (abaixo de 10%)"); cada achado leva ao módulo que resolve.
 - **Memory:** explicar, não "limpar". Mostrar quando falta RAM de verdade (paginação intensa, commit perto do limite).
-- **Storage:** Lixeira quando possível; senão quarentena do Klyn com prazo (7 dias, confirmado pela Terra em 2026-12-06). Só categorias de cache documentadas.
+- **Storage:** Lixeira quando possível; senão quarentena do Klyn com prazo (7 dias por padrão; o usuário escolhe 7 dias, 30 dias ou 3 meses; Terra, 2026-12-06). Só categorias de cache documentadas.
 - **Startup:** "impacto" medido pelo Klyn (CPU/disco do processo nos primeiros minutos após logon), rotulado como estimativa.
 - **App Manager:** resíduos com motivo e nível de confiança; nada pré-selecionado.
 - **Histórico:** amostras de 1 s só em memória; em disco, agregados por minuto (média, máximo, p95), retenção configurável (ex.: 30 dias, **confirmar valor**).
@@ -796,7 +796,7 @@ Qualidade:
 
 Pré-requisitos (perguntar):
 - [ ] Lista de categorias de limpeza permitidas
-- [x] Prazo da quarentena: 7 dias (Terra, 2026-12-06)
+- [x] Prazo da quarentena: configurável pelo usuário em Configurações — 7 dias (padrão), 30 dias ou 3 meses (Terra, 2026-12-06); `klyn-core::quarantine`
 
 Análise (somente leitura):
 - [ ] Varredura paralela, cancelável, com progresso (cancelável e com progresso prontos; ainda sequencial, paralelismo pendente)
@@ -1047,3 +1047,4 @@ Antes das fases seguintes:
 | 1.37 | 2026-12-06 | Portão da Fase 5 aprovado pela Terra; início da Fase 6 (testes manuais no Windows seguem pendentes com ela) | Claude |
 | 1.38 | 2026-12-06 | Fase 6 (fatia 1): núcleo da análise de espaço (`klyn-services::storage`): soma por pasta, maiores filhos, cancelamento, progresso, links pulados e áreas ilegíveis marcadas como parciais | Claude |
 | 1.39 | 2026-12-06 | Fase 6 (fatia 2): página Armazenamento (escolha de volume, progresso, cancelar, árvore navegável, maiores arquivos); prazo da quarentena fixado em 7 dias | Claude |
+| 1.40 | 2026-12-06 | Prazo da quarentena configurável (7 dias padrão, 30 dias, 3 meses) em Configurações, gravado nas configurações do app | Claude |

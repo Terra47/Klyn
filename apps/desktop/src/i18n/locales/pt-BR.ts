@@ -259,6 +259,11 @@ export const ptBR = {
     language: "Idioma",
     theme: "Tema",
     languages: { "pt-BR": "Português (Brasil)", en: "English" },
+    quarantine: "Prazo da quarentena",
+    quarantineHelp:
+      "Quando o Klyn remove algo que não vai para a Lixeira, o item fica guardado e pode ser restaurado até este prazo. Depois disso é apagado de vez.",
+    quarantineError: "Não foi possível salvar o prazo. O valor anterior foi mantido.",
+    retention: { "7d": "7 dias (padrão)", "30d": "30 dias", "3m": "3 meses" },
     themes: { system: "Sistema", dark: "Escuro", light: "Claro" },
   },
 };
