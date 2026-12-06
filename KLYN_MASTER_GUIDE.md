@@ -775,18 +775,18 @@ Performance:
 Qualidade:
 - [ ] Comparação manual com o Gerenciador de Tarefas documentada
 - [x] Orçamento de consumo medido no CI e aplicado (falha o CI): vale para o processo Rust (decisão da Terra em 2026-11-02). Medição no runner windows-latest: CPU 0,07 %, RAM 36 MB (limite 1 % e 150 MB). A árvore com WebView2 (350 MB, CPU 0,69 %) é só informada.
-- [ ] **Portão da Fase 4 — aprovação do Terra**
+- [x] **Portão da Fase 4 — aprovação do Terra** (2026-12-06: "pd seguir, vai fazendo as coisas e eu to aprovando", lido como aprovação; a comparação manual com o Gerenciador de Tarefas segue pendente com a Terra)
 
 ---
 
 ### FASE 5 — Memória e processos · P
 
-- [ ] Uso, standby, comprimida, commit e limite de commit
+- [x] Uso, standby, comprimida, commit e limite de commit (página Memória; o que o sistema não informa aparece como "indisponível" com o motivo)
 - [ ] Consumo por processo (working set, private bytes)
 - [ ] Tendência de crescimento por processo (possível vazamento) com explicação
-- [ ] Indicação de falta real de memória (paginação, commit alto)
-- [ ] Textos explicativos ("memória em uso alta é normal no Windows porque…")
-- [ ] Recomendações seguras (nunca "limpar RAM")
+- [x] Indicação de falta real de memória (paginação, commit alto): regra e limites visíveis (`klyn-core::memory`)
+- [x] Textos explicativos ("memória em uso alta é normal no Windows porque…")
+- [x] Recomendações seguras (nunca "limpar RAM"): a tela diz o que fazer e o que não fazer; recomendação por processo vem com a tendência de crescimento
 - [ ] Processos críticos protegidos pela política
 - [ ] **Portão da Fase 5 — aprovação do Terra**
 
@@ -969,6 +969,7 @@ Formato: `ID · data · decisão · alternativas consideradas · quem aprovou`.
 | D18 | 2026-11-01 | i18n com i18next + react-i18next; pt-BR e en | LinguiJS, FormatJS | Terra |
 | D19 | 2026-11-01 | Logo: K geométrico em SVG, com wordmark quando couber | Contratar logo | Terra |
 | D20 | 2026-11-02 | Orçamento de consumo (1 % CPU, 150 MB RAM) vale para o processo Rust; WebView2 só informado | Árvore toda com ~400 MB; manter 150 MB na árvore (trocaria a arquitetura) | Terra |
+| D21 | 2026-12-06 | Repositório público (CI do GitHub grátis, sem gasto); runner próprio não usar em repositório público | Pagar o Actions; runner no PC da Terra | Terra |
 | D20 | 2026-11-02 | Identidade visual **preto e branco**, nada azul; layout de referência do Terra (DiskCleaner): barra lateral com ícone ativo invertido, cartões de métrica, atalhos, alternador de tema e idioma no rodapé. "Acento" = tinta de maior destaque (branco no escuro, preto no claro) | Cor de acento | Terra |
 | D21 | 2026-11-02 | Todos os controles (seleção, campo, botão, alternador, diálogo, etc.) têm **design próprio**; nada com a aparência padrão do navegador/WebView. Primitivos sem estilo (Radix) só dão acessibilidade | Controles nativos estilizados | Terra |
 
@@ -1041,3 +1042,4 @@ Antes das fases seguintes:
 | 1.32 | 2026-11-02 | Fase 4 (fatia 8): medição de consumo em repouso no CI (`scripts/measure-budget.ps1`); **corrige defeito real**: o .exe de release não abria (manifesto embutido com acentos = XML inválido); 1ª medição: CPU 0,66 %, RAM 347 MB (árvore com WebView2) | Claude |
 | 1.33 | 2026-11-02 | Fase 4: decisão da Terra (D20): orçamento de consumo vale para o processo Rust; `measure-budget.ps1` separa processo Rust e árvore com WebView2 e agora falha o CI (`-Enforce`); 1ª medição: Rust 0,07 % CPU / 36 MB, árvore 350 MB | Claude |
 | 1.34 | 2026-11-03 | Fase 4 (fatia 10): "Atividade recente" no Painel a partir do diário (`Store::journal_recent`, comando `recent_activity`, limite 50); resta só a comparação manual e o portão | Claude |
+| 1.35 | 2026-12-06 | Repositório virou público (cota grátis do Actions acabou; D21); #37/#39 mesclados (RUSTSEC); portão da Fase 4 registrado (comparação manual pendente); Fase 5 (fatia 1): página Memória com standby, comprimida, commit, limite, paginação e regra de pressão (`klyn-core::memory`, porta `MemoryDetailSource`) | Claude |

@@ -3,6 +3,7 @@
 mod error;
 pub mod findings;
 pub mod history;
+pub mod memory;
 mod metric;
 pub mod path;
 pub mod plan;

@@ -127,6 +127,52 @@ export const en: Messages = {
     criterion:
       "Flag: process with resident memory (working set) of {{limit}} or more. That is the only criterion; it does not mean the process has a problem. Per-process memory is a real system value; per-process CPU usage is not shown yet.",
   },
+  memory: {
+    intro: "How the computer's memory is being used and whether it is truly running short.",
+    error: "Could not read detailed memory: {{reason}}",
+    situation: "Status",
+    level: {
+      healthy: "No memory shortage.",
+      watch: "Worth watching: one of the rules below was reached.",
+      pressure: "Real memory shortage: the system is under pressure.",
+    },
+    reason: {
+      commit_high: "Commit at {{value}}% of the limit (rule: from {{threshold}}%).",
+      low_available: "Only {{value}}% of memory is available (rule: below {{threshold}}%).",
+      heavy_paging: "{{value}} pages read from paging per second (rule: above {{threshold}}).",
+    },
+    rules:
+      'Rules: commit from 90% of the limit (95% is critical); available memory below 10%; paging above 100 pages/s. Real pressure = commit from 95%, or low available memory together with heavy paging. High "in use" memory alone does not count.',
+    commit: "Commit (promised memory)",
+    commitWhy:
+      "How much the system has already promised to programs, against the most it can deliver (RAM + page file). Peak since boot: {{peak}}. Near 100%, programs start failing when they ask for memory.",
+    available: "Available",
+    availableWhy: "Free + cached: what a program gets right away.",
+    standby: "Cached (standby)",
+    standbyWhy:
+      "Recently used data kept to speed things up. Windows gives it back instantly if needed.",
+    free: "Free",
+    freeWhy: "Truly empty memory (includes zeroed pages).",
+    modified: "Modified",
+    modifiedWhy: "Changed data that will still be written to disk.",
+    compressed: "Compressed",
+    compressedWhy: "Memory Windows compresses to avoid using the disk.",
+    cache: "System cache",
+    cacheWhy: "Recent files kept in memory, as reported by the system.",
+    kernelPaged: "Kernel (pageable)",
+    kernelNonPaged: "Kernel (non-pageable)",
+    kernelWhy: "Memory of Windows itself and drivers.",
+    paging: "Paging reads",
+    pagingWhy:
+      "Pages read from disk because RAM ran short, averaged over 0.3 s. Near zero is normal.",
+    pagesPerSecond: "pages/s",
+    explainTitle: "How to read this screen",
+    explainUsed:
+      'High "in use" memory is normal on Windows: it uses free RAM as a cache to keep the computer fast and gives it back instantly when a program asks. What matters is commit and paging.',
+    explainNoClean:
+      'Klyn does not "clean RAM": it does not speed anything up and only forces Windows to reload data from disk. If memory is truly short, the safe fix is closing heavy programs (see Performance) or adding RAM.',
+    source: "Source: {{source}}",
+  },
   activity: {
     title: "Recent activity",
     none: "No actions recorded yet. Everything Klyn changes shows up here, read from the journal.",

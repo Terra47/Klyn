@@ -21,6 +21,11 @@ export const commands = {
 	endProcess: (pid: number, stronglyConfirmed: boolean) => typedError<EndOutcomeDto_Serialize, string>(__TAURI_INVOKE("end_process", { pid, stronglyConfirmed })),
 	/**  Últimas ações registradas no diário. Sem diário, a lista vem vazia com o motivo no erro. */
 	recentActivity: (limit: number) => typedError<ActivityDto_Serialize[], string>(__TAURI_INVOKE("recent_activity", { limit })),
+	/**
+	 *  Memória em detalhe (standby, comprimida, commit, paginação) e a avaliação de pressão.
+	 *  A coleta leva ~0,3 s (a paginação precisa de duas leituras), por isso roda fora da interface.
+	 */
+	memoryDetail: () => typedError<MemoryDetailDto_Serialize, string>(__TAURI_INVOKE("memory_detail")),
 };
 
 /* Types */
@@ -168,6 +173,55 @@ export type GpuDto_Serialize = {
 	source: string,
 };
 
+/**  Memória em detalhe e a avaliação de pressão, com as regras e limites à vista. */
+export type MemoryDetailDto = MemoryDetailDto_Serialize | MemoryDetailDto_Deserialize;
+
+/**  Memória em detalhe e a avaliação de pressão, com as regras e limites à vista. */
+export type MemoryDetailDto_Deserialize = {
+	physicalTotalBytes: number | null,
+	availableBytes: number | null,
+	commitTotalBytes: number | null,
+	commitLimitBytes: number | null,
+	commitPeakBytes: number | null,
+	systemCacheBytes: number | null,
+	kernelPagedBytes: number | null,
+	kernelNonpagedBytes: number | null,
+	standbyBytes: Reading_Deserialize,
+	modifiedBytes: Reading_Deserialize,
+	freeBytes: Reading_Deserialize,
+	compressedBytes: Reading_Deserialize,
+	pagesInputPerSec: Reading_Deserialize,
+	/**  `healthy`, `watch` ou `pressure`. */
+	level: string,
+	reasons: PressureReasonDto[],
+	commitPercent?: number | null,
+	availablePercent?: number | null,
+	source: string,
+};
+
+/**  Memória em detalhe e a avaliação de pressão, com as regras e limites à vista. */
+export type MemoryDetailDto_Serialize = {
+	physicalTotalBytes: number | null,
+	availableBytes: number | null,
+	commitTotalBytes: number | null,
+	commitLimitBytes: number | null,
+	commitPeakBytes: number | null,
+	systemCacheBytes: number | null,
+	kernelPagedBytes: number | null,
+	kernelNonpagedBytes: number | null,
+	standbyBytes: Reading_Serialize,
+	modifiedBytes: Reading_Serialize,
+	freeBytes: Reading_Serialize,
+	compressedBytes: Reading_Serialize,
+	pagesInputPerSec: Reading_Serialize,
+	/**  `healthy`, `watch` ou `pressure`. */
+	level: string,
+	reasons: PressureReasonDto[],
+	commitPercent: number | null,
+	availablePercent: number | null,
+	source: string,
+};
+
 export type MemoryDto = MemoryDto_Serialize | MemoryDto_Deserialize;
 
 export type MemoryDto_Deserialize = {
@@ -184,6 +238,13 @@ export type MemoryDto_Serialize = {
 	usedBytes: number | null,
 	totalBytes: number | null,
 	source: string | null,
+};
+
+/**  Um motivo da avaliação de pressão. `code`: `commit_high`, `low_available` ou `heavy_paging`. */
+export type PressureReasonDto = {
+	code: string,
+	value: number | null,
+	threshold: number | null,
 };
 
 /**  Um processo da lista. Campos que o sistema negou ficam `None`, com o motivo em `denied`. */

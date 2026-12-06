@@ -60,7 +60,11 @@ pub use elevation::{create_pipe_server, pipe_sddl, WindowsElevation};
 #[cfg(windows)]
 mod gpu;
 #[cfg(windows)]
+mod memory_detail;
+#[cfg(windows)]
 pub use gpu::WindowsGpu;
+#[cfg(windows)]
+pub use memory_detail::WindowsMemoryDetail;
 
 #[cfg(windows)]
 mod com;

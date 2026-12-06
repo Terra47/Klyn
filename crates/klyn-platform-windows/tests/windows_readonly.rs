@@ -3,12 +3,12 @@
 
 use klyn_platform::model::Access;
 use klyn_platform::{
-    AppInventory, FileSystemScanner, GpuSource, HardwareSource, ProcessSource, ServiceControl,
-    StartupRegistry, SystemMetrics,
+    AppInventory, FileSystemScanner, GpuSource, HardwareSource, MemoryDetailSource, ProcessSource,
+    ServiceControl, StartupRegistry, SystemMetrics,
 };
 use klyn_platform_windows::{
-    WindowsApps, WindowsGpu, WindowsHardware, WindowsMetrics, WindowsProcesses, WindowsScanner,
-    WindowsServices, WindowsStartup,
+    WindowsApps, WindowsGpu, WindowsHardware, WindowsMemoryDetail, WindowsMetrics,
+    WindowsProcesses, WindowsScanner, WindowsServices, WindowsStartup,
 };
 
 #[test]
@@ -99,6 +99,22 @@ fn hardware_reports_at_least_one_cpu() {
 fn gpu_usage_does_not_fail() {
     // Pode ser Unavailable (VM sem GPU), mas nunca erro.
     WindowsGpu.gpu_usage().unwrap();
+}
+
+#[test]
+fn memory_detail_is_coherent() {
+    let d = WindowsMemoryDetail.memory_detail().unwrap();
+    assert!(d.physical_total_bytes > 0);
+    assert!(d.available_bytes <= d.physical_total_bytes);
+    assert!(d.commit_limit_bytes >= d.commit_total_bytes);
+    assert!(d.commit_peak_bytes >= d.commit_total_bytes);
+    // Contadores podem faltar (runner, idioma), mas nunca viram zero inventado.
+    if let Access::Available(standby) = d.standby_bytes {
+        assert!(standby <= d.physical_total_bytes);
+    }
+    if let Access::Available(rate) = d.pages_input_per_sec {
+        assert!(rate >= 0.0);
+    }
 }
 
 #[test]

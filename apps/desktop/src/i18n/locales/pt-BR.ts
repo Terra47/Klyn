@@ -123,6 +123,53 @@ export const ptBR = {
     criterion:
       "Destaque: processo com memória residente (working set) a partir de {{limit}}. O critério é só este; ele não significa que o processo esteja com problema. Memória por processo é um valor real do sistema; uso de CPU por processo ainda não é exibido.",
   },
+  memory: {
+    intro: "Como a memória do computador está sendo usada e se falta de verdade.",
+    error: "Não foi possível ler a memória em detalhe: {{reason}}",
+    situation: "Situação",
+    level: {
+      healthy: "Sem falta de memória.",
+      watch: "Vale acompanhar: uma das regras abaixo foi atingida.",
+      pressure: "Falta real de memória: o sistema está sob pressão.",
+    },
+    reason: {
+      commit_high: "Commit em {{value}} % do limite (regra: a partir de {{threshold}} %).",
+      low_available:
+        "Só {{value}} % da memória está disponível (regra: abaixo de {{threshold}} %).",
+      heavy_paging:
+        "{{value}} páginas lidas da paginação por segundo (regra: acima de {{threshold}}).",
+    },
+    rules:
+      'Regras: commit a partir de 90 % do limite (95 % é crítico); memória disponível abaixo de 10 %; paginação acima de 100 páginas/s. Pressão real = commit a partir de 95 %, ou pouca memória disponível junto com paginação intensa. Memória "em uso" alta sozinha não conta.',
+    commit: "Commit (memória prometida)",
+    commitWhy:
+      "Quanto o sistema já prometeu aos programas, contra o máximo que consegue cumprir (RAM + arquivo de paginação). Pico desde que ligou: {{peak}}. Perto de 100 %, programas começam a falhar ao pedir memória.",
+    available: "Disponível",
+    availableWhy: "Livre + em cache: o que um programa recebe na hora.",
+    standby: "Em cache (standby)",
+    standbyWhy:
+      "Dados usados há pouco, mantidos para acelerar. O Windows devolve na hora se precisar.",
+    free: "Livre",
+    freeWhy: "Memória realmente vazia (inclui as páginas zeradas).",
+    modified: "Modificada",
+    modifiedWhy: "Dados alterados que ainda vão ser gravados em disco.",
+    compressed: "Comprimida",
+    compressedWhy: "Memória que o Windows comprime para evitar usar o disco.",
+    cache: "Cache do sistema",
+    cacheWhy: "Arquivos recentes mantidos em memória, como o sistema informa.",
+    kernelPaged: "Núcleo (paginável)",
+    kernelNonPaged: "Núcleo (não paginável)",
+    kernelWhy: "Memória do próprio Windows e dos drivers.",
+    paging: "Leituras da paginação",
+    pagingWhy: "Páginas lidas do disco por falta na RAM, média de 0,3 s. Perto de zero é o normal.",
+    pagesPerSecond: "pág./s",
+    explainTitle: "Como ler esta tela",
+    explainUsed:
+      'Memória "em uso" alta é normal no Windows: ele usa a RAM livre como cache para o computador ficar mais rápido e devolve na hora que um programa pede. O que importa é o commit e a paginação.',
+    explainNoClean:
+      'O Klyn não "limpa a RAM": isso não acelera nada e só força o Windows a recarregar dados do disco. Se faltar memória de verdade, a saída segura é fechar programas pesados (veja Desempenho) ou adicionar RAM.',
+    source: "Fonte: {{source}}",
+  },
   activity: {
     title: "Atividade recente",
     none: "Nenhuma ação registrada ainda. Tudo o que o Klyn alterar aparece aqui, vindo do diário.",

@@ -1,10 +1,11 @@
 //! Tipos trocados com a interface. Ficam aqui, e não em `klyn-core`, para manter o núcleo
 //! independente de Tauri e de geração de tipos.
 
+use klyn_core::memory::{Assessment, Level, Reason};
 use klyn_core::plan::{FailureKind, ItemStatus};
 use klyn_core::policy::Verdict;
 use klyn_core::{Availability, Metric, Unit};
-use klyn_platform::model::{Access, GpuUsage, MemoryInfo, ProcessInfo, VolumeInfo};
+use klyn_platform::model::{Access, GpuUsage, MemoryDetail, MemoryInfo, ProcessInfo, VolumeInfo};
 use serde::Serialize;
 use specta::Type;
 
@@ -302,6 +303,95 @@ pub struct FindingDto {
     pub sustained_seconds: Option<u32>,
     /// Módulo onde o usuário investiga: `performance`, `memory` ou `storage`.
     pub module: String,
+}
+
+fn bytes_reading(a: Access<u64>) -> Reading {
+    Reading::from_access(match a {
+        Access::Available(v) => Access::Available(v as f64),
+        Access::Denied => Access::Denied,
+        Access::Unavailable { reason } => Access::Unavailable { reason },
+    })
+}
+
+/// Um motivo da avaliação de pressão. `code`: `commit_high`, `low_available` ou `heavy_paging`.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PressureReasonDto {
+    pub code: String,
+    pub value: f64,
+    pub threshold: f64,
+}
+
+/// Memória em detalhe e a avaliação de pressão, com as regras e limites à vista.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryDetailDto {
+    pub physical_total_bytes: f64,
+    pub available_bytes: f64,
+    pub commit_total_bytes: f64,
+    pub commit_limit_bytes: f64,
+    pub commit_peak_bytes: f64,
+    pub system_cache_bytes: f64,
+    pub kernel_paged_bytes: f64,
+    pub kernel_nonpaged_bytes: f64,
+    pub standby_bytes: Reading,
+    pub modified_bytes: Reading,
+    pub free_bytes: Reading,
+    pub compressed_bytes: Reading,
+    pub pages_input_per_sec: Reading,
+    /// `healthy`, `watch` ou `pressure`.
+    pub level: String,
+    pub reasons: Vec<PressureReasonDto>,
+    pub commit_percent: Option<f64>,
+    pub available_percent: Option<f64>,
+    pub source: String,
+}
+
+impl MemoryDetailDto {
+    pub fn new(d: MemoryDetail, a: Assessment) -> Self {
+        use klyn_core::memory::{
+            COMMIT_HIGH_PERCENT, HEAVY_PAGING_PAGES_PER_SEC, LOW_AVAILABLE_PERCENT,
+        };
+        let reasons = a
+            .reasons
+            .iter()
+            .map(|r| match *r {
+                Reason::CommitHigh(v) => ("commit_high", v, COMMIT_HIGH_PERCENT),
+                Reason::LowAvailable(v) => ("low_available", v, LOW_AVAILABLE_PERCENT),
+                Reason::HeavyPaging(v) => ("heavy_paging", v, HEAVY_PAGING_PAGES_PER_SEC),
+            })
+            .map(|(code, value, threshold)| PressureReasonDto {
+                code: code.to_owned(),
+                value,
+                threshold,
+            })
+            .collect();
+        Self {
+            physical_total_bytes: d.physical_total_bytes as f64,
+            available_bytes: d.available_bytes as f64,
+            commit_total_bytes: d.commit_total_bytes as f64,
+            commit_limit_bytes: d.commit_limit_bytes as f64,
+            commit_peak_bytes: d.commit_peak_bytes as f64,
+            system_cache_bytes: d.system_cache_bytes as f64,
+            kernel_paged_bytes: d.kernel_paged_bytes as f64,
+            kernel_nonpaged_bytes: d.kernel_nonpaged_bytes as f64,
+            standby_bytes: bytes_reading(d.standby_bytes),
+            modified_bytes: bytes_reading(d.modified_bytes),
+            free_bytes: bytes_reading(d.free_bytes),
+            compressed_bytes: bytes_reading(d.compressed_bytes),
+            pages_input_per_sec: Reading::from_access(d.pages_input_per_sec),
+            level: match a.level {
+                Level::Healthy => "healthy",
+                Level::Watch => "watch",
+                Level::Pressure => "pressure",
+            }
+            .to_owned(),
+            reasons,
+            commit_percent: a.commit_percent,
+            available_percent: a.available_percent,
+            source: d.source,
+        }
+    }
 }
 
 /// Uma linha da atividade recente (vem do diário; nunca editada).

@@ -17,6 +17,31 @@ pub struct MemoryInfo {
     pub source: String,
 }
 
+/// Memória em detalhe (Fase 5). Valores que o sistema não informa ficam `Unavailable`/`Denied`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MemoryDetail {
+    pub physical_total_bytes: u64,
+    /// Livre + standby: o que o sistema entrega a um programa na hora.
+    pub available_bytes: u64,
+    pub commit_total_bytes: u64,
+    pub commit_limit_bytes: u64,
+    pub commit_peak_bytes: u64,
+    /// Cache do sistema (arquivos em cache), como o sistema reporta.
+    pub system_cache_bytes: u64,
+    pub kernel_paged_bytes: u64,
+    pub kernel_nonpaged_bytes: u64,
+    /// Cache de páginas já usadas, descartável na hora (standby, todas as prioridades).
+    pub standby_bytes: Access<u64>,
+    /// Páginas alteradas que ainda vão ser gravadas em disco.
+    pub modified_bytes: Access<u64>,
+    pub free_bytes: Access<u64>,
+    /// Memória que o Windows comprime em vez de paginar (processo "Memory Compression").
+    pub compressed_bytes: Access<u64>,
+    /// Páginas lidas da paginação por segundo (média numa janela curta).
+    pub pages_input_per_sec: Access<f64>,
+    pub source: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UptimeInfo {
     pub seconds: u64,

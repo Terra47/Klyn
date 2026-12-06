@@ -4,8 +4,8 @@ mod dto;
 mod platform;
 
 use dto::{
-    ActivityDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto, GpuDto, MemoryDto, ProcessDto,
-    Reading, Snapshot, VolumeDto,
+    ActivityDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto, GpuDto, MemoryDetailDto,
+    MemoryDto, ProcessDto, Reading, Snapshot, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -327,6 +327,29 @@ async fn end_process(
     Ok(EndOutcomeDto::new(&status, journaled))
 }
 
+/// Memória em detalhe (standby, comprimida, commit, paginação) e a avaliação de pressão.
+/// A coleta leva ~0,3 s (a paginação precisa de duas leituras), por isso roda fora da interface.
+#[tauri::command]
+#[specta::specta]
+async fn memory_detail() -> Result<MemoryDetailDto, String> {
+    let detail =
+        tauri::async_runtime::spawn_blocking(|| platform::memory_detail_source().memory_detail())
+            .await
+            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())?;
+    let assessment = klyn_core::memory::assess(&klyn_core::memory::MemoryInputs {
+        physical_total: detail.physical_total_bytes,
+        available: detail.available_bytes,
+        commit_total: detail.commit_total_bytes,
+        commit_limit: detail.commit_limit_bytes,
+        pages_input_per_sec: match &detail.pages_input_per_sec {
+            klyn_platform::model::Access::Available(v) => Some(*v),
+            _ => None,
+        },
+    });
+    Ok(MemoryDetailDto::new(detail, assessment))
+}
+
 /// Últimas ações registradas no diário. Sem diário, a lista vem vazia com o motivo no erro.
 #[tauri::command]
 #[specta::specta]
@@ -355,7 +378,8 @@ fn builder() -> Builder<tauri::Wry> {
         list_processes,
         review_end_process,
         end_process,
-        recent_activity
+        recent_activity,
+        memory_detail
     ])
 }
 

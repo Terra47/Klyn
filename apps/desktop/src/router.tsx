@@ -13,6 +13,7 @@ import { ToastProvider } from "./components/ui/Toast";
 import { TooltipProvider } from "./components/ui/Tooltip";
 import { Dashboard } from "./pages/Dashboard";
 import { Gallery } from "./pages/Gallery";
+import { MemoryPage } from "./pages/MemoryPage";
 import { ModulePage } from "./pages/ModulePage";
 import { PerformancePage } from "./pages/PerformancePage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -74,7 +75,11 @@ const moduleRoutes = MODULES.filter((m) => m.id !== "dashboard").map((m) =>
     getParentRoute: () => rootRoute,
     path: m.path,
     component:
-      m.id === "performance" ? PerformancePage : () => <ModulePage id={m.id as ModuleId} />,
+      m.id === "performance"
+        ? PerformancePage
+        : m.id === "memory"
+          ? MemoryPage
+          : () => <ModulePage id={m.id as ModuleId} />,
   }),
 );
 

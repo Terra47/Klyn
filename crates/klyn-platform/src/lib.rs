@@ -6,8 +6,8 @@ pub mod model;
 use klyn_core::plan::{ApprovedPlan, PlanResult};
 use klyn_core::Metric;
 use model::{
-    DirEntry, GpuUsage, HardwareInfo, InstalledApp, MemoryInfo, ProcessInfo, ServiceInfo,
-    StartupItem, UptimeInfo, VolumeInfo,
+    DirEntry, GpuUsage, HardwareInfo, InstalledApp, MemoryDetail, MemoryInfo, ProcessInfo,
+    ServiceInfo, StartupItem, UptimeInfo, VolumeInfo,
 };
 use thiserror::Error;
 
@@ -43,6 +43,11 @@ pub trait SystemMetrics: Send + Sync {
 /// Uso de GPU (contadores do sistema). Indisponível é `Access::Unavailable`, nunca zero.
 pub trait GpuSource: Send + Sync {
     fn gpu_usage(&self) -> Result<GpuUsage>;
+}
+
+/// Memória em detalhe: standby, comprimida, commit, limite de commit e paginação.
+pub trait MemoryDetailSource: Send + Sync {
+    fn memory_detail(&self) -> Result<MemoryDetail>;
 }
 
 /// Descrição do equipamento (CPU, GPU, memória, discos, placa-mãe, BIOS, sistema).

@@ -4,7 +4,7 @@
 use klyn_core::Metric;
 #[cfg(not(windows))]
 use klyn_platform::model::{MemoryInfo, UptimeInfo, VolumeInfo};
-use klyn_platform::{GpuSource, PlatformError, ProcessSource, SystemMetrics};
+use klyn_platform::{GpuSource, MemoryDetailSource, PlatformError, ProcessSource, SystemMetrics};
 
 #[cfg(windows)]
 pub fn system_metrics() -> Result<Box<dyn SystemMetrics>, PlatformError> {
@@ -58,6 +58,25 @@ impl GpuSource for Unsupported {
     fn gpu_usage(&self) -> Result<klyn_platform::model::GpuUsage, PlatformError> {
         Err(PlatformError::Unsupported(
             "leitura de GPU nesta plataforma",
+        ))
+    }
+}
+
+#[cfg(windows)]
+pub fn memory_detail_source() -> Box<dyn MemoryDetailSource> {
+    Box::new(klyn_platform_windows::WindowsMemoryDetail)
+}
+
+#[cfg(not(windows))]
+pub fn memory_detail_source() -> Box<dyn MemoryDetailSource> {
+    Box::new(Unsupported)
+}
+
+#[cfg(not(windows))]
+impl MemoryDetailSource for Unsupported {
+    fn memory_detail(&self) -> Result<klyn_platform::model::MemoryDetail, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "memória em detalhe nesta plataforma",
         ))
     }
 }
