@@ -165,9 +165,35 @@ export const ptBR = {
     colPublisher: "Editor",
     colKind: "Tipo",
     colSize: "Tamanho (estimado)",
+    uninstall: "Desinstalar",
+    uninstallAria: "Desinstalar {{name}}",
+    colActions: "Ações",
+    confirmTitle: "Desinstalar {{name}}?",
+    confirmBody:
+      "O Klyn vai abrir o desinstalador do próprio programa (ou pedir ao Windows para remover o app da Microsoft Store). Pode aparecer o pedido de administrador (UAC) do instalador.",
+    confirmNote:
+      "O Klyn não apaga arquivos do programa por conta própria e não consegue desfazer a desinstalação. A ação fica registrada no diário.",
+    confirmYes: "Desinstalar",
+    cancel: "Cancelar",
+    uninstalled: "{{name}} foi desinstalado.",
+    alreadyGone: "{{name}} já não estava instalado.",
+    notUninstalled: "{{name}} não foi desinstalado: {{reason}}",
+    uninstallFailed: "Não foi possível desinstalar: {{reason}}",
+    refused: "O Klyn não desinstala {{name}}: {{reason}}",
+    notJournaled: "Atenção: não foi possível gravar no diário.",
+    reasons: {
+      ProtectedApp: "componente de que o Windows, drivers ou o próprio Klyn dependem",
+      InvalidAppId: "identificação do aplicativo inválida",
+    },
+    failures: {
+      AccessDenied: "o Windows negou o acesso",
+      NotFound: "o aplicativo não foi encontrado",
+      TargetChanged: "o aplicativo mudou desde a pré-visualização",
+      PolicyDenied: "recusado pela política",
+    },
     kind: { win32: "Instalador", msix: "Microsoft Store" },
     sizeNote:
-      "O tamanho é a estimativa que o próprio instalador informa; pode estar errado ou ausente. Somente leitura por enquanto.",
+      "O tamanho é a estimativa que o próprio instalador informa; pode estar errado ou ausente.",
   },
   startup: {
     intro: "O que inicia junto com o Windows e onde cada item está registrado.",

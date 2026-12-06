@@ -29,7 +29,7 @@ mod registry;
 #[cfg(windows)]
 mod startup;
 #[cfg(windows)]
-pub use apps::WindowsApps;
+pub use apps::{uninstall_app_safely, WindowsApps};
 #[cfg(windows)]
 pub use startup::{set_machine_startup_enabled, set_startup_enabled, WindowsStartup};
 

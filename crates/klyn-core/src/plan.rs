@@ -38,6 +38,13 @@ pub enum Operation {
         item_id: String,
         enabled: bool,
     },
+    /// Desinstala um aplicativo pelo desinstalador do próprio programa (Win32) ou pela
+    /// remoção de pacote do Windows (MSIX). `app_id` identifica o app no inventário;
+    /// `display_name` é o nome mostrado ao usuário e avaliado pela política.
+    UninstallApp {
+        app_id: String,
+        display_name: String,
+    },
 }
 
 impl Operation {
@@ -48,6 +55,7 @@ impl Operation {
             Operation::SetServiceStartMode { .. } => "set_service_start_mode",
             Operation::EndProcess { .. } => "end_process",
             Operation::SetStartupItemEnabled { .. } => "set_startup_item_enabled",
+            Operation::UninstallApp { .. } => "uninstall_app",
         }
     }
 
@@ -55,6 +63,7 @@ impl Operation {
     pub fn target(&self) -> String {
         match self {
             Operation::DeletePath { path } => path.clone(),
+            Operation::UninstallApp { display_name, .. } => display_name.clone(),
             Operation::SetServiceStartMode { name, mode } => format!("{name} -> {mode:?}"),
             Operation::EndProcess { pid, image_name } => format!("{image_name} (pid {pid})"),
             Operation::SetStartupItemEnabled { item_id, enabled } => {

@@ -26,6 +26,8 @@ pub enum DenyReason {
     ProtectedService,
     CriticalProcess,
     OwnProcess,
+    ProtectedApp,
+    InvalidAppId,
 }
 
 /// Motivo de exigir confirmação reforçada (além da aprovação normal do plano).
@@ -35,6 +37,7 @@ pub enum ConfirmReason {
     SharedProfile,
     UnknownService,
     ShellProcess,
+    UninstallApp,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -79,6 +82,19 @@ const USER_DATA_FOLDERS: &[&str] = &[
 ];
 
 /// Serviços cuja alteração é sempre recusada. Nomes de serviço em minúsculas.
+/// Trechos de nome (minúsculos) de componentes que o sistema, drivers ou o próprio Klyn
+/// usam. Lista inicial, a ser revisada pela Terra junto com as demais listas de proteção.
+const PROTECTED_APP_MARKERS: &[&str] = &[
+    "klyn",
+    "webview2",
+    "microsoft visual c++",
+    "microsoft .net",
+    "windows driver package",
+    "microsoft update health",
+    "windows subsystem",
+    "microsoft edge update",
+];
+
 const PROTECTED_SERVICES: &[&str] = &[
     "rpcss",
     "rpceptmapper",
@@ -161,6 +177,10 @@ impl Policy {
             Operation::EndProcess { pid, image_name } => self.check_process(*pid, image_name),
             // Reversível e sem lista de proteção própria; o plano ainda precisa ser aprovado.
             Operation::SetStartupItemEnabled { .. } => Verdict::Allow,
+            Operation::UninstallApp {
+                app_id,
+                display_name,
+            } => self.check_uninstall(app_id, display_name),
         }
     }
 
@@ -233,6 +253,24 @@ impl Policy {
             return Verdict::RequireStrongConfirmation(ConfirmReason::UserDataFolder);
         }
         Verdict::Allow
+    }
+
+    /// Desinstalar nunca é desfeito pelo Klyn: sempre exige confirmação reforçada, e
+    /// componentes de que o sistema ou o próprio Klyn dependem são recusados.
+    fn check_uninstall(&self, app_id: &str, display_name: &str) -> Verdict {
+        let well_formed = ["win32:", "msix:"].iter().any(|p| {
+            app_id
+                .strip_prefix(p)
+                .is_some_and(|rest| !rest.trim().is_empty())
+        });
+        if !well_formed {
+            return Verdict::Deny(DenyReason::InvalidAppId);
+        }
+        let name = display_name.trim().to_lowercase();
+        if name.is_empty() || PROTECTED_APP_MARKERS.iter().any(|m| name.contains(m)) {
+            return Verdict::Deny(DenyReason::ProtectedApp);
+        }
+        Verdict::RequireStrongConfirmation(ConfirmReason::UninstallApp)
     }
 
     fn check_service(&self, name: &str, mode: ServiceStartMode) -> Verdict {
@@ -492,6 +530,52 @@ mod tests {
             Verdict::RequireStrongConfirmation(ConfirmReason::ShellProcess)
         );
         assert_eq!(end(1000, "chrome.exe"), Verdict::Allow);
+    }
+
+    fn uninstall(id: &str, name: &str) -> Verdict {
+        policy().check(&Operation::UninstallApp {
+            app_id: id.into(),
+            display_name: name.into(),
+        })
+    }
+
+    #[test]
+    fn uninstall_always_needs_strong_confirmation() {
+        assert_eq!(
+            uninstall("win32:lm|Foo", "Foo Editor"),
+            Verdict::RequireStrongConfirmation(ConfirmReason::UninstallApp)
+        );
+        assert_eq!(
+            uninstall("msix:Foo_1.0_x64__abc", "Foo"),
+            Verdict::RequireStrongConfirmation(ConfirmReason::UninstallApp)
+        );
+    }
+
+    #[test]
+    fn uninstall_refuses_protected_and_malformed() {
+        assert_eq!(
+            uninstall(
+                "win32:lm|VC",
+                "Microsoft Visual C++ 2015-2022 Redistributable (x64)"
+            ),
+            Verdict::Deny(DenyReason::ProtectedApp)
+        );
+        assert_eq!(
+            uninstall("win32:lm|Klyn", "Klyn"),
+            Verdict::Deny(DenyReason::ProtectedApp)
+        );
+        assert_eq!(
+            uninstall("x", "Foo"),
+            Verdict::Deny(DenyReason::InvalidAppId)
+        );
+        assert_eq!(
+            uninstall("win32:", "Foo"),
+            Verdict::Deny(DenyReason::InvalidAppId)
+        );
+        assert_eq!(
+            uninstall("win32:lm|Foo", "  "),
+            Verdict::Deny(DenyReason::ProtectedApp)
+        );
     }
 
     #[test]

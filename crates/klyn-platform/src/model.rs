@@ -128,6 +128,8 @@ pub enum AppKind {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InstalledApp {
+    /// Identificador estável no inventário: `win32:<raiz>|<chave>` ou `msix:<nome completo>`.
+    pub id: String,
     pub kind: AppKind,
     pub name: String,
     pub version: Option<String>,

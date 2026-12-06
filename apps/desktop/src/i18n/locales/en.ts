@@ -169,9 +169,34 @@ export const en: Messages = {
     colPublisher: "Publisher",
     colKind: "Type",
     colSize: "Size (estimated)",
+    uninstall: "Uninstall",
+    uninstallAria: "Uninstall {{name}}",
+    colActions: "Actions",
+    confirmTitle: "Uninstall {{name}}?",
+    confirmBody:
+      "Klyn will open the program's own uninstaller (or ask Windows to remove the Microsoft Store app). The installer may show an administrator prompt (UAC).",
+    confirmNote:
+      "Klyn does not delete program files on its own and cannot undo an uninstall. The action is recorded in the journal.",
+    confirmYes: "Uninstall",
+    cancel: "Cancel",
+    uninstalled: "{{name}} was uninstalled.",
+    alreadyGone: "{{name}} was already gone.",
+    notUninstalled: "{{name}} was not uninstalled: {{reason}}",
+    uninstallFailed: "Could not uninstall: {{reason}}",
+    refused: "Klyn does not uninstall {{name}}: {{reason}}",
+    notJournaled: "Warning: could not write to the journal.",
+    reasons: {
+      ProtectedApp: "a component that Windows, drivers or Klyn itself depend on",
+      InvalidAppId: "invalid application identifier",
+    },
+    failures: {
+      AccessDenied: "Windows denied access",
+      NotFound: "the application was not found",
+      TargetChanged: "the application changed since the preview",
+      PolicyDenied: "refused by policy",
+    },
     kind: { win32: "Installer", msix: "Microsoft Store" },
-    sizeNote:
-      "The size is the estimate the installer itself reports; it may be wrong or missing. Read-only for now.",
+    sizeNote: "The size is the estimate the installer itself reports; it may be wrong or missing.",
   },
   startup: {
     intro: "What starts with Windows and where each item is registered.",

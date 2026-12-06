@@ -6,6 +6,7 @@ pub mod cleanup_scan;
 pub mod residue_scan;
 pub mod startup;
 pub mod storage;
+pub mod uninstall;
 use klyn_core::plan::{
     ApprovalError, ApprovedPlan, ItemOutcome, ItemStatus, Operation, Plan, PlanError, PlanId,
     PlanItem, PlanResult, ResultError, ServiceStartMode,

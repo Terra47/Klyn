@@ -109,3 +109,52 @@ pub trait Elevation: Send + Sync {
     /// revalida e recusa o plano se faltar alguma confirmação.
     fn execute(&self, plan: &ApprovedPlan, strongly_confirmed: &[u32]) -> Result<PlanResult>;
 }
+
+/// Separa uma linha de comando de desinstalação (`"C:\\x\\u.exe" /S` ou `MsiExec.exe /X{...}`)
+/// em programa e argumentos brutos. Sem shell: o chamador executa o programa diretamente.
+pub fn split_command_line(line: &str) -> Option<(String, String)> {
+    let line = line.trim();
+    if let Some(rest) = line.strip_prefix('"') {
+        let end = rest.find('"')?;
+        let (exe, args) = rest.split_at(end);
+        let exe = exe.trim();
+        return (!exe.is_empty()).then(|| (exe.to_owned(), args[1..].trim().to_owned()));
+    }
+    let lower = line.to_lowercase();
+    let end = lower.find(".exe")? + 4;
+    let exe = line[..end].trim();
+    let boundary = line[end..].chars().next().is_none_or(char::is_whitespace);
+    (!exe.is_empty() && boundary).then(|| (exe.to_owned(), line[end..].trim().to_owned()))
+}
+
+#[cfg(test)]
+mod command_line_tests {
+    use super::split_command_line;
+
+    #[test]
+    fn splits_quoted_program() {
+        assert_eq!(
+            split_command_line(r#""C:\Program Files\Foo\unins000.exe" /SILENT"#),
+            Some((
+                r"C:\Program Files\Foo\unins000.exe".into(),
+                "/SILENT".into()
+            ))
+        );
+    }
+
+    #[test]
+    fn splits_unquoted_msiexec() {
+        assert_eq!(
+            split_command_line("MsiExec.exe /X{ABC-123}"),
+            Some(("MsiExec.exe".into(), "/X{ABC-123}".into()))
+        );
+    }
+
+    #[test]
+    fn rejects_garbage() {
+        assert_eq!(split_command_line(""), None);
+        assert_eq!(split_command_line("sem-programa"), None);
+        assert_eq!(split_command_line(r#""" /x"#), None);
+        assert_eq!(split_command_line("foo.exebar /x"), None);
+    }
+}

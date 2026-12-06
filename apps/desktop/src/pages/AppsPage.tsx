@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type InstalledAppDto as App } from "../bindings";
+import { commands, type InstalledAppDto as App, type UninstallReviewDto } from "../bindings";
+import { Button } from "../components/ui/Button";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { useToast } from "../components/ui/Toast";
 import { SearchField } from "../components/ui/SearchField";
 import { formatBytes, formatNumber } from "../format";
 
@@ -10,18 +13,66 @@ export function AppsPage() {
   const [apps, setApps] = useState<App[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const toast = useToast();
+  const [pending, setPending] = useState<UninstallReviewDto | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const r = await commands.listInstalledApps();
+    if (r.status === "ok") setApps(r.data);
+    else setError(r.error);
+  }, []);
 
   useEffect(() => {
-    let alive = true;
-    void commands.listInstalledApps().then((r) => {
-      if (!alive) return;
-      if (r.status === "ok") setApps(r.data);
-      else setError(r.error);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+    void load();
+  }, [load]);
+
+  function reasonText(code: string | null | undefined): string {
+    return code ? t(`apps.reasons.${code}`, { defaultValue: code }) : "";
+  }
+
+  // 1) Pergunta à política; 2) mostra a confirmação reforçada ou a recusa.
+  async function askToUninstall(a: App) {
+    const r = await commands.reviewUninstallApp(a.id);
+    if (r.status === "error") {
+      toast("failure", t("apps.uninstallFailed", { reason: r.error }));
+      return;
+    }
+    if (r.data.verdict === "deny") {
+      toast("failure", t("apps.refused", { name: r.data.name, reason: reasonText(r.data.reason) }));
+      return;
+    }
+    setPending(r.data);
+    setDialogOpen(true);
+  }
+
+  async function confirmUninstall() {
+    if (!pending) return;
+    setBusy(true);
+    const r = await commands.uninstallApp(pending.appId, pending.verdict === "confirm");
+    setBusy(false);
+    if (r.status === "error") {
+      toast("failure", t("apps.uninstallFailed", { reason: r.error }));
+      return;
+    }
+    const o = r.data;
+    if (o.status === "succeeded") toast("success", t("apps.uninstalled", { name: pending.name }));
+    else if (o.status === "skipped")
+      toast("partial", t("apps.alreadyGone", { name: pending.name }));
+    else
+      toast(
+        "failure",
+        t("apps.notUninstalled", {
+          name: pending.name,
+          reason:
+            o.detail ??
+            (o.failure ? t(`apps.failures.${o.failure}`, { defaultValue: o.failure }) : ""),
+        }),
+      );
+    if (!o.journaled) toast("partial", t("apps.notJournaled"));
+    void load();
+  }
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -69,7 +120,10 @@ export function AppsPage() {
                   <th className="py-1 pr-3 font-medium">{t("apps.colVersion")}</th>
                   <th className="py-1 pr-3 font-medium">{t("apps.colPublisher")}</th>
                   <th className="py-1 pr-3 font-medium">{t("apps.colKind")}</th>
-                  <th className="py-1 text-right font-medium">{t("apps.colSize")}</th>
+                  <th className="py-1 pr-3 text-right font-medium">{t("apps.colSize")}</th>
+                  <th className="py-1 text-right font-medium">
+                    <span className="sr-only">{t("apps.colActions")}</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -90,10 +144,20 @@ export function AppsPage() {
                         {t(`apps.kind.${a.kind}`)}
                       </span>
                     </td>
-                    <td className="py-1.5 text-right tabular-nums text-muted">
+                    <td className="py-1.5 pr-3 text-right tabular-nums text-muted">
                       {a.estimatedSizeBytes == null
                         ? "—"
                         : formatBytes(a.estimatedSizeBytes, locale)}
+                    </td>
+                    <td className="py-1.5 text-right">
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        aria-label={t("apps.uninstallAria", { name: a.name })}
+                        onClick={() => void askToUninstall(a)}
+                      >
+                        {t("apps.uninstall")}
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -103,6 +167,19 @@ export function AppsPage() {
         )}
         <p className="mt-3 text-xs text-muted">{t("apps.sizeNote")}</p>
       </section>
+
+      <ConfirmDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        danger
+        title={t("apps.confirmTitle", { name: pending?.name ?? "" })}
+        description={t("apps.confirmBody")}
+        confirmLabel={t("apps.confirmYes")}
+        cancelLabel={t("apps.cancel")}
+        onConfirm={() => void confirmUninstall()}
+      >
+        <p className="mt-3 text-xs text-muted">{t("apps.confirmNote")}</p>
+      </ConfirmDialog>
     </section>
   );
 }

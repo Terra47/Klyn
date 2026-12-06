@@ -766,6 +766,8 @@ impl From<klyn_platform::model::StartupItem> for StartupItemDto {
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct InstalledAppDto {
+    /// Identificador no inventário, usado para pedir a desinstalação.
+    pub id: String,
     pub name: String,
     /// `win32` ou `msix`.
     pub kind: String,
@@ -778,6 +780,7 @@ pub struct InstalledAppDto {
 impl From<klyn_platform::model::InstalledApp> for InstalledAppDto {
     fn from(a: klyn_platform::model::InstalledApp) -> Self {
         Self {
+            id: a.id,
             name: a.name,
             kind: match a.kind {
                 klyn_platform::model::AppKind::Win32 => "win32",
@@ -788,6 +791,34 @@ impl From<klyn_platform::model::InstalledApp> for InstalledAppDto {
             publisher: a.publisher,
             install_location: a.install_location,
             estimated_size_bytes: a.size_bytes.map(|b| b as f64),
+        }
+    }
+}
+
+/// O que a política diz sobre desinstalar um app, antes de qualquer ação.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct UninstallReviewDto {
+    pub app_id: String,
+    pub name: String,
+    /// `allow`, `confirm` (confirmação reforçada) ou `deny`.
+    pub verdict: String,
+    /// Código estável do motivo (ex.: `ProtectedApp`), traduzido pela interface.
+    pub reason: Option<String>,
+}
+
+impl UninstallReviewDto {
+    pub fn new(app_id: String, name: String, verdict: Verdict) -> Self {
+        let (verdict, reason) = match verdict {
+            Verdict::Allow => ("allow", None),
+            Verdict::RequireStrongConfirmation(r) => ("confirm", Some(format!("{r:?}"))),
+            Verdict::Deny(r) => ("deny", Some(format!("{r:?}"))),
+        };
+        Self {
+            app_id,
+            name,
+            verdict: verdict.to_owned(),
+            reason,
         }
     }
 }

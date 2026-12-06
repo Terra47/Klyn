@@ -7,7 +7,8 @@ use dto::{
     ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
     CleanupReviewItemDto, CleanupRunDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto,
     GpuDto, InstalledAppDto, MemoryDetailDto, MemoryDto, ProcessDto, QuarantineItemDto, Reading,
-    ResidueDto, ServiceDto, Snapshot, StartupItemDto, StorageStatusDto, UsageReportDto, VolumeDto,
+    ResidueDto, ServiceDto, Snapshot, StartupItemDto, StorageStatusDto, UninstallReviewDto,
+    UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -280,6 +281,71 @@ async fn list_startup_items() -> Result<Vec<StartupItemDto>, String> {
             .map_err(|e| e.to_string())?;
     items.sort_by_key(|a| a.name.to_lowercase());
     Ok(items.into_iter().map(StartupItemDto::from).collect())
+}
+
+/// Pergunta à política o que ela diz sobre desinstalar este app. Não altera nada.
+#[tauri::command]
+#[specta::specta]
+async fn review_uninstall_app(app_id: String) -> Result<UninstallReviewDto, String> {
+    let apps = tauri::async_runtime::spawn_blocking(|| platform::app_inventory().installed_apps())
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    let (name, verdict) = klyn_services::uninstall::review(&apps, &app_id, &platform::policy())
+        .map_err(|e| e.to_string())?;
+    Ok(UninstallReviewDto::new(app_id, name, verdict))
+}
+
+/// Desinstala um app: plano, aprovação pela política (confirmação reforçada obrigatória),
+/// desinstalador do próprio programa e diário. O Klyn não apaga arquivos do programa.
+#[tauri::command]
+#[specta::specta]
+async fn uninstall_app(
+    app_id: String,
+    strongly_confirmed: bool,
+    plans: State<'_, Plans>,
+    journal: State<'_, JournalState>,
+) -> Result<EndOutcomeDto, String> {
+    // Sem diário não há ação: confere antes, sem segurar o bloqueio durante a desinstalação.
+    {
+        let guard = journal
+            .0
+            .lock()
+            .map_err(|_| "diário indisponível".to_owned())?;
+        if let Err(e) = guard.as_ref() {
+            return Err(format!("diário indisponível; nada foi desinstalado ({e})"));
+        }
+    }
+    let apps = tauri::async_runtime::spawn_blocking(|| platform::app_inventory().installed_apps())
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    let plan = klyn_services::uninstall::plan_uninstall(&plans.0, &apps, &app_id)
+        .map_err(|e| e.to_string())?;
+    // O desinstalador do programa pode demorar (janela própria): roda fora da interface.
+    let (approved, result) = tauri::async_runtime::spawn_blocking(move || {
+        let policy = platform::policy();
+        klyn_services::uninstall::run_uninstall(plan, &policy, strongly_confirmed, &|id, name| {
+            platform::uninstall_app(id, name, &policy)
+        })
+        .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let status = result
+        .items()
+        .first()
+        .map(|o| o.status.clone())
+        .ok_or("resultado vazio")?;
+    let journaled = match journal.0.lock() {
+        Ok(mut guard) => guard.as_mut().is_ok_and(|store| {
+            store
+                .journal_record(&approved, &result, now_ms() as i64)
+                .is_ok()
+        }),
+        Err(_) => false,
+    };
+    Ok(EndOutcomeDto::new(&status, journaled))
 }
 
 /// Ativa ou desativa um item de inicialização do usuário. Sem diário aberto, nada é feito.
@@ -1207,6 +1273,8 @@ fn builder() -> Builder<tauri::Wry> {
         set_service_start_mode,
         restore_service_start_mode,
         set_startup_item_enabled,
+        review_uninstall_app,
+        uninstall_app,
         review_end_process,
         end_process,
         recent_activity,

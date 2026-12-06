@@ -300,6 +300,28 @@ pub fn set_startup_enabled(_item_id: &str, _enabled: bool) -> klyn_core::plan::I
     }
 }
 
+/// Desinstala um app pelo desinstalador do programa ou pela remoção de pacote do Windows.
+#[cfg(windows)]
+pub fn uninstall_app(
+    app_id: &str,
+    display_name: &str,
+    policy: &klyn_core::policy::Policy,
+) -> klyn_core::plan::ItemStatus {
+    klyn_platform_windows::uninstall_app_safely(app_id, display_name, policy)
+}
+
+#[cfg(not(windows))]
+pub fn uninstall_app(
+    _app_id: &str,
+    _display_name: &str,
+    _policy: &klyn_core::policy::Policy,
+) -> klyn_core::plan::ItemStatus {
+    klyn_core::plan::ItemStatus::Failed {
+        kind: klyn_core::plan::FailureKind::Other,
+        detail: Some("desinstalar apps não é suportado nesta plataforma".into()),
+    }
+}
+
 /// Serviços do sistema (leitura).
 #[cfg(windows)]
 pub fn service_control() -> Box<dyn klyn_platform::ServiceControl> {

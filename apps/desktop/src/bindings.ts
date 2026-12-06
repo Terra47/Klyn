@@ -27,6 +27,13 @@ export const commands = {
 	restoreServiceStartMode: (name: string) => typedError<EndOutcomeDto_Serialize, string>(__TAURI_INVOKE("restore_service_start_mode", { name })),
 	/**  Ativa ou desativa um item de inicialização do usuário. Sem diário aberto, nada é feito. */
 	setStartupItemEnabled: (itemId: string, enabled: boolean) => typedError<CleanupItemResultDto_Serialize, string>(__TAURI_INVOKE("set_startup_item_enabled", { itemId, enabled })),
+	/**  Pergunta à política o que ela diz sobre desinstalar este app. Não altera nada. */
+	reviewUninstallApp: (appId: string) => typedError<UninstallReviewDto_Serialize, string>(__TAURI_INVOKE("review_uninstall_app", { appId })),
+	/**
+	 *  Desinstala um app: plano, aprovação pela política (confirmação reforçada obrigatória),
+	 *  desinstalador do próprio programa e diário. O Klyn não apaga arquivos do programa.
+	 */
+	uninstallApp: (appId: string, stronglyConfirmed: boolean) => typedError<EndOutcomeDto_Serialize, string>(__TAURI_INVOKE("uninstall_app", { appId, stronglyConfirmed })),
 	/**  Pergunta à política o que ela diz sobre encerrar este processo. Não altera nada. */
 	reviewEndProcess: (pid: number) => typedError<EndReviewDto_Serialize, string>(__TAURI_INVOKE("review_end_process", { pid })),
 	/**
@@ -316,6 +323,8 @@ export type InstalledAppDto = InstalledAppDto_Serialize | InstalledAppDto_Deseri
 
 /**  Um aplicativo instalado (só leitura). O tamanho é a estimativa que o próprio instalador informa. */
 export type InstalledAppDto_Deserialize = {
+	/**  Identificador no inventário, usado para pedir a desinstalação. */
+	id: string,
 	name: string,
 	/**  `win32` ou `msix`. */
 	kind: string,
@@ -327,6 +336,8 @@ export type InstalledAppDto_Deserialize = {
 
 /**  Um aplicativo instalado (só leitura). O tamanho é a estimativa que o próprio instalador informa. */
 export type InstalledAppDto_Serialize = {
+	/**  Identificador no inventário, usado para pedir a desinstalação. */
+	id: string,
 	name: string,
 	/**  `win32` ou `msix`. */
 	kind: string,
@@ -608,6 +619,29 @@ export type StorageStatusDto_Serialize = {
 	filesSeen: number | null,
 	bytesSeen: number | null,
 	report: UsageReportDto | null,
+};
+
+/**  O que a política diz sobre desinstalar um app, antes de qualquer ação. */
+export type UninstallReviewDto = UninstallReviewDto_Serialize | UninstallReviewDto_Deserialize;
+
+/**  O que a política diz sobre desinstalar um app, antes de qualquer ação. */
+export type UninstallReviewDto_Deserialize = {
+	appId: string,
+	name: string,
+	/**  `allow`, `confirm` (confirmação reforçada) ou `deny`. */
+	verdict: string,
+	/**  Código estável do motivo (ex.: `ProtectedApp`), traduzido pela interface. */
+	reason?: string | null,
+};
+
+/**  O que a política diz sobre desinstalar um app, antes de qualquer ação. */
+export type UninstallReviewDto_Serialize = {
+	appId: string,
+	name: string,
+	/**  `allow`, `confirm` (confirmação reforçada) ou `deny`. */
+	verdict: string,
+	/**  Código estável do motivo (ex.: `ProtectedApp`), traduzido pela interface. */
+	reason: string | null,
 };
 
 /**  Um nó da árvore de espaço ocupado (pasta ou arquivo). */
