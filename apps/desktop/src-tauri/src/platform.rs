@@ -5,8 +5,8 @@ use klyn_core::Metric;
 #[cfg(not(windows))]
 use klyn_platform::model::{MemoryInfo, UptimeInfo, VolumeInfo};
 use klyn_platform::{
-    FileSystemScanner, GpuSource, MemoryDetailSource, PlatformError, ProcessSource, QuarantineFs,
-    SystemMetrics,
+    AppInventory, FileSystemScanner, GpuSource, MemoryDetailSource, PlatformError, ProcessSource,
+    QuarantineFs, SystemMetrics,
 };
 
 #[cfg(windows)]
@@ -188,5 +188,24 @@ impl QuarantineFs for Unsupported {
     }
     fn remove_stored(&self, _: &str) -> Result<(), PlatformError> {
         Err(PlatformError::Unsupported("quarentena nesta plataforma"))
+    }
+}
+
+#[cfg(windows)]
+pub fn app_inventory() -> Box<dyn AppInventory> {
+    Box::new(klyn_platform_windows::WindowsApps)
+}
+
+#[cfg(not(windows))]
+pub fn app_inventory() -> Box<dyn AppInventory> {
+    Box::new(Unsupported)
+}
+
+#[cfg(not(windows))]
+impl AppInventory for Unsupported {
+    fn installed_apps(&self) -> Result<Vec<klyn_platform::model::InstalledApp>, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "lista de aplicativos nesta plataforma",
+        ))
     }
 }

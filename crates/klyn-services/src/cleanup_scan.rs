@@ -155,6 +155,7 @@ mod tests {
             is_dir: false,
             is_link: false,
             size_bytes: Some(s),
+            modified_ms: None,
         }
     }
     fn env(name: &str) -> Option<String> {
@@ -198,12 +199,14 @@ mod tests {
                     is_dir: true,
                     is_link: false,
                     size_bytes: None,
+                    modified_ms: None,
                 },
                 DirEntry {
                     name: "lnk".into(),
                     is_dir: false,
                     is_link: true,
                     size_bytes: None,
+                    modified_ms: None,
                 },
             ],
         );

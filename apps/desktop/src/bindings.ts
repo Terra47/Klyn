@@ -53,6 +53,8 @@ export const commands = {
 	quarantineList: () => typedError<QuarantineItemDto[], string>(__TAURI_INVOKE("quarantine_list")),
 	/**  Devolve um item guardado ao lugar de origem, sem sobrescrever nada. */
 	quarantineRestore: (id: number | null) => typedError<null, string>(__TAURI_INVOKE("quarantine_restore", { id })),
+	/**  Procura possíveis resíduos de aplicativos desinstalados. Só leitura; nada é apagado. */
+	residueCandidates: () => typedError<ResidueDto_Serialize[], string>(__TAURI_INVOKE("residue_candidates")),
 };
 
 /* Types */
@@ -437,6 +439,29 @@ export type Reading_Deserialize = {
 export type Reading_Serialize = {
 	value: number | null,
 	unavailableReason: string | null,
+};
+
+/**  Pasta de dados que talvez seja resíduo de um aplicativo desinstalado. É uma suposição. */
+export type ResidueDto = ResidueDto_Serialize | ResidueDto_Deserialize;
+
+/**  Pasta de dados que talvez seja resíduo de um aplicativo desinstalado. É uma suposição. */
+export type ResidueDto_Deserialize = {
+	path: string,
+	name: string,
+	bytes: number | null,
+	ageDays?: number | null,
+	/**  `low` ou `medium`. */
+	confidence: string,
+};
+
+/**  Pasta de dados que talvez seja resíduo de um aplicativo desinstalado. É uma suposição. */
+export type ResidueDto_Serialize = {
+	path: string,
+	name: string,
+	bytes: number | null,
+	ageDays: number | null,
+	/**  `low` ou `medium`. */
+	confidence: string,
 };
 
 /**  Tudo o que o Painel mostra, num único pacote por amostra. */

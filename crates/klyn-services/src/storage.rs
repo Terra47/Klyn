@@ -163,6 +163,7 @@ mod tests {
             is_dir: false,
             is_link: false,
             size_bytes: Some(s),
+            modified_ms: None,
         }
     }
     fn dir(n: &str) -> DirEntry {
@@ -171,6 +172,7 @@ mod tests {
             is_dir: true,
             is_link: false,
             size_bytes: None,
+            modified_ms: None,
         }
     }
     fn tree() -> Fake {
@@ -186,6 +188,7 @@ mod tests {
                     is_dir: false,
                     is_link: true,
                     size_bytes: None,
+                    modified_ms: None,
                 },
             ],
         );

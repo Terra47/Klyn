@@ -245,6 +245,21 @@ export const en: Messages = {
       },
     },
   },
+  residues: {
+    title: "Possible app leftovers",
+    intro:
+      "Folders in AppData that match no installed application. This is a guess, not proof: portable programs, Microsoft Store apps and drivers can have folders like this. That is why Klyn only shows them and does not offer to delete. Check before any action.",
+    search: "Look for leftovers",
+    searching: "Searching...",
+    none: "No suspicious folders found.",
+    error: "Could not search: {{reason}}",
+    confidence: {
+      low: "Low confidence: it may belong to a program in use.",
+      medium: "Medium confidence: no matching installed app and untouched for over a year.",
+    },
+    age: "changed {{days}} days ago",
+    ageUnknown: "age unknown",
+  },
   quarantine: {
     title: "Quarantine",
     intro:

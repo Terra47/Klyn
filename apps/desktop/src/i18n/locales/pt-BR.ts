@@ -245,6 +245,22 @@ export const ptBR = {
       },
     },
   },
+  residues: {
+    title: "Possíveis resíduos de aplicativos",
+    intro:
+      "Pastas em AppData que não casam com nenhum aplicativo instalado. É uma suposição, não uma prova: programas portáteis, da Microsoft Store e drivers podem ter pastas assim. Por isso o Klyn só mostra; não oferece apagar. Confira antes de qualquer ação.",
+    search: "Procurar resíduos",
+    searching: "Procurando...",
+    none: "Nenhuma pasta suspeita encontrada.",
+    error: "Não foi possível procurar: {{reason}}",
+    confidence: {
+      low: "Confiança baixa: pode ser de um programa em uso.",
+      medium:
+        "Confiança média: sem aplicativo instalado correspondente e sem uso há mais de um ano.",
+    },
+    age: "alterada há {{days}} dias",
+    ageUnknown: "idade desconhecida",
+  },
   quarantine: {
     title: "Quarentena",
     intro:

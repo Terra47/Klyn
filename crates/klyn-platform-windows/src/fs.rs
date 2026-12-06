@@ -33,6 +33,11 @@ impl FileSystemScanner for WindowsScanner {
                 is_dir: meta.is_dir() && !is_link,
                 is_link,
                 size_bytes: (meta.is_file() && !is_link).then_some(meta.len()),
+                modified_ms: meta
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                    .and_then(|d| u64::try_from(d.as_millis()).ok()),
             });
         }
         Ok(out)

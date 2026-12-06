@@ -693,3 +693,31 @@ pub struct QuarantineItemDto {
     /// Quando o prazo termina e o item é apagado de vez.
     pub expires_at_ms: f64,
 }
+
+/// Pasta de dados que talvez seja resíduo de um aplicativo desinstalado. É uma suposição.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ResidueDto {
+    pub path: String,
+    pub name: String,
+    pub bytes: f64,
+    pub age_days: Option<f64>,
+    /// `low` ou `medium`.
+    pub confidence: String,
+}
+
+impl From<klyn_services::residue_scan::Residue> for ResidueDto {
+    fn from(r: klyn_services::residue_scan::Residue) -> Self {
+        Self {
+            path: r.path,
+            name: r.name,
+            bytes: r.bytes as f64,
+            age_days: r.age_days.map(|d| d as f64),
+            confidence: match r.confidence {
+                klyn_core::residue::Confidence::Low => "low",
+                klyn_core::residue::Confidence::Medium => "medium",
+            }
+            .to_owned(),
+        }
+    }
+}

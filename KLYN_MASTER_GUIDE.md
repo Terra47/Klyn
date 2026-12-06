@@ -805,7 +805,7 @@ Análise (somente leitura):
 - [x] Visualização de espaço ocupado (árvore navegável com barras proporcionais)
 - [x] Maiores pastas e arquivos
 - [x] Temporários e caches de categorias documentadas (`klyn-core::cleanup`: temporários do usuário, despejos de falha, relatórios de erro, cache de sombreadores, miniaturas, temporários do Windows; só medição, nada é apagado)
-- [ ] Resíduos de aplicativos (com confiança)
+- [x] Resíduos de aplicativos (com confiança): pastas em AppData sem aplicativo instalado correspondente, com confiança baixa ou média pela idade (`klyn-core::residue`); só mostra, não oferece apagar
 
 Limpeza:
 - [x] Geração de plano com pré-visualização item a item (marcar itens, revisar o plano com o veredito da política, confirmar)
@@ -1053,3 +1053,4 @@ Antes das fases seguintes:
 | 1.43 | 2026-12-06 | Fase 6 (fatia 5): motor de quarentena sem interface: barreira de categoria, porta `QuarantineFs` + `DiskQuarantine`, tabela `quarantine`, plano/aprovação/execução/restauração/limpeza do prazo em `klyn-services::cleanup` | Claude |
 | 1.44 | 2026-12-06 | Fase 6 (fatia 6): limpeza ligada à interface: marcar itens, revisar o plano, mover para a quarentena (diário gravado), lista da quarentena com restauração e fim do prazo | Claude |
 | 1.45 | 2026-12-06 | Fase 6 (fatia 7): restaurar da quarentena e apagar no fim do prazo gravados no diário (`journal_event`, sem alterar o contrato dos planos); nomes das operações na Atividade recente | Claude |
+| 1.46 | 2026-12-06 | Fase 6 (fatia 8): possíveis resíduos de aplicativos (somente leitura, com confiança e aviso de que é suposição); porta de diretório passa a informar a data de modificação | Claude |

@@ -13,6 +13,7 @@ import { Checkbox } from "../components/ui/Checkbox";
 import { PlanPreview } from "../components/ui/PlanPreview";
 import { useToast } from "../components/ui/Toast";
 import { QuarantineList } from "./QuarantineList";
+import { ResiduesPanel } from "./ResiduesPanel";
 import { formatBytes, formatNumber } from "../format";
 
 /** Nó com números sempre presentes (a ponte marca como anuláveis os tipos recursivos). */
@@ -310,6 +311,8 @@ export function StoragePage() {
           onCancel={() => setReview(null)}
         />
       )}
+
+      <ResiduesPanel />
 
       <QuarantineList refreshKey={refreshKey} onChanged={() => setRefreshKey((k) => k + 1)} />
 

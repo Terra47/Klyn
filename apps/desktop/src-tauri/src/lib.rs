@@ -6,8 +6,8 @@ mod platform;
 use dto::{
     ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
     CleanupReviewItemDto, CleanupRunDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto,
-    GpuDto, MemoryDetailDto, MemoryDto, ProcessDto, QuarantineItemDto, Reading, Snapshot,
-    StorageStatusDto, UsageReportDto, VolumeDto,
+    GpuDto, MemoryDetailDto, MemoryDto, ProcessDto, QuarantineItemDto, Reading, ResidueDto,
+    Snapshot, StorageStatusDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -791,6 +791,27 @@ async fn quarantine_restore(id: f64, journal: State<'_, JournalState>) -> Result
         .map_err(|e| e.to_string())
 }
 
+/// Procura possíveis resíduos de aplicativos desinstalados. Só leitura; nada é apagado.
+#[tauri::command]
+#[specta::specta]
+async fn residue_candidates() -> Result<Vec<ResidueDto>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let scanner = platform::file_scanner();
+        let apps = platform::app_inventory();
+        let cancel = AtomicBool::new(false);
+        klyn_services::residue_scan::find_residues(
+            scanner.as_ref(),
+            apps.as_ref(),
+            &env_var,
+            now_ms() as u64,
+            &cancel,
+        )
+        .map(|v| v.into_iter().map(ResidueDto::from).collect())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         set_window_visible,
@@ -812,7 +833,8 @@ fn builder() -> Builder<tauri::Wry> {
         cleanup_review,
         cleanup_run,
         quarantine_list,
-        quarantine_restore
+        quarantine_restore,
+        residue_candidates
     ])
 }
 

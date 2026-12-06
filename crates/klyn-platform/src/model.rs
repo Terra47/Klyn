@@ -78,6 +78,8 @@ pub struct DirEntry {
     /// Link simbólico, junction ou outro ponto de reanálise: nunca é seguido.
     pub is_link: bool,
     pub size_bytes: Option<u64>,
+    /// Última modificação, em milissegundos desde 1970 (UTC), quando o sistema informa.
+    pub modified_ms: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
