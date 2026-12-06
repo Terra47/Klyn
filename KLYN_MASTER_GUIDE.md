@@ -816,8 +816,8 @@ Limpeza:
 - [x] Diário completo (limpeza por plano; restaurar e apagar no fim do prazo como eventos do diário, `journal_event`)
 
 Qualidade:
-- [ ] Testes com árvores de arquivos de exemplo
-- [ ] Testes de que nada fora das categorias é tocado (barreira `CleanupCategory::check_item` e plano que recusa itens fora da categoria já testados; falta teste de ponta a ponta)
+- [x] Testes com árvores de arquivos de exemplo (`klyn-services/tests/cleanup_e2e.rs`, em disco de verdade, roda no CI do Windows)
+- [x] Testes de que nada fora das categorias é tocado (barreira `check_item`, plano que recusa itens de fora e teste de ponta a ponta)
 - [ ] **Portão da Fase 6 — aprovação do Terra**
 
 Futuro (não nesta fase, perguntar quando chegar): duplicados, leitura de MFT.
@@ -1054,3 +1054,4 @@ Antes das fases seguintes:
 | 1.44 | 2026-12-06 | Fase 6 (fatia 6): limpeza ligada à interface: marcar itens, revisar o plano, mover para a quarentena (diário gravado), lista da quarentena com restauração e fim do prazo | Claude |
 | 1.45 | 2026-12-06 | Fase 6 (fatia 7): restaurar da quarentena e apagar no fim do prazo gravados no diário (`journal_event`, sem alterar o contrato dos planos); nomes das operações na Atividade recente | Claude |
 | 1.46 | 2026-12-06 | Fase 6 (fatia 8): possíveis resíduos de aplicativos (somente leitura, com confiança e aviso de que é suposição); porta de diretório passa a informar a data de modificação | Claude |
+| 1.47 | 2026-12-06 | Fase 6 (fatia 9): teste de ponta a ponta da limpeza com quarentena em disco de verdade (Windows): só o selecionado move, nada fora da categoria é tocado, restaura sem sobrescrever, fim do prazo só dentro da quarentena | Claude |

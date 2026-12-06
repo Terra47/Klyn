@@ -10,5 +10,9 @@ klyn-core = { version = "0.1.0", path = "../klyn-core" }
 klyn-platform = { version = "0.1.0", path = "../klyn-platform" }
 thiserror = "2"
 
+[dev-dependencies]
+klyn-platform-windows = { version = "0.1.0", path = "../klyn-platform-windows" }
+tempfile = "3.27.0"
+
 [lints]
 workspace = true

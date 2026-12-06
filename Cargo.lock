@@ -1780,6 +1780,8 @@ version = "0.1.0"
 dependencies = [
  "klyn-core",
  "klyn-platform",
+ "klyn-platform-windows",
+ "tempfile",
  "thiserror 2.0.21",
 ]
 
