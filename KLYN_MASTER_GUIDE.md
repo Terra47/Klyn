@@ -808,7 +808,7 @@ Análise (somente leitura):
 - [ ] Resíduos de aplicativos (com confiança)
 
 Limpeza:
-- [ ] Geração de plano com pré-visualização item a item
+- [ ] Geração de plano com pré-visualização item a item (listagem dos itens por categoria pronta, só leitura; falta selecionar e gerar o plano)
 - [ ] Lixeira quando possível; quarentena do Klyn caso contrário
 - [ ] Restauração da quarentena
 - [ ] Execução elevada só para pastas do sistema
@@ -1049,3 +1049,4 @@ Antes das fases seguintes:
 | 1.39 | 2026-12-06 | Fase 6 (fatia 2): página Armazenamento (escolha de volume, progresso, cancelar, árvore navegável, maiores arquivos); prazo da quarentena fixado em 7 dias | Claude |
 | 1.40 | 2026-12-06 | Prazo da quarentena configurável (7 dias padrão, 30 dias, 3 meses) em Configurações, gravado nas configurações do app | Claude |
 | 1.41 | 2026-12-06 | Fase 6 (fatia 3): categorias de limpeza documentadas (`klyn-core::cleanup`, validadas pela política) e medição somente leitura (`klyn-services::cleanup_scan`), exibidas na página Armazenamento | Claude |
+| 1.42 | 2026-12-06 | Fase 6 (fatia 4): pré-visualização dos itens de cada categoria de limpeza (somente leitura) | Claude |

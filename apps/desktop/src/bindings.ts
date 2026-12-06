@@ -40,6 +40,8 @@ export const commands = {
 	setQuarantineRetention: (code: string) => typedError<null, string>(__TAURI_INVOKE("set_quarantine_retention", { code })),
 	/**  Mede as categorias de limpeza documentadas (só leitura; nada é apagado). */
 	cleanupOverview: () => typedError<CleanupCategoryDto_Serialize[], string>(__TAURI_INVOKE("cleanup_overview")),
+	/**  Lista os itens de uma categoria de limpeza para pré-visualização. Só leitura. */
+	cleanupCandidates: (category: string) => typedError<CleanupCandidateDto[], string>(__TAURI_INVOKE("cleanup_candidates", { category })),
 };
 
 /* Types */
@@ -68,6 +70,16 @@ export type ActivityDto_Serialize = {
 	/**  `succeeded`, `skipped` ou `failed`. */
 	status: string,
 	failure: string | null,
+};
+
+/**  Um item candidato à limpeza, para pré-visualização (nada é apagado ao listar). */
+export type CleanupCandidateDto = {
+	path: string,
+	name: string,
+	isDir: boolean,
+	bytes: number | null,
+	files: number | null,
+	partial: boolean,
 };
 
 /**  Quanto uma categoria de limpeza documentada ocupa agora (medição somente leitura). */

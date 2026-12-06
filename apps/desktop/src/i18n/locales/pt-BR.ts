@@ -201,6 +201,9 @@ export const ptBR = {
       title: "Candidatos à limpeza",
       intro:
         "Só estas categorias documentadas podem ser limpas, e só depois de você ver cada item e aprovar. Por enquanto o Klyn apenas mede: nada é apagado.",
+      showItems: "Ver itens",
+      hideItems: "Ocultar itens",
+      noItems: "Nada encontrado nesta categoria.",
       elevation: "Precisa de permissão de administrador para limpar.",
       partial: "Parte não pôde ser lida; o total pode ser maior.",
       cat: {

@@ -4,9 +4,9 @@ mod dto;
 mod platform;
 
 use dto::{
-    ActivityDto, CleanupCategoryDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto, GpuDto,
-    MemoryDetailDto, MemoryDto, ProcessDto, Reading, Snapshot, StorageStatusDto, UsageReportDto,
-    VolumeDto,
+    ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CpuSample, EndOutcomeDto, EndReviewDto,
+    FindingDto, GpuDto, MemoryDetailDto, MemoryDto, ProcessDto, Reading, Snapshot,
+    StorageStatusDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -538,6 +538,24 @@ async fn cleanup_overview() -> Result<Vec<CleanupCategoryDto>, String> {
     .map_err(|e| e.to_string())
 }
 
+/// Lista os itens de uma categoria de limpeza para pré-visualização. Só leitura.
+#[tauri::command]
+#[specta::specta]
+async fn cleanup_candidates(category: String) -> Result<Vec<CleanupCandidateDto>, String> {
+    let cat = klyn_core::cleanup::category(&category).ok_or("categoria desconhecida")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let scanner = platform::file_scanner();
+        let cancel = AtomicBool::new(false);
+        let env = |name: &str| std::env::var(name).ok();
+        klyn_services::cleanup_scan::list_candidates(scanner.as_ref(), cat, &env, &cancel)
+            .into_iter()
+            .map(CleanupCandidateDto::from)
+            .collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         set_window_visible,
@@ -554,7 +572,8 @@ fn builder() -> Builder<tauri::Wry> {
         cancel_storage_scan,
         get_quarantine_retention,
         set_quarantine_retention,
-        cleanup_overview
+        cleanup_overview,
+        cleanup_candidates
     ])
 }
 

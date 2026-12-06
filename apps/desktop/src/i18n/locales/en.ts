@@ -205,6 +205,9 @@ export const en: Messages = {
       title: "Cleanup candidates",
       intro:
         "Only these documented categories can be cleaned, and only after you review each item and approve. For now Klyn only measures: nothing is deleted.",
+      showItems: "View items",
+      hideItems: "Hide items",
+      noItems: "Nothing found in this category.",
       elevation: "Needs administrator permission to clean.",
       partial: "Part could not be read; the total may be larger.",
       cat: {

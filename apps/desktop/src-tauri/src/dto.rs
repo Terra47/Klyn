@@ -626,3 +626,28 @@ impl From<klyn_services::cleanup_scan::CategoryUsage> for CleanupCategoryDto {
         }
     }
 }
+
+/// Um item candidato à limpeza, para pré-visualização (nada é apagado ao listar).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupCandidateDto {
+    pub path: String,
+    pub name: String,
+    pub is_dir: bool,
+    pub bytes: f64,
+    pub files: f64,
+    pub partial: bool,
+}
+
+impl From<klyn_services::cleanup_scan::Candidate> for CleanupCandidateDto {
+    fn from(c: klyn_services::cleanup_scan::Candidate) -> Self {
+        Self {
+            path: c.path,
+            name: c.name,
+            is_dir: c.is_dir,
+            bytes: c.bytes as f64,
+            files: c.files as f64,
+            partial: c.partial,
+        }
+    }
+}

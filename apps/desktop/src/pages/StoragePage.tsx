@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
+  type CleanupCandidateDto as Candidate,
   type CleanupCategoryDto_Serialize as Category,
   type StorageStatusDto_Serialize as Status,
   type UsageNodeDto,
@@ -57,6 +58,8 @@ export function StoragePage() {
   const [error, setError] = useState<string | null>(null);
   const [trail, setTrail] = useState<string[]>([]);
   const [categories, setCategories] = useState<Category[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [items, setItems] = useState<Candidate[] | null>(null);
 
   useEffect(() => {
     void commands.listVolumes().then((r) => {
@@ -81,6 +84,21 @@ export function StoragePage() {
     }, 500);
     return () => window.clearInterval(timer);
   }, [running]);
+
+  const toggle = useCallback(
+    async (id: string) => {
+      if (open === id) {
+        setOpen(null);
+        return;
+      }
+      setOpen(id);
+      setItems(null);
+      const r = await commands.cleanupCandidates(id);
+      if (r.status === "ok") setItems(r.data);
+      else setError(r.error);
+    },
+    [open],
+  );
 
   const start = useCallback(async (root: string) => {
     setError(null);
@@ -156,6 +174,41 @@ export function StoragePage() {
                   </span>
                 </div>
                 <p className="text-xs text-muted">{t(`storage.cleanup.cat.${c.id}.what`)}</p>
+                {c.path !== null && (
+                  <Button
+                    variant="ghost"
+                    className="mt-1 px-2 py-1 text-xs"
+                    aria-expanded={open === c.id}
+                    onClick={() => void toggle(c.id)}
+                  >
+                    {open === c.id
+                      ? t("storage.cleanup.hideItems")
+                      : t("storage.cleanup.showItems")}
+                  </Button>
+                )}
+                {open === c.id && (
+                  <div className="mt-1 rounded-md border border-border p-3">
+                    {items === null ? (
+                      <p className="text-xs text-muted">{t("cpu.waiting")}</p>
+                    ) : items.length === 0 ? (
+                      <p className="text-xs text-muted">{t("storage.cleanup.noItems")}</p>
+                    ) : (
+                      <ul className="flex flex-col gap-1 text-xs">
+                        {items.map((i) => (
+                          <li key={i.path} className="flex justify-between gap-3">
+                            <span className="truncate" title={i.path}>
+                              {i.name}
+                              {i.isDir ? " \\" : ""}
+                            </span>
+                            <span className="shrink-0 tabular-nums text-muted">
+                              {formatBytes(i.bytes ?? 0, locale)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
                 {(c.needsElevation || c.partial) && (
                   <p className="text-xs text-muted">
                     {c.needsElevation ? t("storage.cleanup.elevation") : ""}{" "}
