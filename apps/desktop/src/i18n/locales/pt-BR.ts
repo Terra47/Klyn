@@ -123,6 +123,13 @@ export const ptBR = {
     criterion:
       "Destaque: processo com memória residente (working set) a partir de {{limit}}. O critério é só este; ele não significa que o processo esteja com problema. Memória por processo é um valor real do sistema; uso de CPU por processo ainda não é exibido.",
   },
+  activity: {
+    title: "Atividade recente",
+    none: "Nenhuma ação registrada ainda. Tudo o que o Klyn alterar aparece aqui, vindo do diário.",
+    unavailable: "Diário indisponível: {{reason}}",
+    op: { end_process: "Encerrar processo" },
+    status: { succeeded: "Concluída", skipped: "Ignorada", failed: "Falhou" },
+  },
   findings: {
     title: "Achados",
     none: "Nenhum achado agora: nenhuma regra abaixo foi atingida.",

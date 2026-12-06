@@ -761,7 +761,7 @@ Dashboard:
 - [x] Resumo CPU, GPU, RAM, discos, uptime (com unidades e janelas)
 - [x] Temperaturas quando suportadas; "não disponível" quando não (hoje sempre "indisponível", com o motivo; NVML só se a Terra aprovar a dependência da Fase 4)
 - [x] Achados com regra visível e link para o módulo (CPU e memória >90% por 5 min, disco >90%)
-- [ ] Atividade recente (a partir do diário)
+- [x] Atividade recente no Painel (últimas 8 ações do diário, somente leitura; vazio e erro explícitos)
 
 Performance:
 - [x] Gráficos em tempo real (CPU, RAM, GPU) no Painel; gráficos detalhados ficam na página Desempenho com CPU por processo
@@ -1040,3 +1040,4 @@ Antes das fases seguintes:
 | 1.31 | 2026-11-02 | Fase 4 (fatia 7): diagnóstico de processo com CPU alta sustentada (`ProcessDiagnostics`, limite 25 % / 5 min — padrão proposto, ajustável pela Terra); corrige texto em inglês de `performance.cpuWarming` | Claude |
 | 1.32 | 2026-11-02 | Fase 4 (fatia 8): medição de consumo em repouso no CI (`scripts/measure-budget.ps1`); **corrige defeito real**: o .exe de release não abria (manifesto embutido com acentos = XML inválido); 1ª medição: CPU 0,66 %, RAM 347 MB (árvore com WebView2) | Claude |
 | 1.33 | 2026-11-02 | Fase 4: decisão da Terra (D20): orçamento de consumo vale para o processo Rust; `measure-budget.ps1` separa processo Rust e árvore com WebView2 e agora falha o CI (`-Enforce`); 1ª medição: Rust 0,07 % CPU / 36 MB, árvore 350 MB | Claude |
+| 1.34 | 2026-11-03 | Fase 4 (fatia 10): "Atividade recente" no Painel a partir do diário (`Store::journal_recent`, comando `recent_activity`, limite 50); resta só a comparação manual e o portão | Claude |

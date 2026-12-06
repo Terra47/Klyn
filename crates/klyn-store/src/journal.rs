@@ -107,6 +107,29 @@ impl Store {
         Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
     }
 
+    /// As `limit` entradas mais recentes, da mais nova para a mais antiga (atividade recente).
+    pub fn journal_recent(&self, limit: u32) -> Result<Vec<JournalEntry>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, recorded_at_ms, plan_id, item_id, operation_kind, target,
+                    status, failure_kind, detail
+             FROM journal ORDER BY id DESC LIMIT ?1",
+        )?;
+        let rows = stmt.query_map(params![limit], |r| {
+            Ok(JournalEntry {
+                id: r.get(0)?,
+                recorded_at_ms: r.get(1)?,
+                plan_id: r.get::<_, i64>(2)? as u64,
+                item_id: r.get(3)?,
+                operation_kind: r.get(4)?,
+                target: r.get(5)?,
+                status: r.get(6)?,
+                failure_kind: r.get(7)?,
+                detail: r.get(8)?,
+            })
+        })?;
+        Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+    }
+
     /// Todas as entradas, para exportação completa.
     pub fn journal_export(&self) -> Result<Vec<JournalEntry>> {
         let mut all = Vec::new();
@@ -187,6 +210,18 @@ mod tests {
         assert_eq!(e[1].status, "failed");
         assert_eq!(e[1].failure_kind.as_deref(), Some("AccessDenied"));
         assert_eq!(e[1].plan_id, 7);
+        Ok(())
+    }
+
+    #[test]
+    fn recent_returns_newest_first_and_respects_limit() -> Result<()> {
+        let mut s = Store::open_in_memory()?;
+        let plan = approved();
+        s.journal_record(&plan, &result(&plan), 1000)?;
+        let recent = s.journal_recent(1)?;
+        assert_eq!(recent.len(), 1);
+        assert_eq!(recent[0].item_id, 2);
+        assert_eq!(s.journal_recent(10)?.len(), 2);
         Ok(())
     }
 

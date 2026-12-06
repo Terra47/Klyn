@@ -19,9 +19,38 @@ export const commands = {
 	 *  `strongly_confirmed` só vale se a interface mostrou a confirmação reforçada ao usuário.
 	 */
 	endProcess: (pid: number, stronglyConfirmed: boolean) => typedError<EndOutcomeDto_Serialize, string>(__TAURI_INVOKE("end_process", { pid, stronglyConfirmed })),
+	/**  Últimas ações registradas no diário. Sem diário, a lista vem vazia com o motivo no erro. */
+	recentActivity: (limit: number) => typedError<ActivityDto_Serialize[], string>(__TAURI_INVOKE("recent_activity", { limit })),
 };
 
 /* Types */
+/**  Uma linha da atividade recente (vem do diário; nunca editada). */
+export type ActivityDto = ActivityDto_Serialize | ActivityDto_Deserialize;
+
+/**  Uma linha da atividade recente (vem do diário; nunca editada). */
+export type ActivityDto_Deserialize = {
+	/**  Milissegundos desde a época Unix. */
+	recordedAtMs: number | null,
+	/**  Tipo da operação, por exemplo `end_process`. */
+	operation: string,
+	target: string,
+	/**  `succeeded`, `skipped` ou `failed`. */
+	status: string,
+	failure?: string | null,
+};
+
+/**  Uma linha da atividade recente (vem do diário; nunca editada). */
+export type ActivityDto_Serialize = {
+	/**  Milissegundos desde a época Unix. */
+	recordedAtMs: number | null,
+	/**  Tipo da operação, por exemplo `end_process`. */
+	operation: string,
+	target: string,
+	/**  `succeeded`, `skipped` ou `failed`. */
+	status: string,
+	failure: string | null,
+};
+
 export type CpuSample = CpuSample_Serialize | CpuSample_Deserialize;
 
 export type CpuSample_Deserialize = {

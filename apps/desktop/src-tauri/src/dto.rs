@@ -304,6 +304,32 @@ pub struct FindingDto {
     pub module: String,
 }
 
+/// Uma linha da atividade recente (vem do diário; nunca editada).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ActivityDto {
+    /// Milissegundos desde a época Unix.
+    pub recorded_at_ms: f64,
+    /// Tipo da operação, por exemplo `end_process`.
+    pub operation: String,
+    pub target: String,
+    /// `succeeded`, `skipped` ou `failed`.
+    pub status: String,
+    pub failure: Option<String>,
+}
+
+impl From<klyn_store::JournalEntry> for ActivityDto {
+    fn from(e: klyn_store::JournalEntry) -> Self {
+        Self {
+            recorded_at_ms: e.recorded_at_ms as f64,
+            operation: e.operation_kind,
+            target: e.target,
+            status: e.status,
+            failure: e.failure_kind,
+        }
+    }
+}
+
 /// Tudo o que o Painel mostra, num único pacote por amostra.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]

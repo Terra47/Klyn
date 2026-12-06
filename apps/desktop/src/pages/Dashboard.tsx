@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
+  type ActivityDto,
   type Reading_Deserialize as Reading,
   type Snapshot_Deserialize as Snapshot,
 } from "../bindings";
@@ -43,6 +44,8 @@ export function Dashboard() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [history, setHistory] = useState<History>(EMPTY_HISTORY);
   const [error, setError] = useState<string | null>(null);
+  const [activity, setActivity] = useState<ActivityDto[] | null>(null);
+  const [activityError, setActivityError] = useState<string | null>(null);
 
   // Transmissão de amostras vinda do núcleo Rust.
   useEffect(() => {
@@ -69,6 +72,26 @@ export function Dashboard() {
     const report = () => void commands.setWindowVisible(document.visibilityState === "visible");
     document.addEventListener("visibilitychange", report);
     return () => document.removeEventListener("visibilitychange", report);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const result = await commands.recentActivity(8);
+      if (!alive) return;
+      if (result.status === "ok") {
+        setActivity(result.data);
+        setActivityError(null);
+      } else {
+        setActivityError(result.error);
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 30_000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
   }, []);
 
   const locale = i18n.language;
@@ -220,6 +243,47 @@ export function Dashboard() {
                 </li>
               );
             })}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="atividade" className="flex flex-col gap-3">
+        <h2 id="atividade" className="text-xs font-medium uppercase tracking-widest text-muted">
+          {t("activity.title")}
+        </h2>
+        {activityError ? (
+          <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+            {t("activity.unavailable", { reason: activityError })}
+          </p>
+        ) : activity === null ? (
+          <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+            {t("cpu.waiting")}
+          </p>
+        ) : activity.length === 0 ? (
+          <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+            {t("activity.none")}
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface">
+            {activity.map((a, i) => (
+              <li
+                key={`${a.recordedAtMs}:${i}`}
+                className="flex items-start justify-between gap-4 p-4"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {t(`activity.op.${a.operation}`, { defaultValue: a.operation })}: {a.target}
+                  </p>
+                  <p className="mt-1 text-xs text-muted">
+                    {a.recordedAtMs == null ? "—" : new Date(a.recordedAtMs).toLocaleString(locale)}
+                    {a.failure ? ` · ${a.failure}` : ""}
+                  </p>
+                </div>
+                <span className="shrink-0 text-sm text-muted">
+                  {t(`activity.status.${a.status}`)}
+                </span>
+              </li>
+            ))}
           </ul>
         )}
       </section>

@@ -4,8 +4,8 @@ mod dto;
 mod platform;
 
 use dto::{
-    CpuSample, EndOutcomeDto, EndReviewDto, FindingDto, GpuDto, MemoryDto, ProcessDto, Reading,
-    Snapshot, VolumeDto,
+    ActivityDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto, GpuDto, MemoryDto, ProcessDto,
+    Reading, Snapshot, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -327,6 +327,26 @@ async fn end_process(
     Ok(EndOutcomeDto::new(&status, journaled))
 }
 
+/// Últimas ações registradas no diário. Sem diário, a lista vem vazia com o motivo no erro.
+#[tauri::command]
+#[specta::specta]
+async fn recent_activity(
+    limit: u32,
+    journal: State<'_, JournalState>,
+) -> Result<Vec<ActivityDto>, String> {
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "diário indisponível".to_owned())?;
+    let store = guard
+        .as_ref()
+        .map_err(|e| format!("diário indisponível ({e})"))?;
+    store
+        .journal_recent(limit.min(50))
+        .map(|rows| rows.into_iter().map(ActivityDto::from).collect())
+        .map_err(|e| e.to_string())
+}
+
 fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         set_window_visible,
@@ -334,7 +354,8 @@ fn builder() -> Builder<tauri::Wry> {
         stream_snapshot,
         list_processes,
         review_end_process,
-        end_process
+        end_process,
+        recent_activity
     ])
 }
 

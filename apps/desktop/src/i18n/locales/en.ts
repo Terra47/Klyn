@@ -127,6 +127,13 @@ export const en: Messages = {
     criterion:
       "Flag: process with resident memory (working set) of {{limit}} or more. That is the only criterion; it does not mean the process has a problem. Per-process memory is a real system value; per-process CPU usage is not shown yet.",
   },
+  activity: {
+    title: "Recent activity",
+    none: "No actions recorded yet. Everything Klyn changes shows up here, read from the journal.",
+    unavailable: "Journal unavailable: {{reason}}",
+    op: { end_process: "End process" },
+    status: { succeeded: "Done", skipped: "Skipped", failed: "Failed" },
+  },
   findings: {
     title: "Findings",
     none: "No findings right now: none of the rules below was met.",
