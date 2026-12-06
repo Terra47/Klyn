@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type MemoryDetailDto_Deserialize as Detail } from "../bindings";
+import {
+  commands,
+  type MemoryDetailDto_Deserialize as Detail,
+  type ProcessDto_Serialize as Proc,
+} from "../bindings";
 import { formatBytes, formatNumber } from "../format";
 
 type Reading = Detail["standbyBytes"];
@@ -45,12 +49,13 @@ export function MemoryPage() {
   const locale = i18n.language;
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [procs, setProcs] = useState<Proc[] | null>(null);
 
   useEffect(() => {
     let alive = true;
     const load = async () => {
       if (document.hidden) return;
-      const result = await commands.memoryDetail();
+      const [result, list] = await Promise.all([commands.memoryDetail(), commands.listProcesses()]);
       if (!alive) return;
       if (result.status === "ok") {
         setDetail(result.data);
@@ -58,6 +63,7 @@ export function MemoryPage() {
       } else {
         setError(result.error);
       }
+      if (list.status === "ok") setProcs(list.data);
     };
     void load();
     const timer = window.setInterval(() => void load(), 5000);
@@ -69,6 +75,13 @@ export function MemoryPage() {
 
   const commitPct = detail?.commitPercent ?? null;
   const paging = detail?.pagesInputPerSec.value ?? null;
+  const top = (procs ?? [])
+    .filter((p) => (p.privateBytes ?? p.workingSetBytes) != null)
+    .sort(
+      (a, b) =>
+        (b.privateBytes ?? b.workingSetBytes ?? 0) - (a.privateBytes ?? a.workingSetBytes ?? 0),
+    )
+    .slice(0, 15);
 
   return (
     <section className="flex flex-col gap-6">
@@ -212,6 +225,60 @@ export function MemoryPage() {
               <p className="mt-1 text-xs text-muted">{t("memory.pagingWhy")}</p>
             </div>
           </div>
+
+          <section
+            aria-labelledby="processos"
+            className="rounded-lg border border-border bg-surface p-5"
+          >
+            <h2 id="processos" className="text-xs font-medium uppercase tracking-widest text-muted">
+              {t("memory.processes")}
+            </h2>
+            <p className="mt-2 text-xs text-muted">{t("memory.processesWhy")}</p>
+            {procs === null ? (
+              <p className="mt-3 text-sm text-muted">{t("cpu.waiting")}</p>
+            ) : (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="text-xs text-muted">
+                      <th className="py-1 pr-3 font-medium">{t("memory.colName")}</th>
+                      <th className="py-1 pr-3 text-right font-medium">{t("memory.colPrivate")}</th>
+                      <th className="py-1 pr-3 text-right font-medium">{t("memory.colWorking")}</th>
+                      <th className="py-1 font-medium">{t("memory.colGrowth")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {top.map((p) => (
+                      <tr key={p.pid} className="border-t border-border">
+                        <td className="py-1.5 pr-3">
+                          {p.name} <span className="text-xs text-muted">({p.pid})</span>
+                        </td>
+                        <td className="py-1.5 pr-3 text-right tabular-nums">
+                          {p.privateBytes == null ? "—" : fmt(p.privateBytes, locale)}
+                        </td>
+                        <td className="py-1.5 pr-3 text-right tabular-nums">
+                          {p.workingSetBytes == null ? "—" : fmt(p.workingSetBytes, locale)}
+                        </td>
+                        <td className="py-1.5">
+                          {p.growthBytesPerMinute != null && p.growthObservedMinutes != null ? (
+                            <span className="rounded border border-border px-1.5 py-0.5 text-xs">
+                              {t("memory.growing", {
+                                rate: fmt(p.growthBytesPerMinute, locale),
+                                minutes: formatNumber(p.growthObservedMinutes, locale),
+                              })}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-muted">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <p className="mt-3 text-xs text-muted">{t("memory.growthRule")}</p>
+          </section>
 
           <section
             aria-labelledby="explica"

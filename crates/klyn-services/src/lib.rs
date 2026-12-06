@@ -174,6 +174,7 @@ mod tests {
                 image_name: name.into(),
                 path: Access::Denied,
                 working_set_bytes: Access::Denied,
+                private_bytes: Access::Denied,
                 threads: Access::Denied,
                 cpu_time_100ns: Access::Denied,
             };

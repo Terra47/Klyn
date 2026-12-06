@@ -171,6 +171,13 @@ pub struct ProcessDto {
     pub path: Option<String>,
     /// Memória residente (working set) em bytes.
     pub working_set_bytes: Option<f64>,
+    /// Memória privada (a que não é compartilhada) em bytes.
+    pub private_bytes: Option<f64>,
+    /// Taxa de crescimento da memória privada, em bytes por minuto, quando a regra de indício
+    /// de vazamento foi atingida (`klyn-core::memory_trend`).
+    pub growth_bytes_per_minute: Option<f64>,
+    /// Quantos minutos de leituras sustentam esse indício.
+    pub growth_observed_minutes: Option<f64>,
     pub threads: Option<u32>,
     /// Tempo de CPU acumulado, em unidades de 100 ns (a interface não o mostra; o percentual vem do Rust).
     #[serde(skip)]
@@ -197,17 +204,21 @@ impl From<ProcessInfo> for ProcessDto {
         let (path, d1) = available(p.path);
         let (ws, d2) = available(p.working_set_bytes);
         let (threads, d3) = available(p.threads);
+        let (private, d5) = available(p.private_bytes);
         let (cpu_time, d4) = available(p.cpu_time_100ns);
         Self {
             pid: p.pid,
             name: p.image_name,
             path,
             working_set_bytes: ws.map(|b| b as f64),
+            private_bytes: private.map(|b| b as f64),
+            growth_bytes_per_minute: None,
+            growth_observed_minutes: None,
             threads,
             cpu_time_100ns: cpu_time,
             cpu_percent: None,
             high_cpu_seconds: None,
-            partly_denied: d1 || d2 || d3 || d4,
+            partly_denied: d1 || d2 || d3 || d4 || d5,
         }
     }
 }
@@ -507,6 +518,7 @@ mod tests {
             image_name: "System".into(),
             path: Access::Denied,
             working_set_bytes: Access::Available(1024),
+            private_bytes: Access::Denied,
             threads: Access::Unavailable { reason: "x".into() },
             cpu_time_100ns: Access::Denied,
         });

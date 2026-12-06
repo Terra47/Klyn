@@ -64,6 +64,8 @@ pub struct ProcessInfo {
     pub image_name: String,
     pub path: Access<String>,
     pub working_set_bytes: Access<u64>,
+    /// Memória privada (commit do processo), a que não é compartilhada com outros.
+    pub private_bytes: Access<u64>,
     pub threads: Access<u32>,
     /// Tempo de CPU acumulado (núcleo + usuário), em unidades de 100 ns.
     pub cpu_time_100ns: Access<u64>,

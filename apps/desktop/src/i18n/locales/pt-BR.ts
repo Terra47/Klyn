@@ -168,6 +168,16 @@ export const ptBR = {
       'Memória "em uso" alta é normal no Windows: ele usa a RAM livre como cache para o computador ficar mais rápido e devolve na hora que um programa pede. O que importa é o commit e a paginação.',
     explainNoClean:
       'O Klyn não "limpa a RAM": isso não acelera nada e só força o Windows a recarregar dados do disco. Se faltar memória de verdade, a saída segura é fechar programas pesados (veja Desempenho) ou adicionar RAM.',
+    processes: "Consumo por processo",
+    processesWhy:
+      "Os 15 que mais usam memória privada (a que só o processo usa). Memória em uso por um programa aberto é normal; o que importa é se está crescendo sem parar.",
+    colName: "Processo",
+    colPrivate: "Privada",
+    colWorking: "Em RAM",
+    colGrowth: "Crescimento",
+    growing: "+{{rate}}/min há {{minutes}} min",
+    growthRule:
+      "Indício de vazamento: a memória privada subiu pelo menos 50 MiB em 10 min ou mais, de forma estável (R² ≥ 0,9). É um indício, não prova: um programa pode estar só carregando dados. O Klyn não fecha nada sozinho; se decidir fechar, use a tela Desempenho, que mostra o que será afetado. Processos críticos do Windows são protegidos e nunca podem ser encerrados.",
     source: "Fonte: {{source}}",
   },
   activity: {

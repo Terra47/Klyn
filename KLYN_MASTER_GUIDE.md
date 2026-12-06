@@ -782,12 +782,12 @@ Qualidade:
 ### FASE 5 — Memória e processos · P
 
 - [x] Uso, standby, comprimida, commit e limite de commit (página Memória; o que o sistema não informa aparece como "indisponível" com o motivo)
-- [ ] Consumo por processo (working set, private bytes)
-- [ ] Tendência de crescimento por processo (possível vazamento) com explicação
+- [x] Consumo por processo (working set, private bytes)
+- [x] Tendência de crescimento por processo (possível vazamento) com explicação (`klyn-core::memory_trend`: ≥50 MiB em ≥10 min, estável, R² ≥ 0,9; é indício, não prova)
 - [x] Indicação de falta real de memória (paginação, commit alto): regra e limites visíveis (`klyn-core::memory`)
 - [x] Textos explicativos ("memória em uso alta é normal no Windows porque…")
 - [x] Recomendações seguras (nunca "limpar RAM"): a tela diz o que fazer e o que não fazer; recomendação por processo vem com a tendência de crescimento
-- [ ] Processos críticos protegidos pela política
+- [x] Processos críticos protegidos pela política (encerramento recusado pela revisão do serviço; testes em `klyn-services`)
 - [ ] **Portão da Fase 5 — aprovação do Terra**
 
 ---
@@ -1043,3 +1043,4 @@ Antes das fases seguintes:
 | 1.33 | 2026-11-02 | Fase 4: decisão da Terra (D20): orçamento de consumo vale para o processo Rust; `measure-budget.ps1` separa processo Rust e árvore com WebView2 e agora falha o CI (`-Enforce`); 1ª medição: Rust 0,07 % CPU / 36 MB, árvore 350 MB | Claude |
 | 1.34 | 2026-11-03 | Fase 4 (fatia 10): "Atividade recente" no Painel a partir do diário (`Store::journal_recent`, comando `recent_activity`, limite 50); resta só a comparação manual e o portão | Claude |
 | 1.35 | 2026-12-06 | Repositório virou público (cota grátis do Actions acabou; D21); #37/#39 mesclados (RUSTSEC); portão da Fase 4 registrado (comparação manual pendente); Fase 5 (fatia 1): página Memória com standby, comprimida, commit, limite, paginação e regra de pressão (`klyn-core::memory`, porta `MemoryDetailSource`) | Claude |
+| 1.36 | 2026-12-06 | Fase 5 (fatia 2): consumo por processo (memória privada e em RAM) e tendência de crescimento com regra visível (`klyn-core::memory_trend`); itens da Fase 5 concluídos, falta o portão | Claude |

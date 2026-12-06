@@ -46,6 +46,7 @@ struct ProcessCpu(Mutex<ProcessCpuState>);
 struct ProcessCpuState {
     tracker: klyn_core::process_cpu::ProcessCpuTracker,
     diagnostics: klyn_core::process_cpu::ProcessDiagnostics,
+    growth: klyn_core::memory_trend::GrowthTracker,
 }
 
 fn open_journal(app: &tauri::AppHandle) -> Result<Store, String> {
@@ -260,11 +261,16 @@ async fn list_processes(cpu: State<'_, ProcessCpu>) -> Result<Vec<ProcessDto>, S
     let ProcessCpuState {
         tracker,
         diagnostics,
+        growth,
     } = &mut *guard;
     let mut dtos: Vec<ProcessDto> = list.into_iter().map(ProcessDto::from).collect();
     for p in &mut dtos {
         if let Some(t) = p.cpu_time_100ns {
             p.cpu_percent = tracker.observe(p.pid, now_ms, t, cores);
+        }
+        if let Some(g) = growth.observe(p.pid, now_ms as i64, p.private_bytes.map(|b| b as u64)) {
+            p.growth_bytes_per_minute = Some(g.bytes_per_minute);
+            p.growth_observed_minutes = Some(g.observed_minutes);
         }
         p.high_cpu_seconds = diagnostics
             .observe(p.pid, now_ms as i64, p.cpu_percent)
@@ -273,6 +279,7 @@ async fn list_processes(cpu: State<'_, ProcessCpu>) -> Result<Vec<ProcessDto>, S
     let alive: Vec<u32> = dtos.iter().map(|p| p.pid).collect();
     tracker.retain_alive(&alive);
     diagnostics.retain_alive(&alive);
+    growth.retain_alive(&alive);
     Ok(dtos)
 }
 

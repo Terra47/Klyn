@@ -257,6 +257,15 @@ export type ProcessDto_Deserialize = {
 	path?: string | null,
 	/**  Memória residente (working set) em bytes. */
 	workingSetBytes?: number | null,
+	/**  Memória privada (a que não é compartilhada) em bytes. */
+	privateBytes?: number | null,
+	/**
+	 *  Taxa de crescimento da memória privada, em bytes por minuto, quando a regra de indício
+	 *  de vazamento foi atingida (`klyn-core::memory_trend`).
+	 */
+	growthBytesPerMinute?: number | null,
+	/**  Quantos minutos de leituras sustentam esse indício. */
+	growthObservedMinutes?: number | null,
 	threads?: number | null,
 	/**  Uso de CPU desde a leitura anterior (100 % = todos os núcleos). `None` até haver duas leituras. */
 	cpuPercent?: number | null,
@@ -273,6 +282,15 @@ export type ProcessDto_Serialize = {
 	path: string | null,
 	/**  Memória residente (working set) em bytes. */
 	workingSetBytes: number | null,
+	/**  Memória privada (a que não é compartilhada) em bytes. */
+	privateBytes: number | null,
+	/**
+	 *  Taxa de crescimento da memória privada, em bytes por minuto, quando a regra de indício
+	 *  de vazamento foi atingida (`klyn-core::memory_trend`).
+	 */
+	growthBytesPerMinute: number | null,
+	/**  Quantos minutos de leituras sustentam esse indício. */
+	growthObservedMinutes: number | null,
 	threads: number | null,
 	/**  Uso de CPU desde a leitura anterior (100 % = todos os núcleos). `None` até haver duas leituras. */
 	cpuPercent: number | null,
