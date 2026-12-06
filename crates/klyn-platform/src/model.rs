@@ -80,6 +80,9 @@ pub struct DirEntry {
     pub size_bytes: Option<u64>,
     /// Última modificação, em milissegundos desde 1970 (UTC), quando o sistema informa.
     pub modified_ms: Option<u64>,
+    /// Identidade do arquivo (volume + índice) quando ele tem mais de um nome (hardlink);
+    /// `None` para arquivos comuns. Serve para contar o espaço de um hardlink uma só vez.
+    pub hardlink_id: Option<u128>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

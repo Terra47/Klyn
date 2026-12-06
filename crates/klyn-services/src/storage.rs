@@ -3,6 +3,7 @@
 
 use klyn_platform::model::DirEntry;
 use klyn_platform::FileSystemScanner;
+use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 /// Quantos filhos cada pasta guarda na árvore devolvida (os maiores); o resto vira `others`.
@@ -46,6 +47,7 @@ struct Ctx<'a> {
     progress: &'a ScanProgress,
     skipped_links: u64,
     unreadable_dirs: u64,
+    seen_links: HashSet<u128>,
 }
 
 fn join(parent: &str, name: &str) -> String {
@@ -90,7 +92,13 @@ fn scan_dir(ctx: &mut Ctx<'_>, path: &str, name: &str, depth: usize) -> UsageNod
         let child = if e.is_dir {
             scan_dir(ctx, &join(path, &e.name), &e.name, depth + 1)
         } else {
-            let size = e.size_bytes.unwrap_or(0);
+            let mut size = e.size_bytes.unwrap_or(0);
+            // Hardlink já contado em outro lugar: ocupa o mesmo espaço, não conta de novo.
+            if let Some(id) = e.hardlink_id {
+                if !ctx.seen_links.insert(id) {
+                    size = 0;
+                }
+            }
             ctx.progress.files.fetch_add(1, Ordering::Relaxed);
             ctx.progress.bytes.fetch_add(size, Ordering::Relaxed);
             UsageNode {
@@ -135,6 +143,7 @@ pub fn scan_usage(
         progress,
         skipped_links: 0,
         unreadable_dirs: 0,
+        seen_links: HashSet::new(),
     };
     let node = scan_dir(&mut ctx, root, root, 0);
     UsageReport {
@@ -164,6 +173,7 @@ mod tests {
             is_link: false,
             size_bytes: Some(s),
             modified_ms: None,
+            hardlink_id: None,
         }
     }
     fn dir(n: &str) -> DirEntry {
@@ -173,6 +183,7 @@ mod tests {
             is_link: false,
             size_bytes: None,
             modified_ms: None,
+            hardlink_id: None,
         }
     }
     fn tree() -> Fake {
@@ -189,6 +200,7 @@ mod tests {
                     is_link: true,
                     size_bytes: None,
                     modified_ms: None,
+                    hardlink_id: None,
                 },
             ],
         );
@@ -217,6 +229,20 @@ mod tests {
         assert!(r.root.partial);
         assert_eq!(r.unreadable_dirs, 1);
         assert_eq!(r.skipped_links, 1);
+    }
+
+    #[test]
+    fn hardlinks_are_counted_once() {
+        let mut m = HashMap::new();
+        let mut a = file("a", 100);
+        a.hardlink_id = Some(7);
+        let mut b = file("b", 100);
+        b.hardlink_id = Some(7);
+        m.insert("C:\\r".into(), vec![a, b, file("c", 5)]);
+        let p = ScanProgress::default();
+        let r = scan_usage(&Fake(m), "C:\\r", &AtomicBool::new(false), &p);
+        assert_eq!(r.root.size_bytes, 105);
+        assert_eq!(r.root.files, 3);
     }
 
     #[test]

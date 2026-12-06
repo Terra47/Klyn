@@ -124,6 +124,7 @@ mod tests {
             is_link: false,
             size_bytes: None,
             modified_ms,
+            hardlink_id: None,
         }
     }
     fn file(n: &str, s: u64) -> DirEntry {
@@ -133,6 +134,7 @@ mod tests {
             is_link: false,
             size_bytes: Some(s),
             modified_ms: None,
+            hardlink_id: None,
         }
     }
     fn env(n: &str) -> Option<String> {

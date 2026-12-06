@@ -28,6 +28,9 @@ impl FileSystemScanner for WindowsScanner {
                 continue;
             };
             let is_link = meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0;
+            let hardlink_id = (meta.is_file() && !is_link)
+                .then(|| hardlink_id(&entry.path()))
+                .flatten();
             out.push(DirEntry {
                 name: entry.file_name().to_string_lossy().into_owned(),
                 is_dir: meta.is_dir() && !is_link,
@@ -38,8 +41,48 @@ impl FileSystemScanner for WindowsScanner {
                     .ok()
                     .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                     .and_then(|d| u64::try_from(d.as_millis()).ok()),
+                hardlink_id,
             });
         }
         Ok(out)
     }
+}
+
+/// Identidade (volume + índice) de um arquivo com mais de um nome; `None` para arquivos comuns
+/// ou quando não dá para consultar. Abre o arquivo só com direito de ler atributos (não lê o
+/// conteúdo) e só é chamado para arquivos, nunca para links.
+fn hardlink_id(path: &std::path::Path) -> Option<u128> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::Storage::FileSystem::{
+        CreateFileW, GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION,
+        FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ,
+        FILE_SHARE_WRITE, OPEN_EXISTING,
+    };
+
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    // SAFETY: `wide` é terminada em zero e vive até o fim da chamada; o handle é fechado abaixo.
+    let handle = unsafe {
+        CreateFileW(
+            PCWSTR(wide.as_ptr()),
+            FILE_READ_ATTRIBUTES.0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            None,
+            OPEN_EXISTING,
+            FILE_FLAG_OPEN_REPARSE_POINT,
+            None,
+        )
+    }
+    .ok()?;
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: handle válido recém-aberto; `info` é um buffer de saída do tamanho correto.
+    let ok = unsafe { GetFileInformationByHandle(handle, &mut info) }.is_ok();
+    // SAFETY: handle aberto acima e ainda não fechado.
+    let _ = unsafe { CloseHandle(handle) };
+    if !ok || info.nNumberOfLinks <= 1 {
+        return None;
+    }
+    let index = (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow);
+    Some((u128::from(info.dwVolumeSerialNumber) << 64) | u128::from(index))
 }

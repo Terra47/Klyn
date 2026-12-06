@@ -156,6 +156,7 @@ mod tests {
             is_link: false,
             size_bytes: Some(s),
             modified_ms: None,
+            hardlink_id: None,
         }
     }
     fn env(name: &str) -> Option<String> {
@@ -200,6 +201,7 @@ mod tests {
                     is_link: false,
                     size_bytes: None,
                     modified_ms: None,
+                    hardlink_id: None,
                 },
                 DirEntry {
                     name: "lnk".into(),
@@ -207,6 +209,7 @@ mod tests {
                     is_link: true,
                     size_bytes: None,
                     modified_ms: None,
+                    hardlink_id: None,
                 },
             ],
         );
