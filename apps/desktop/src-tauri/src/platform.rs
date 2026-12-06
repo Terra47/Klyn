@@ -4,7 +4,9 @@
 use klyn_core::Metric;
 #[cfg(not(windows))]
 use klyn_platform::model::{MemoryInfo, UptimeInfo, VolumeInfo};
-use klyn_platform::{GpuSource, MemoryDetailSource, PlatformError, ProcessSource, SystemMetrics};
+use klyn_platform::{
+    FileSystemScanner, GpuSource, MemoryDetailSource, PlatformError, ProcessSource, SystemMetrics,
+};
 
 #[cfg(windows)]
 pub fn system_metrics() -> Result<Box<dyn SystemMetrics>, PlatformError> {
@@ -143,5 +145,24 @@ pub fn execute_end_process(
     klyn_core::plan::ItemStatus::Failed {
         kind: klyn_core::plan::FailureKind::Other,
         detail: Some("encerrar processos não é suportado nesta plataforma".into()),
+    }
+}
+
+#[cfg(windows)]
+pub fn file_scanner() -> Box<dyn FileSystemScanner> {
+    Box::new(klyn_platform_windows::WindowsScanner)
+}
+
+#[cfg(not(windows))]
+pub fn file_scanner() -> Box<dyn FileSystemScanner> {
+    Box::new(Unsupported)
+}
+
+#[cfg(not(windows))]
+impl FileSystemScanner for Unsupported {
+    fn list_dir(&self, _path: &str) -> Result<Vec<klyn_platform::model::DirEntry>, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "leitura de pastas nesta plataforma",
+        ))
     }
 }

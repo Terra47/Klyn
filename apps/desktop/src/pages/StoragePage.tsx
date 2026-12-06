@@ -1,0 +1,245 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  commands,
+  type StorageStatusDto_Serialize as Status,
+  type UsageNodeDto,
+  type VolumeDto_Serialize as Volume,
+} from "../bindings";
+import { Button } from "../components/ui/Button";
+import { formatBytes, formatNumber } from "../format";
+
+/** Nó com números sempre presentes (a ponte marca como anuláveis os tipos recursivos). */
+type Node = {
+  name: string;
+  isDir: boolean;
+  sizeBytes: number;
+  files: number;
+  children: Node[];
+  othersBytes: number;
+  partial: boolean;
+};
+
+function toNode(n: UsageNodeDto): Node {
+  return {
+    name: n.name,
+    isDir: n.isDir,
+    sizeBytes: n.sizeBytes ?? 0,
+    files: n.files ?? 0,
+    children: n.children.map(toNode),
+    othersBytes: n.othersBytes ?? 0,
+    partial: n.partial,
+  };
+}
+
+/** Junta o caminho da raiz com os nomes percorridos na árvore. */
+function joinPath(root: string, names: string[]): string {
+  const sep = root.includes("/") && !root.includes("\\") ? "/" : "\\";
+  return [root.replace(/[\\/]+$/, ""), ...names].join(sep);
+}
+
+/** Maiores arquivos entre os nós guardados na árvore (a árvore guarda os maiores de cada pasta). */
+export function largestFiles(node: Node, trail: string[] = [], out: Entry[] = []): Entry[] {
+  for (const c of node.children) {
+    if (c.isDir) largestFiles(c, [...trail, c.name], out);
+    else out.push({ path: [...trail, c.name], size: c.sizeBytes });
+  }
+  return out;
+}
+type Entry = { path: string[]; size: number };
+
+export function StoragePage() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language;
+  const [volumes, setVolumes] = useState<Volume[] | null>(null);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [trail, setTrail] = useState<string[]>([]);
+
+  useEffect(() => {
+    void commands.listVolumes().then((r) => {
+      if (r.status === "ok") setVolumes(r.data);
+      else setError(r.error);
+    });
+    void commands.storageStatus().then((r) => {
+      if (r.status === "ok") setStatus(r.data);
+    });
+  }, []);
+
+  const running = status?.running ?? false;
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(() => {
+      void commands.storageStatus().then((r) => {
+        if (r.status === "ok") setStatus(r.data);
+      });
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [running]);
+
+  const start = useCallback(async (root: string) => {
+    setError(null);
+    setTrail([]);
+    setStatus({ running: true, root, filesSeen: 0, bytesSeen: 0, report: null });
+    const result = await commands.startStorageScan(root);
+    if (result.status === "error") setError(result.error);
+    const s = await commands.storageStatus();
+    if (s.status === "ok") setStatus(s.data);
+  }, []);
+
+  const report = status?.report ?? null;
+  const root = useMemo(() => (report ? toNode(report.root) : null), [report]);
+  let node: Node | null = root;
+  for (const name of trail) node = node?.children.find((c) => c.name === name && c.isDir) ?? node;
+  const files = node
+    ? largestFiles(node)
+        .sort((a, b) => b.size - a.size)
+        .slice(0, 10)
+    : [];
+
+  return (
+    <section className="flex flex-col gap-6">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("modules.storage.name")}</h1>
+        <p className="mt-1 text-muted">{t("storage.intro")}</p>
+      </header>
+
+      {error && (
+        <p role="alert" className="rounded-lg border border-border bg-surface p-4 text-sm">
+          {t("storage.error", { reason: error })}
+        </p>
+      )}
+
+      <section aria-labelledby="volumes" className="rounded-lg border border-border bg-surface p-5">
+        <h2 id="volumes" className="text-xs font-medium uppercase tracking-widest text-muted">
+          {t("storage.volumes")}
+        </h2>
+        {volumes === null ? (
+          <p className="mt-3 text-sm text-muted">{t("cpu.waiting")}</p>
+        ) : (
+          <ul className="mt-3 flex flex-wrap gap-3">
+            {volumes.map((v) => (
+              <li key={v.mount}>
+                <Button variant="secondary" disabled={running} onClick={() => void start(v.mount)}>
+                  {v.mount} · {formatBytes((v.totalBytes ?? 0) - (v.freeBytes ?? 0), locale)}{" "}
+                  {t("storage.used")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-xs text-muted">{t("storage.readOnly")}</p>
+      </section>
+
+      {running && status && (
+        <section className="rounded-lg border border-border bg-surface p-5" aria-live="polite">
+          <p className="text-sm">
+            {t("storage.scanning", {
+              root: status.root ?? "",
+              files: formatNumber(status.filesSeen ?? 0, locale),
+              size: formatBytes(status.bytesSeen ?? 0, locale),
+            })}
+          </p>
+          <Button
+            className="mt-3"
+            variant="secondary"
+            onClick={() => void commands.cancelStorageScan()}
+          >
+            {t("storage.cancel")}
+          </Button>
+        </section>
+      )}
+
+      {report && node && !running && (
+        <section aria-labelledby="mapa" className="rounded-lg border border-border bg-surface p-5">
+          <h2 id="mapa" className="text-xs font-medium uppercase tracking-widest text-muted">
+            {t("storage.map")}
+          </h2>
+          {(report.cancelled || root?.partial) && (
+            <p className="mt-2 text-sm">
+              {t("storage.partial", {
+                links: formatNumber(report.skippedLinks ?? 0, locale),
+                unreadable: formatNumber(report.unreadableDirs ?? 0, locale),
+              })}
+              {report.cancelled ? ` ${t("storage.cancelled")}` : ""}
+            </p>
+          )}
+          <p className="mt-3 flex flex-wrap items-center gap-1 text-sm">
+            <button className="underline" onClick={() => setTrail([])}>
+              {root?.name}
+            </button>
+            {trail.map((name, i) => (
+              <span key={`${name}-${i}`}>
+                {" / "}
+                <button className="underline" onClick={() => setTrail(trail.slice(0, i + 1))}>
+                  {name}
+                </button>
+              </span>
+            ))}
+          </p>
+          <p className="mt-1 text-lg font-medium">
+            {formatBytes(node.sizeBytes, locale)}{" "}
+            <span className="text-sm text-muted">
+              · {t("storage.fileCount", { count: formatNumber(node.files, locale) })}
+            </span>
+          </p>
+          <ul className="mt-3 flex flex-col gap-2">
+            {node.children.slice(0, 20).map((c) => {
+              const pct = node && node.sizeBytes > 0 ? (c.sizeBytes / node.sizeBytes) * 100 : 0;
+              return (
+                <li key={c.name}>
+                  <div className="flex items-baseline justify-between gap-3 text-sm">
+                    {c.isDir && c.children.length + c.othersBytes > 0 ? (
+                      <button
+                        className="truncate text-left underline"
+                        onClick={() => setTrail([...trail, c.name])}
+                      >
+                        {c.name}
+                      </button>
+                    ) : (
+                      <span className="truncate">{c.name}</span>
+                    )}
+                    <span className="shrink-0 tabular-nums text-muted">
+                      {formatBytes(c.sizeBytes, locale)} · {formatNumber(pct, locale)} %
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-border">
+                    <div className="h-full bg-text" style={{ width: `${Math.min(100, pct)}%` }} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {node.othersBytes > 0 && (
+            <p className="mt-2 text-xs text-muted">
+              {t("storage.others", { size: formatBytes(node.othersBytes, locale) })}
+            </p>
+          )}
+
+          <h3 className="mt-6 text-xs font-medium uppercase tracking-widest text-muted">
+            {t("storage.largestFiles")}
+          </h3>
+          {files.length === 0 ? (
+            <p className="mt-2 text-sm text-muted">{t("storage.noFiles")}</p>
+          ) : (
+            <ul className="mt-2 flex flex-col gap-1 text-sm">
+              {files.map((f) => (
+                <li key={f.path.join("/")} className="flex justify-between gap-3">
+                  <span
+                    className="truncate"
+                    title={joinPath(status?.root ?? "", [...trail, ...f.path])}
+                  >
+                    {f.path.join(" / ")}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-muted">
+                    {formatBytes(f.size, locale)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </section>
+  );
+}

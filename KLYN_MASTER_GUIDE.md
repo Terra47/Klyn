@@ -799,11 +799,11 @@ Pré-requisitos (perguntar):
 - [x] Prazo da quarentena: 7 dias (Terra, 2026-12-06)
 
 Análise (somente leitura):
-- [ ] Varredura paralela, cancelável, com progresso
+- [ ] Varredura paralela, cancelável, com progresso (cancelável e com progresso prontos; ainda sequencial, paralelismo pendente)
 - [ ] Sem abrir arquivos só-na-nuvem
 - [ ] Sem seguir reparse points (feito em `klyn-services::storage`: links são pulados e contados); hardlinks contados uma vez (pendente)
-- [ ] Visualização de espaço ocupado (mapa/árvore)
-- [ ] Maiores pastas e arquivos
+- [x] Visualização de espaço ocupado (árvore navegável com barras proporcionais)
+- [x] Maiores pastas e arquivos
 - [ ] Temporários e caches de categorias documentadas
 - [ ] Resíduos de aplicativos (com confiança)
 
@@ -1046,3 +1046,4 @@ Antes das fases seguintes:
 | 1.36 | 2026-12-06 | Fase 5 (fatia 2): consumo por processo (memória privada e em RAM) e tendência de crescimento com regra visível (`klyn-core::memory_trend`); itens da Fase 5 concluídos, falta o portão | Claude |
 | 1.37 | 2026-12-06 | Portão da Fase 5 aprovado pela Terra; início da Fase 6 (testes manuais no Windows seguem pendentes com ela) | Claude |
 | 1.38 | 2026-12-06 | Fase 6 (fatia 1): núcleo da análise de espaço (`klyn-services::storage`): soma por pasta, maiores filhos, cancelamento, progresso, links pulados e áreas ilegíveis marcadas como parciais | Claude |
+| 1.39 | 2026-12-06 | Fase 6 (fatia 2): página Armazenamento (escolha de volume, progresso, cancelar, árvore navegável, maiores arquivos); prazo da quarentena fixado em 7 dias | Claude |

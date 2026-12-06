@@ -26,6 +26,14 @@ export const commands = {
 	 *  A coleta leva ~0,3 s (a paginação precisa de duas leituras), por isso roda fora da interface.
 	 */
 	memoryDetail: () => typedError<MemoryDetailDto_Serialize, string>(__TAURI_INVOKE("memory_detail")),
+	/**  Volumes montados, para escolher o que analisar. */
+	listVolumes: () => typedError<VolumeDto_Serialize[], string>(__TAURI_INVOKE("list_volumes")),
+	/**  Inicia a análise de espaço de uma pasta (somente leitura). Uma análise por vez. */
+	startStorageScan: (root: string) => typedError<null, string>(__TAURI_INVOKE("start_storage_scan", { root })),
+	/**  Progresso da análise e, quando termina, o relatório. */
+	storageStatus: () => typedError<StorageStatusDto_Serialize, string>(__TAURI_INVOKE("storage_status")),
+	/**  Pede o cancelamento da análise em andamento; o resultado parcial fica disponível. */
+	cancelStorageScan: () => typedError<null, string>(__TAURI_INVOKE("cancel_storage_scan")),
 };
 
 /* Types */
@@ -342,6 +350,47 @@ export type Snapshot_Serialize = {
 	volumes: VolumeDto_Serialize[],
 	volumesUnavailableReason: string | null,
 	findings: FindingDto_Serialize[],
+};
+
+/**  Estado da análise de espaço: em andamento (com progresso) ou concluída (com o relatório). */
+export type StorageStatusDto = StorageStatusDto_Serialize | StorageStatusDto_Deserialize;
+
+/**  Estado da análise de espaço: em andamento (com progresso) ou concluída (com o relatório). */
+export type StorageStatusDto_Deserialize = {
+	running: boolean,
+	root?: string | null,
+	filesSeen: number | null,
+	bytesSeen: number | null,
+	report?: UsageReportDto | null,
+};
+
+/**  Estado da análise de espaço: em andamento (com progresso) ou concluída (com o relatório). */
+export type StorageStatusDto_Serialize = {
+	running: boolean,
+	root: string | null,
+	filesSeen: number | null,
+	bytesSeen: number | null,
+	report: UsageReportDto | null,
+};
+
+/**  Um nó da árvore de espaço ocupado (pasta ou arquivo). */
+export type UsageNodeDto = {
+	name: string,
+	isDir: boolean,
+	sizeBytes: number | null,
+	files: number | null,
+	children: UsageNodeDto[],
+	/**  Bytes de filhos menores que não aparecem em `children`. */
+	othersBytes: number | null,
+	/**  Verdadeiro se parte desta pasta não pôde ser lida ou foi pulada (links). */
+	partial: boolean,
+};
+
+export type UsageReportDto = {
+	root: UsageNodeDto,
+	cancelled: boolean,
+	skippedLinks: number | null,
+	unreadableDirs: number | null,
 };
 
 export type VolumeDto = VolumeDto_Serialize | VolumeDto_Deserialize;

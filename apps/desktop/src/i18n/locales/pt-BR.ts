@@ -180,6 +180,24 @@ export const ptBR = {
       "Indício de vazamento: a memória privada subiu pelo menos 50 MiB em 10 min ou mais, de forma estável (R² ≥ 0,9). É um indício, não prova: um programa pode estar só carregando dados. O Klyn não fecha nada sozinho; se decidir fechar, use a tela Desempenho, que mostra o que será afetado. Processos críticos do Windows são protegidos e nunca podem ser encerrados.",
     source: "Fonte: {{source}}",
   },
+  storage: {
+    intro: "Onde o espaço do disco está sendo usado. A análise só lê: nada é apagado ou alterado.",
+    error: "Não foi possível analisar: {{reason}}",
+    volumes: "Escolha o que analisar",
+    used: "em uso",
+    readOnly:
+      "Links e junctions não são seguidos e nenhum arquivo é aberto; só os tamanhos informados pelo sistema são lidos.",
+    scanning: "Analisando {{root}}: {{files}} arquivos, {{size}} até agora.",
+    cancel: "Cancelar análise",
+    map: "Espaço ocupado",
+    partial:
+      "Resultado incompleto: {{unreadable}} pastas sem permissão de leitura e {{links}} links pulados. Os totais podem ser maiores.",
+    cancelled: "A análise foi cancelada.",
+    fileCount: "{{count}} arquivos",
+    others: "Mais {{size}} em itens menores que não aparecem na lista.",
+    largestFiles: "Maiores arquivos desta pasta",
+    noFiles: "Nenhum arquivo grande guardado nesta pasta.",
+  },
   activity: {
     title: "Atividade recente",
     none: "Nenhuma ação registrada ainda. Tudo o que o Klyn alterar aparece aqui, vindo do diário.",

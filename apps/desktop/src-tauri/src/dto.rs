@@ -552,3 +552,52 @@ mod tests {
         assert!(o.journaled);
     }
 }
+
+/// Um nó da árvore de espaço ocupado (pasta ou arquivo).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageNodeDto {
+    pub name: String,
+    pub is_dir: bool,
+    pub size_bytes: f64,
+    pub files: f64,
+    pub children: Vec<UsageNodeDto>,
+    /// Bytes de filhos menores que não aparecem em `children`.
+    pub others_bytes: f64,
+    /// Verdadeiro se parte desta pasta não pôde ser lida ou foi pulada (links).
+    pub partial: bool,
+}
+
+impl From<klyn_services::storage::UsageNode> for UsageNodeDto {
+    fn from(n: klyn_services::storage::UsageNode) -> Self {
+        Self {
+            name: n.name,
+            is_dir: n.is_dir,
+            size_bytes: n.size_bytes as f64,
+            files: n.files as f64,
+            children: n.children.into_iter().map(Self::from).collect(),
+            others_bytes: n.others_bytes as f64,
+            partial: n.partial,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageReportDto {
+    pub root: UsageNodeDto,
+    pub cancelled: bool,
+    pub skipped_links: f64,
+    pub unreadable_dirs: f64,
+}
+
+/// Estado da análise de espaço: em andamento (com progresso) ou concluída (com o relatório).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageStatusDto {
+    pub running: bool,
+    pub root: Option<String>,
+    pub files_seen: f64,
+    pub bytes_seen: f64,
+    pub report: Option<UsageReportDto>,
+}

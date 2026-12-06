@@ -5,10 +5,11 @@ mod platform;
 
 use dto::{
     ActivityDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto, GpuDto, MemoryDetailDto,
-    MemoryDto, ProcessDto, Reading, Snapshot, VolumeDto,
+    MemoryDto, ProcessDto, Reading, Snapshot, StorageStatusDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
+use klyn_services::storage::{scan_usage, ScanProgress};
 use klyn_services::{PlanIds, ProcessService};
 use klyn_store::Store;
 use specta_typescript::Typescript;
@@ -47,6 +48,19 @@ struct ProcessCpuState {
     tracker: klyn_core::process_cpu::ProcessCpuTracker,
     diagnostics: klyn_core::process_cpu::ProcessDiagnostics,
     growth: klyn_core::memory_trend::GrowthTracker,
+}
+
+/// Análise de espaço em andamento ou a última concluída. Só uma por vez.
+#[derive(Default)]
+struct StorageScan(Mutex<StorageScanState>);
+
+#[derive(Default)]
+struct StorageScanState {
+    root: Option<String>,
+    running: bool,
+    cancel: Arc<AtomicBool>,
+    progress: Arc<ScanProgress>,
+    report: Option<UsageReportDto>,
 }
 
 fn open_journal(app: &tauri::AppHandle) -> Result<Store, String> {
@@ -377,6 +391,89 @@ async fn recent_activity(
         .map_err(|e| e.to_string())
 }
 
+/// Volumes montados, para escolher o que analisar.
+#[tauri::command]
+#[specta::specta]
+async fn list_volumes() -> Result<Vec<VolumeDto>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        platform::system_metrics()
+            .and_then(|m| m.volumes())
+            .map(|v| v.into_iter().map(VolumeDto::from).collect())
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Inicia a análise de espaço de uma pasta (somente leitura). Uma análise por vez.
+#[tauri::command]
+#[specta::specta]
+async fn start_storage_scan(root: String, scan: State<'_, StorageScan>) -> Result<(), String> {
+    klyn_core::path::NormalizedPath::parse(&root).map_err(|e| format!("caminho inválido: {e}"))?;
+    let (cancel, progress) = {
+        let mut st = scan
+            .0
+            .lock()
+            .map_err(|_| "estado indisponível".to_owned())?;
+        if st.running {
+            return Err("já existe uma análise em andamento".to_owned());
+        }
+        st.running = true;
+        st.root = Some(root.clone());
+        st.report = None;
+        st.cancel = Arc::new(AtomicBool::new(false));
+        st.progress = Arc::new(ScanProgress::default());
+        (st.cancel.clone(), st.progress.clone())
+    };
+    let app_root = root.clone();
+    let handle = tauri::async_runtime::spawn_blocking(move || {
+        let scanner = platform::file_scanner();
+        scan_usage(scanner.as_ref(), &app_root, &cancel, &progress)
+    });
+    let report = handle.await.map_err(|e| e.to_string());
+    let mut st = scan
+        .0
+        .lock()
+        .map_err(|_| "estado indisponível".to_owned())?;
+    st.running = false;
+    st.report = report.ok().map(|r| UsageReportDto {
+        root: r.root.into(),
+        cancelled: r.cancelled,
+        skipped_links: r.skipped_links as f64,
+        unreadable_dirs: r.unreadable_dirs as f64,
+    });
+    Ok(())
+}
+
+/// Progresso da análise e, quando termina, o relatório.
+#[tauri::command]
+#[specta::specta]
+fn storage_status(scan: State<'_, StorageScan>) -> Result<StorageStatusDto, String> {
+    let st = scan
+        .0
+        .lock()
+        .map_err(|_| "estado indisponível".to_owned())?;
+    Ok(StorageStatusDto {
+        running: st.running,
+        root: st.root.clone(),
+        files_seen: st.progress.files.load(Ordering::Relaxed) as f64,
+        bytes_seen: st.progress.bytes.load(Ordering::Relaxed) as f64,
+        report: st.report.clone(),
+    })
+}
+
+/// Pede o cancelamento da análise em andamento; o resultado parcial fica disponível.
+#[tauri::command]
+#[specta::specta]
+fn cancel_storage_scan(scan: State<'_, StorageScan>) -> Result<(), String> {
+    let st = scan
+        .0
+        .lock()
+        .map_err(|_| "estado indisponível".to_owned())?;
+    st.cancel.store(true, Ordering::Relaxed);
+    Ok(())
+}
+
 fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         set_window_visible,
@@ -386,7 +483,11 @@ fn builder() -> Builder<tauri::Wry> {
         review_end_process,
         end_process,
         recent_activity,
-        memory_detail
+        memory_detail,
+        list_volumes,
+        start_storage_scan,
+        storage_status,
+        cancel_storage_scan
     ])
 }
 
@@ -409,6 +510,7 @@ pub fn run() {
         .manage(state)
         .manage(Plans::default())
         .manage(ProcessCpu::default())
+        .manage(StorageScan::default())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);

@@ -17,6 +17,7 @@ import { MemoryPage } from "./pages/MemoryPage";
 import { ModulePage } from "./pages/ModulePage";
 import { PerformancePage } from "./pages/PerformancePage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { StoragePage } from "./pages/StoragePage";
 
 /** Barra superior com o nome da tela atual. */
 function PageHeader() {
@@ -79,7 +80,9 @@ const moduleRoutes = MODULES.filter((m) => m.id !== "dashboard").map((m) =>
         ? PerformancePage
         : m.id === "memory"
           ? MemoryPage
-          : () => <ModulePage id={m.id as ModuleId} />,
+          : m.id === "storage"
+            ? StoragePage
+            : () => <ModulePage id={m.id as ModuleId} />,
   }),
 );
 

@@ -183,6 +183,25 @@ export const en: Messages = {
       "Leak hint: private memory rose at least 50 MiB over 10 min or more, steadily (R² ≥ 0.9). It is a hint, not proof: a program may just be loading data. Klyn closes nothing on its own; if you decide to close one, use Performance, which shows what will be affected. Critical Windows processes are protected and can never be ended.",
     source: "Source: {{source}}",
   },
+  storage: {
+    intro:
+      "Where disk space is being used. The analysis only reads: nothing is deleted or changed.",
+    error: "Could not analyze: {{reason}}",
+    volumes: "Choose what to analyze",
+    used: "used",
+    readOnly:
+      "Links and junctions are not followed and no file is opened; only the sizes reported by the system are read.",
+    scanning: "Analyzing {{root}}: {{files}} files, {{size}} so far.",
+    cancel: "Cancel analysis",
+    map: "Space used",
+    partial:
+      "Incomplete result: {{unreadable}} folders without read permission and {{links}} links skipped. Totals may be larger.",
+    cancelled: "The analysis was cancelled.",
+    fileCount: "{{count}} files",
+    others: "Another {{size}} in smaller items not shown in the list.",
+    largestFiles: "Largest files in this folder",
+    noFiles: "No large files kept for this folder.",
+  },
   activity: {
     title: "Recent activity",
     none: "No actions recorded yet. Everything Klyn changes shows up here, read from the journal.",
