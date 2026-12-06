@@ -400,7 +400,7 @@ Regras específicas:
 
 - **Dashboard:** "achados" com regra visível (ex.: "Disco C: com 6% livre (abaixo de 10%)"); cada achado leva ao módulo que resolve.
 - **Memory:** explicar, não "limpar". Mostrar quando falta RAM de verdade (paginação intensa, commit perto do limite).
-- **Storage:** Lixeira quando possível; senão quarentena do Klyn com prazo (ex.: 7 dias, **confirmar valor**). Só categorias de cache documentadas.
+- **Storage:** Lixeira quando possível; senão quarentena do Klyn com prazo (7 dias, confirmado pela Terra em 2026-12-06). Só categorias de cache documentadas.
 - **Startup:** "impacto" medido pelo Klyn (CPU/disco do processo nos primeiros minutos após logon), rotulado como estimativa.
 - **App Manager:** resíduos com motivo e nível de confiança; nada pré-selecionado.
 - **Histórico:** amostras de 1 s só em memória; em disco, agregados por minuto (média, máximo, p95), retenção configurável (ex.: 30 dias, **confirmar valor**).
@@ -796,12 +796,12 @@ Qualidade:
 
 Pré-requisitos (perguntar):
 - [ ] Lista de categorias de limpeza permitidas
-- [ ] Prazo da quarentena (sugestão: 7 dias)
+- [x] Prazo da quarentena: 7 dias (Terra, 2026-12-06)
 
 Análise (somente leitura):
 - [ ] Varredura paralela, cancelável, com progresso
 - [ ] Sem abrir arquivos só-na-nuvem
-- [ ] Sem seguir reparse points; hardlinks contados uma vez
+- [ ] Sem seguir reparse points (feito em `klyn-services::storage`: links são pulados e contados); hardlinks contados uma vez (pendente)
 - [ ] Visualização de espaço ocupado (mapa/árvore)
 - [ ] Maiores pastas e arquivos
 - [ ] Temporários e caches de categorias documentadas
@@ -1045,3 +1045,4 @@ Antes das fases seguintes:
 | 1.35 | 2026-12-06 | Repositório virou público (cota grátis do Actions acabou; D21); #37/#39 mesclados (RUSTSEC); portão da Fase 4 registrado (comparação manual pendente); Fase 5 (fatia 1): página Memória com standby, comprimida, commit, limite, paginação e regra de pressão (`klyn-core::memory`, porta `MemoryDetailSource`) | Claude |
 | 1.36 | 2026-12-06 | Fase 5 (fatia 2): consumo por processo (memória privada e em RAM) e tendência de crescimento com regra visível (`klyn-core::memory_trend`); itens da Fase 5 concluídos, falta o portão | Claude |
 | 1.37 | 2026-12-06 | Portão da Fase 5 aprovado pela Terra; início da Fase 6 (testes manuais no Windows seguem pendentes com ela) | Claude |
+| 1.38 | 2026-12-06 | Fase 6 (fatia 1): núcleo da análise de espaço (`klyn-services::storage`): soma por pasta, maiores filhos, cancelamento, progresso, links pulados e áreas ilegíveis marcadas como parciais | Claude |
