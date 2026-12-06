@@ -123,6 +123,9 @@ fn failed(kind: klyn_core::plan::FailureKind, detail: &str) -> klyn_core::plan::
 /// Ativa ou desativa um item de inicialização do USUÁRIO (Run em HKCU e pasta Startup do
 /// usuário), pelo mesmo `StartupApproved` que o Gerenciador de Tarefas usa. Sem administrador.
 pub fn set_startup_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::ItemStatus {
+    if item_id.starts_with("task:") {
+        return crate::tasks::set_task_enabled(item_id, enabled);
+    }
     set_enabled(item_id, enabled, Scope::User)
 }
 
@@ -130,6 +133,9 @@ pub fn set_startup_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::Ite
 /// do auxiliar elevado; recusa itens do usuário, porque o HKCU do administrador que autorizou
 /// o UAC pode não ser o do usuário que pediu.
 pub fn set_machine_startup_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::ItemStatus {
+    if item_id.starts_with("task:") {
+        return crate::tasks::set_task_enabled(item_id, enabled);
+    }
     set_enabled(item_id, enabled, Scope::Machine)
 }
 

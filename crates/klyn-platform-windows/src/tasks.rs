@@ -160,3 +160,72 @@ pub fn startup_tasks() -> Vec<StartupItem> {
     .join()
     .unwrap_or_default()
 }
+
+/// Tarefas da Microsoft/Windows não são alteradas pelo Klyn: são parte do sistema.
+fn is_system_task(path: &str) -> bool {
+    let p = path.trim_start_matches('\\').to_ascii_lowercase();
+    p.starts_with("microsoft\\")
+}
+
+/// Liga ou desliga uma tarefa de logon/boot do Agendador (`task:\Pasta\Nome` do item). Recusa
+/// tarefas da Microsoft e tarefas que não são mais de inicialização. Sem administrador, o
+/// Windows pode negar: o resultado é `AccessDenied`, e o chamador decide pedir elevação.
+pub fn set_task_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::ItemStatus {
+    use klyn_core::plan::{FailureKind, ItemStatus};
+    let fail = |kind, detail: &str| ItemStatus::Failed {
+        kind,
+        detail: Some(detail.to_owned()),
+    };
+    let Some(path) = item_id.strip_prefix("task:") else {
+        return fail(FailureKind::PolicyDenied, "não é uma tarefa do Agendador");
+    };
+    if path.is_empty() || path.len() > 512 || path.chars().any(char::is_control) {
+        return fail(FailureKind::PolicyDenied, "caminho de tarefa inválido");
+    }
+    if is_system_task(path) {
+        return fail(
+            FailureKind::PolicyDenied,
+            "tarefas da Microsoft fazem parte do Windows e não são alteradas",
+        );
+    }
+    let path = path.to_owned();
+    std::thread::spawn(move || {
+        let _lock = crate::com::lock();
+        let Some(_com) = ComGuard::new() else {
+            return fail(FailureKind::Other, "COM indisponível");
+        };
+        // SAFETY: chamadas COM em objetos válidos; parâmetros locais.
+        unsafe {
+            let Ok(service) =
+                CoCreateInstance::<_, ITaskService>(&TaskScheduler, None, CLSCTX_INPROC_SERVER)
+            else {
+                return fail(FailureKind::Other, "Agendador indisponível");
+            };
+            let empty = VARIANT::default();
+            if service.Connect(&empty, &empty, &empty, &empty).is_err() {
+                return fail(FailureKind::Other, "não foi possível conectar ao Agendador");
+            }
+            let Ok(root) = service.GetFolder(&BSTR::from("\\")) else {
+                return fail(FailureKind::Other, "pasta raiz do Agendador indisponível");
+            };
+            let Ok(task) = root.GetTask(&BSTR::from(path.as_str())) else {
+                return ItemStatus::Skipped;
+            };
+            if triggers_at_startup(&task) != Some(true) {
+                return fail(
+                    FailureKind::TargetChanged,
+                    "a tarefa não é mais de inicialização; nada foi alterado",
+                );
+            }
+            match task.SetEnabled(windows::Win32::Foundation::VARIANT_BOOL::from(enabled)) {
+                Ok(()) => ItemStatus::Succeeded,
+                Err(e) if e.code() == windows::Win32::Foundation::E_ACCESSDENIED => {
+                    fail(FailureKind::AccessDenied, "o Windows negou a alteração")
+                }
+                Err(e) => fail(FailureKind::Other, &format!("SetEnabled falhou: {e}")),
+            }
+        }
+    })
+    .join()
+    .unwrap_or_else(|_| fail(FailureKind::Other, "falha interna ao alterar a tarefa"))
+}

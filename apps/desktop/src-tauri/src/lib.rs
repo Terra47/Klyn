@@ -312,14 +312,38 @@ async fn set_startup_item_enabled(
         // Itens de todos os usuários: só o auxiliar elevado (UAC) escreve em HKLM.
         let elevation = platform::elevation();
         klyn_services::startup::run_elevated(plan, &platform::policy(), &[], elevation.as_ref())
+            .map_err(|e| e.to_string())?
     } else {
-        klyn_services::startup::run_set_enabled(
+        let first = klyn_services::startup::run_set_enabled(
             plan,
             &platform::policy(),
             &platform::set_startup_enabled,
         )
-    }
-    .map_err(|e| e.to_string())?;
+        .map_err(|e| e.to_string())?;
+        let denied = matches!(
+            first.1.items().first().map(|o| &o.status),
+            Some(klyn_core::plan::ItemStatus::Failed {
+                kind: klyn_core::plan::FailureKind::AccessDenied,
+                ..
+            })
+        );
+        if denied && source == klyn_platform::model::StartupSource::ScheduledTask {
+            // O Windows negou sem administrador: pede elevação (UAC) com um plano novo.
+            let again =
+                klyn_services::startup::plan_set_enabled(&plans.0, &current, &item_id, enabled)
+                    .map_err(|e| e.to_string())?;
+            let elevation = platform::elevation();
+            klyn_services::startup::run_elevated(
+                again,
+                &platform::policy(),
+                &[],
+                elevation.as_ref(),
+            )
+            .map_err(|e| e.to_string())?
+        } else {
+            first
+        }
+    };
     let journaled = store
         .journal_record(&approved, &result, now_ms() as i64)
         .is_ok();

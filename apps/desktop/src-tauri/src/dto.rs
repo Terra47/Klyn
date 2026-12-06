@@ -748,11 +748,13 @@ impl From<klyn_platform::model::StartupItem> for StartupItemDto {
             S::StartupFolderAll => "folder_all",
             S::ScheduledTask => "task",
         };
+        let can_toggle = klyn_services::startup::supported(i.source)
+            && !i.id.to_ascii_lowercase().starts_with("task:\\microsoft\\");
         Self {
             id: i.id,
             name: i.name,
             command: i.command,
-            can_toggle: klyn_services::startup::supported(i.source),
+            can_toggle,
             needs_admin: klyn_services::startup::needs_admin(i.source),
             source: source.to_owned(),
             enabled: i.enabled,

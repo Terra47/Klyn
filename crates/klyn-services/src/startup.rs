@@ -14,7 +14,7 @@ use thiserror::Error;
 pub enum StartupError {
     #[error("item de inicialização não encontrado")]
     NotFound,
-    #[error("este item é do Agendador de Tarefas e ainda não pode ser alterado pelo Klyn")]
+    #[error("este tipo de item ainda não pode ser alterado pelo Klyn")]
     NotSupported,
     #[error("o item já está nesse estado")]
     AlreadyInState,
@@ -23,7 +23,9 @@ pub enum StartupError {
 }
 
 /// Itens que o Klyn sabe ativar/desativar: os do usuário (sem administrador) e os de todos os
-/// usuários (pelo auxiliar elevado). Tarefas do Agendador ainda não.
+/// usuários (pelo auxiliar elevado) e as tarefas de logon/boot do Agendador (sem administrador
+/// quando o Windows deixa; se negar, o chamador pede elevação). Tarefas da Microsoft são
+/// recusadas pelo executor.
 pub fn supported(source: StartupSource) -> bool {
     matches!(
         source,
@@ -31,6 +33,7 @@ pub fn supported(source: StartupSource) -> bool {
             | StartupSource::StartupFolderUser
             | StartupSource::RunKeyMachine
             | StartupSource::StartupFolderAll
+            | StartupSource::ScheduledTask
     )
 }
 
@@ -152,10 +155,7 @@ mod tests {
         assert!(plan_set_enabled(&ids, &list, "hklm-run:B", false).is_ok());
         assert!(needs_admin(StartupSource::RunKeyMachine));
         assert!(!needs_admin(StartupSource::RunKeyUser));
-        assert!(matches!(
-            plan_set_enabled(&ids, &list, "task:C", false),
-            Err(StartupError::NotSupported)
-        ));
+        assert!(plan_set_enabled(&ids, &list, "task:C", false).is_ok());
         assert!(matches!(
             plan_set_enabled(&ids, &list, "hkcu-run:Z", false),
             Err(StartupError::NotFound)
