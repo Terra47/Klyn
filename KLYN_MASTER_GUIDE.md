@@ -565,7 +565,7 @@ Ordem aprovada (D3). Cada fase: objetivo, checklist, critério de aceite e port�
 - [ ] **Fase 4** · M — Dashboard e Performance
 - [x] **Fase 5** · P — Memória e processos
 - [x] **Fase 6** · G — Armazenamento e limpeza
-- [ ] **Fase 7** · M — Inicialização e aplicativos instalados
+- [ ] **Fase 7** · M — Inicialização e aplicativos instalados (em andamento; 4 itens pendentes)
 - [ ] **Fase 8** · M — Ferramentas e diagnósticos
 - [ ] **Portão 2** — beta privado no Windows; métricas conferem com o Gerenciador de Tarefas
 - [ ] **Fase 9** · G — Conta e Klyn Cloud
@@ -827,18 +827,19 @@ Futuro (não nesta fase, perguntar quando chegar): duplicados, leitura de MFT.
 ### FASE 7 — Inicialização e aplicativos instalados · M
 
 Inicialização:
-- [ ] Lista unificada (Run, Startup, Agendador, serviços) com origem, editor e assinatura
-- [ ] Explicação do impacto (estimativa medida, rotulada)
-- [ ] Desativar/reativar via `StartupApproved` (HKCU sem admin; HKLM com helper)
-- [ ] Serviços: alterar tipo de início com estado anterior salvo
-- [ ] Serviços protegidos bloqueados; desconhecidos com confirmação reforçada
-- [ ] Oferta de ponto de restauração antes de alterar serviços
+- [x] Lista unificada (Run, Startup, tarefas de logon do Agendador) com origem e fabricante declarado pelo próprio executável (`CompanyName`; não é verificação de assinatura). Serviços têm painel próprio (abaixo)
+- [ ] Assinatura digital verificada (WinVerifyTrust) dos itens de inicialização: pendente
+- [ ] Explicação do impacto (estimativa medida, rotulada): pendente
+- [x] Desativar/reativar via `StartupApproved` (HKCU sem admin; HKLM pelo `klyn-helper`; tarefas do Agendador por `SetEnabled`, as da Microsoft são recusadas; só compilado no CI, falta teste manual no Windows)
+- [x] Serviços: alterar tipo de início com estado anterior salvo (`service_prev`) e restauração
+- [x] Serviços protegidos bloqueados; desconhecidos com confirmação reforçada
+- [ ] Oferta de ponto de restauração antes de alterar serviços: pendente (cria algo no sistema; perguntar à Terra antes)
 
 Aplicativos:
-- [ ] Lista Win32 + MSIX com detalhes
-- [ ] Desinstalar via mecanismo oficial
-- [ ] Resíduos como sugestão, com motivo e confiança
-- [ ] Diário de desinstalações
+- [x] Lista Win32 + MSIX com detalhes
+- [x] Desinstalar via mecanismo oficial (`Operation::UninstallApp`, decisão da Terra em 2026-12-06: desinstalador do próprio programa para Win32, `PackageManager` para MSIX; política sempre exige confirmação reforçada e recusa componentes protegidos; o Klyn não apaga arquivos do programa; só compilado no CI, falta teste manual no Windows)
+- [ ] Resíduos como sugestão após desinstalar, com motivo e confiança: pendente (a detecção de resíduos já existe na Fase 6)
+- [x] Diário de desinstalações (cada desinstalação é registrada por `journal_record`)
 - [ ] **Portão da Fase 7 — aprovação do Terra**
 
 ---
@@ -1057,3 +1058,4 @@ Antes das fases seguintes:
 | 1.47 | 2026-12-06 | Fase 6 (fatia 9): teste de ponta a ponta da limpeza com quarentena em disco de verdade (Windows): só o selecionado move, nada fora da categoria é tocado, restaura sem sobrescrever, fim do prazo só dentro da quarentena | Claude |
 | 1.48 | 2026-12-06 | Fase 6 (fatia 10): hardlinks contados uma vez; varredura paralela; Configurações > Destino da limpeza (Quarentena, Lixeira do Windows ou Exclusão permanente, escolha da Terra); limpeza elevada de Windows\\Temp pelo auxiliar (exige exclusão permanente habilitada). Itens da Fase 6 completos; falta o portão e os testes manuais da Terra | Claude |
 | 1.49 | 2026-12-06 | Portão da Fase 6 aprovado pela Terra; início da Fase 7 | Claude |
+| 1.50 | 2026-12-06 | Fase 7: itens de inicialização (incl. Agendador), serviços, apps, desinstalação e fabricante implementados; pendentes assinatura, impacto, ponto de restauração e resíduos pós-desinstalação | Claude |
