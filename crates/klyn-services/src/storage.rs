@@ -4,7 +4,8 @@
 use klyn_platform::model::DirEntry;
 use klyn_platform::FileSystemScanner;
 use std::collections::HashSet;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 /// Quantos filhos cada pasta guarda na árvore devolvida (os maiores); o resto vira `others`.
 pub const KEEP_CHILDREN: usize = 50;
@@ -45,10 +46,13 @@ struct Ctx<'a> {
     scanner: &'a dyn FileSystemScanner,
     cancel: &'a AtomicBool,
     progress: &'a ScanProgress,
-    skipped_links: u64,
-    unreadable_dirs: u64,
-    seen_links: HashSet<u128>,
+    skipped_links: AtomicU64,
+    unreadable_dirs: AtomicU64,
+    seen_links: Mutex<HashSet<u128>>,
 }
+
+/// Até quantas pastas da raiz são medidas ao mesmo tempo.
+const MAX_WORKERS: usize = 4;
 
 fn join(parent: &str, name: &str) -> String {
     if parent.ends_with('\\') || parent.ends_with('/') {
@@ -60,7 +64,7 @@ fn join(parent: &str, name: &str) -> String {
     }
 }
 
-fn scan_dir(ctx: &mut Ctx<'_>, path: &str, name: &str, depth: usize) -> UsageNode {
+fn scan_dir(ctx: &Ctx<'_>, path: &str, name: &str, depth: usize) -> UsageNode {
     let mut node = UsageNode {
         name: name.to_owned(),
         is_dir: true,
@@ -77,44 +81,83 @@ fn scan_dir(ctx: &mut Ctx<'_>, path: &str, name: &str, depth: usize) -> UsageNod
     let entries: Vec<DirEntry> = match ctx.scanner.list_dir(path) {
         Ok(e) => e,
         Err(_) => {
-            ctx.unreadable_dirs += 1;
+            ctx.unreadable_dirs.fetch_add(1, Ordering::Relaxed);
             node.partial = true;
             return node;
         }
     };
     let mut kids: Vec<UsageNode> = Vec::new();
+    let mut dirs: Vec<(String, String)> = Vec::new();
     for e in entries {
         if e.is_link {
-            ctx.skipped_links += 1;
+            ctx.skipped_links.fetch_add(1, Ordering::Relaxed);
             node.partial = true;
             continue;
         }
-        let child = if e.is_dir {
-            scan_dir(ctx, &join(path, &e.name), &e.name, depth + 1)
-        } else {
-            let mut size = e.size_bytes.unwrap_or(0);
-            // Hardlink já contado em outro lugar: ocupa o mesmo espaço, não conta de novo.
-            if let Some(id) = e.hardlink_id {
-                if !ctx.seen_links.insert(id) {
-                    size = 0;
-                }
+        if e.is_dir {
+            dirs.push((join(path, &e.name), e.name));
+            continue;
+        }
+        let mut size = e.size_bytes.unwrap_or(0);
+        // Hardlink já contado em outro lugar: ocupa o mesmo espaço, não conta de novo.
+        if let Some(id) = e.hardlink_id {
+            if !ctx.seen_links.lock().is_ok_and(|mut g| g.insert(id)) {
+                size = 0;
             }
-            ctx.progress.files.fetch_add(1, Ordering::Relaxed);
-            ctx.progress.bytes.fetch_add(size, Ordering::Relaxed);
-            UsageNode {
-                name: e.name,
-                is_dir: false,
-                size_bytes: size,
-                files: 1,
-                children: Vec::new(),
-                others_bytes: 0,
-                partial: false,
+        }
+        ctx.progress.files.fetch_add(1, Ordering::Relaxed);
+        ctx.progress.bytes.fetch_add(size, Ordering::Relaxed);
+        kids.push(UsageNode {
+            name: e.name,
+            is_dir: false,
+            size_bytes: size,
+            files: 1,
+            children: Vec::new(),
+            others_bytes: 0,
+            partial: false,
+        });
+    }
+    // Só a raiz é paralela: as pastas de primeiro nível são medidas por alguns trabalhadores.
+    if depth == 0 && dirs.len() > 1 {
+        let results: Vec<Mutex<Option<UsageNode>>> =
+            dirs.iter().map(|_| Mutex::new(None)).collect();
+        let next = AtomicUsize::new(0);
+        let workers = std::thread::available_parallelism()
+            .map_or(2, std::num::NonZero::get)
+            .clamp(2, MAX_WORKERS)
+            .min(dirs.len());
+        std::thread::scope(|sc| {
+            for _ in 0..workers {
+                sc.spawn(|| loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some((p, n)) = dirs.get(i) else { break };
+                    let child = scan_dir(ctx, p, n, depth + 1);
+                    if let Ok(mut slot) = results[i].lock() {
+                        *slot = Some(child);
+                    }
+                });
             }
-        };
-        node.size_bytes += child.size_bytes;
-        node.files += child.files;
-        node.partial |= child.partial;
-        kids.push(child);
+        });
+        for slot in results {
+            if let Some(child) = slot.into_inner().ok().flatten() {
+                node.size_bytes += child.size_bytes;
+                node.files += child.files;
+                node.partial |= child.partial;
+                kids.push(child);
+            }
+        }
+    } else {
+        for (p, n) in &dirs {
+            let child = scan_dir(ctx, p, n, depth + 1);
+            node.size_bytes += child.size_bytes;
+            node.files += child.files;
+            node.partial |= child.partial;
+            kids.push(child);
+        }
+    }
+    for k in kids.iter().filter(|k| !k.is_dir) {
+        node.size_bytes += k.size_bytes;
+        node.files += k.files;
     }
     if depth >= KEEP_DEPTH {
         node.others_bytes = node.size_bytes;
@@ -137,20 +180,20 @@ pub fn scan_usage(
     cancel: &AtomicBool,
     progress: &ScanProgress,
 ) -> UsageReport {
-    let mut ctx = Ctx {
+    let ctx = Ctx {
         scanner,
         cancel,
         progress,
-        skipped_links: 0,
-        unreadable_dirs: 0,
-        seen_links: HashSet::new(),
+        skipped_links: AtomicU64::new(0),
+        unreadable_dirs: AtomicU64::new(0),
+        seen_links: Mutex::new(HashSet::new()),
     };
-    let node = scan_dir(&mut ctx, root, root, 0);
+    let node = scan_dir(&ctx, root, root, 0);
     UsageReport {
         root: node,
         cancelled: cancel.load(Ordering::Relaxed),
-        skipped_links: ctx.skipped_links,
-        unreadable_dirs: ctx.unreadable_dirs,
+        skipped_links: ctx.skipped_links.load(Ordering::Relaxed),
+        unreadable_dirs: ctx.unreadable_dirs.load(Ordering::Relaxed),
     }
 }
 
@@ -243,6 +286,27 @@ mod tests {
         let r = scan_usage(&Fake(m), "C:\\r", &AtomicBool::new(false), &p);
         assert_eq!(r.root.size_bytes, 105);
         assert_eq!(r.root.files, 3);
+    }
+
+    #[test]
+    fn root_folders_are_measured_in_parallel_with_same_totals() {
+        let mut m = HashMap::new();
+        let mut root = Vec::new();
+        for i in 0..8u64 {
+            let d = format!("d{i}");
+            root.push(dir(&d));
+            m.insert(format!("C:\\r\\{d}"), vec![file("x", 10 + i), file("y", 1)]);
+        }
+        root.push(file("top", 1000));
+        m.insert("C:\\r".into(), root);
+        let p = ScanProgress::default();
+        let r = scan_usage(&Fake(m), "C:\\r", &AtomicBool::new(false), &p);
+        assert_eq!(
+            r.root.size_bytes,
+            1000 + (0..8).map(|i| 11 + i).sum::<u64>()
+        );
+        assert_eq!(r.root.files, 17);
+        assert_eq!(r.root.children[0].name, "top");
     }
 
     #[test]
