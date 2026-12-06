@@ -563,7 +563,7 @@ Ordem aprovada (D3). Cada fase: objetivo, checklist, critério de aceite e port�
 - [ ] **Fase 3** · G — Núcleo Rust, integração Windows e base de segurança
 - [ ] **Portão 1** — instalador (sem assinatura, D13) mostra CPU real e o auxiliar passa nos testes de ataque
 - [ ] **Fase 4** · M — Dashboard e Performance
-- [ ] **Fase 5** · P — Memória e processos
+- [x] **Fase 5** · P — Memória e processos
 - [ ] **Fase 6** · G — Armazenamento e limpeza
 - [ ] **Fase 7** · M — Inicialização e aplicativos instalados
 - [ ] **Fase 8** · M — Ferramentas e diagnósticos
@@ -788,7 +788,7 @@ Qualidade:
 - [x] Textos explicativos ("memória em uso alta é normal no Windows porque…")
 - [x] Recomendações seguras (nunca "limpar RAM"): a tela diz o que fazer e o que não fazer; recomendação por processo vem com a tendência de crescimento
 - [x] Processos críticos protegidos pela política (encerramento recusado pela revisão do serviço; testes em `klyn-services`)
-- [ ] **Portão da Fase 5 — aprovação do Terra**
+- [x] **Portão da Fase 5 — aprovação do Terra** (2026-12-06: "pode seguir, depois eu faço os testes"; testes manuais no Windows e comparação com o Gerenciador de Tarefas seguem pendentes com a Terra)
 
 ---
 
@@ -1044,3 +1044,4 @@ Antes das fases seguintes:
 | 1.34 | 2026-11-03 | Fase 4 (fatia 10): "Atividade recente" no Painel a partir do diário (`Store::journal_recent`, comando `recent_activity`, limite 50); resta só a comparação manual e o portão | Claude |
 | 1.35 | 2026-12-06 | Repositório virou público (cota grátis do Actions acabou; D21); #37/#39 mesclados (RUSTSEC); portão da Fase 4 registrado (comparação manual pendente); Fase 5 (fatia 1): página Memória com standby, comprimida, commit, limite, paginação e regra de pressão (`klyn-core::memory`, porta `MemoryDetailSource`) | Claude |
 | 1.36 | 2026-12-06 | Fase 5 (fatia 2): consumo por processo (memória privada e em RAM) e tendência de crescimento com regra visível (`klyn-core::memory_trend`); itens da Fase 5 concluídos, falta o portão | Claude |
+| 1.37 | 2026-12-06 | Portão da Fase 5 aprovado pela Terra; início da Fase 6 (testes manuais no Windows seguem pendentes com ela) | Claude |
