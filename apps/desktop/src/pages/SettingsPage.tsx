@@ -49,6 +49,52 @@ function QuarantineSelect() {
   );
 }
 
+const DESTINATION_CODES = ["quarantine", "permanent"] as const;
+
+function DestinationSelect() {
+  const { t } = useTranslation();
+  const [value, setValue] = useState<string>("quarantine");
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    void commands.getCleanupDestination().then((r) => {
+      if (r.status === "ok") setValue(r.data);
+    });
+  }, []);
+
+  const change = async (code: string) => {
+    const previous = value;
+    setValue(code);
+    const r = await commands.setCleanupDestination(code);
+    if (r.status === "error") {
+      setValue(previous);
+      setError(true);
+    } else {
+      setError(false);
+    }
+  };
+
+  return (
+    <div className="flex max-w-xs flex-col gap-2">
+      <Select
+        label={t("settings.destination")}
+        value={value}
+        onValueChange={(v) => void change(v)}
+        options={DESTINATION_CODES.map((c) => ({
+          value: c,
+          label: t(`settings.destinations.${c}`),
+        }))}
+      />
+      <p className="text-xs text-muted">{t("settings.destinationHelp")}</p>
+      {error && (
+        <p role="alert" className="text-xs">
+          {t("settings.destinationError")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function SettingsPage() {
   const { t } = useTranslation();
   return (
@@ -64,6 +110,7 @@ export function SettingsPage() {
         <ThemeToggle iconOnly={false} />
       </div>
 
+      <DestinationSelect />
       <QuarantineSelect />
 
       <div className="flex flex-col gap-1 text-sm">

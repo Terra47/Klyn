@@ -72,6 +72,34 @@ pub const CATEGORIES: &[CleanupCategory] = &[
     },
 ];
 
+/// Para onde vai o que a limpeza remove. O padrão é sempre a quarentena (restaurável).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CleanupDestination {
+    #[default]
+    Quarantine,
+    /// Exclusão permanente: sem volta. Só vale se o usuário habilitar nas Configurações.
+    Permanent,
+}
+
+impl CleanupDestination {
+    pub const ALL: [Self; 2] = [Self::Quarantine, Self::Permanent];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Quarantine => "quarantine",
+            Self::Permanent => "permanent",
+        }
+    }
+
+    /// Código desconhecido ou ausente volta ao padrão seguro (quarentena).
+    pub fn from_code(code: Option<&str>) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|d| Some(d.code()) == code)
+            .unwrap_or_default()
+    }
+}
+
 pub fn category(id: &str) -> Option<&'static CleanupCategory> {
     CATEGORIES.iter().find(|c| c.id == id)
 }
@@ -131,6 +159,16 @@ impl CleanupCategory {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn destination_defaults_to_quarantine_and_round_trips() {
+        use super::CleanupDestination as D;
+        assert_eq!(D::from_code(None), D::Quarantine);
+        assert_eq!(D::from_code(Some("lixo")), D::Quarantine);
+        for d in D::ALL {
+            assert_eq!(D::from_code(Some(d.code())), d);
+        }
+    }
+
     use super::*;
     use crate::policy::{Policy, PolicyContext, Verdict};
 

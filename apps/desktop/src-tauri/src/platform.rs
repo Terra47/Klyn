@@ -209,3 +209,43 @@ impl AppInventory for Unsupported {
         ))
     }
 }
+
+/// Execução elevada (UAC por plano) pelo auxiliar `klyn-helper`.
+#[cfg(windows)]
+pub fn elevation() -> Box<dyn klyn_platform::Elevation> {
+    Box::new(klyn_platform_windows::WindowsElevation)
+}
+
+#[cfg(not(windows))]
+pub fn elevation() -> Box<dyn klyn_platform::Elevation> {
+    struct NoElevation;
+    impl klyn_platform::Elevation for NoElevation {
+        fn execute(
+            &self,
+            _plan: &klyn_core::plan::ApprovedPlan,
+            _strongly_confirmed: &[u32],
+        ) -> Result<klyn_core::plan::PlanResult, PlatformError> {
+            Err(PlatformError::Unsupported(
+                "execução elevada nesta plataforma",
+            ))
+        }
+    }
+    Box::new(NoElevation)
+}
+
+/// Apaga de vez (sem administrador), sem seguir links, conferindo o alvo pelo handle.
+#[cfg(windows)]
+pub fn delete_path(path: &str, policy: &klyn_core::policy::Policy) -> klyn_core::plan::ItemStatus {
+    klyn_platform_windows::delete_path_safely(path, policy)
+}
+
+#[cfg(not(windows))]
+pub fn delete_path(
+    _path: &str,
+    _policy: &klyn_core::policy::Policy,
+) -> klyn_core::plan::ItemStatus {
+    klyn_core::plan::ItemStatus::Failed {
+        kind: klyn_core::plan::FailureKind::Other,
+        detail: Some("exclusão não é suportada nesta plataforma".into()),
+    }
+}

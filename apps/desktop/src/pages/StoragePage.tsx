@@ -74,6 +74,7 @@ export function StoragePage() {
     rows: ReviewRow[];
   } | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [permanent, setPermanent] = useState(false);
   const toast = useToast();
 
   useEffect(() => {
@@ -86,6 +87,12 @@ export function StoragePage() {
     });
     void commands.cleanupOverview().then((r) => {
       if (r.status === "ok") setCategories(r.data);
+    });
+  }, []);
+
+  useEffect(() => {
+    void commands.getCleanupDestination().then((r) => {
+      if (r.status === "ok") setPermanent(r.data === "permanent");
     });
   }, []);
 
@@ -137,16 +144,21 @@ export function StoragePage() {
     if (!review) return;
     const { category, paths } = review;
     setReview(null);
-    const r = await commands.cleanupRun(category, paths);
+    const elevated = categories?.find((c) => c.id === category)?.needsElevation ?? false;
+    const r = elevated
+      ? await commands.cleanupRunElevated(category, paths)
+      : await commands.cleanupRun(category, paths);
     if (r.status === "error") {
       toast("failure", t("storage.cleanup.runFailed", { reason: r.error }));
       return;
     }
-    const ok = r.data.items.filter((i) => i.status === "quarantined").length;
+    const ok = r.data.items.filter(
+      (i) => i.status === "quarantined" || i.status === "deleted",
+    ).length;
     const bad = r.data.items.length - ok;
     toast(
       bad === 0 ? "success" : ok === 0 ? "failure" : "partial",
-      t("storage.cleanup.result", { ok, bad }) +
+      t(permanent ? "storage.cleanup.resultPermanent" : "storage.cleanup.result", { ok, bad }) +
         (r.data.journaled ? "" : ` ${t("storage.cleanup.notJournaled")}`),
     );
     setSelected(new Set());
@@ -262,14 +274,14 @@ export function StoragePage() {
                                     return next;
                                   })
                                 }
-                                disabled={c.needsElevation}
+                                disabled={c.needsElevation && !permanent}
                               />
                             </li>
                           ))}
                         </ul>
-                        {c.needsElevation ? (
+                        {c.needsElevation && !permanent ? (
                           <p className="mt-2 text-xs text-muted">
-                            {t("storage.cleanup.elevationSoon")}
+                            {t("storage.cleanup.needsPermanent")}
                           </p>
                         ) : (
                           <Button
@@ -298,13 +310,17 @@ export function StoragePage() {
 
       {review && (
         <PlanPreview
-          title={t("storage.cleanup.planTitle")}
+          title={t(permanent ? "storage.cleanup.planTitlePermanent" : "storage.cleanup.planTitle")}
           items={review.rows.map((r) => ({
             id: r.path,
             label: r.path,
-            detail: r.allowed ? t("storage.cleanup.allowed") : t("storage.cleanup.blocked"),
+            detail: r.allowed
+              ? t(permanent ? "storage.cleanup.allowedPermanent" : "storage.cleanup.allowed")
+              : t("storage.cleanup.blocked"),
           }))}
-          confirmLabel={t("storage.cleanup.confirm")}
+          confirmLabel={t(
+            permanent ? "storage.cleanup.confirmPermanent" : "storage.cleanup.confirm",
+          )}
           cancelLabel={t("storage.cleanup.cancel")}
           emptyText={t("storage.cleanup.noItems")}
           onConfirm={() => void confirmClean()}

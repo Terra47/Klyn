@@ -15,7 +15,7 @@ use thiserror::Error;
 pub enum CleanupError {
     #[error("categoria desconhecida: {0}")]
     UnknownCategory(String),
-    #[error("a categoria exige permissão de administrador e ainda não pode ser limpa aqui")]
+    #[error("o tipo de limpeza não corresponde à categoria (com ou sem administrador)")]
     NeedsElevation,
     #[error("o item não pertence à categoria: {path} ({reason:?})")]
     NotInCategory { path: String, reason: NotInCategory },
@@ -35,16 +35,37 @@ pub trait QuarantineLedger {
     fn discard(&self, id: i64);
 }
 
-/// Monta o plano de limpeza de itens de uma categoria. Nada é executado aqui.
+/// Monta o plano de limpeza de itens de uma categoria comum (quarentena). Nada é executado aqui.
 pub fn plan_cleanup(
     ids: &PlanIds,
     category_id: &str,
     paths: &[String],
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Plan, CleanupError> {
+    build_plan(ids, category_id, paths, env, false)
+}
+
+/// Igual a [`plan_cleanup`], mas só para categorias que exigem administrador (ex.: Windows\Temp).
+/// Esses itens são apagados de vez pelo auxiliar elevado, depois da pré-visualização e do UAC.
+pub fn plan_elevated_cleanup(
+    ids: &PlanIds,
+    category_id: &str,
+    paths: &[String],
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<Plan, CleanupError> {
+    build_plan(ids, category_id, paths, env, true)
+}
+
+fn build_plan(
+    ids: &PlanIds,
+    category_id: &str,
+    paths: &[String],
+    env: &dyn Fn(&str) -> Option<String>,
+    elevated: bool,
+) -> Result<Plan, CleanupError> {
     let cat =
         category(category_id).ok_or_else(|| CleanupError::UnknownCategory(category_id.into()))?;
-    if cat.needs_elevation {
+    if cat.needs_elevation != elevated {
         return Err(CleanupError::NeedsElevation);
     }
     if paths.is_empty() {
@@ -158,6 +179,49 @@ fn move_one(
     }
 }
 
+/// Aprova o plano pela política e o entrega ao auxiliar elevado (UAC). O auxiliar revalida tudo
+/// por conta própria; aqui só se devolve o que ele relatou, nunca um sucesso inventado.
+pub fn run_elevated(
+    plan: Plan,
+    policy: &Policy,
+    elevation: &dyn klyn_platform::Elevation,
+) -> Result<(ApprovedPlan, PlanResult), CleanupError> {
+    let approved = plan.approve(policy, &[]).map_err(ServiceError::from)?;
+    let result = elevation
+        .execute(&approved, &[])
+        .map_err(ServiceError::from)?;
+    Ok((approved, result))
+}
+
+/// Exclusão permanente sem administrador (categorias comuns, só se o usuário habilitou).
+/// Aprova pela política e apaga item a item com `delete`, revalidando cada caminho antes.
+pub fn delete_plan(
+    plan: Plan,
+    policy: &Policy,
+    delete: &dyn Fn(&str, &Policy) -> ItemStatus,
+) -> Result<(ApprovedPlan, PlanResult), CleanupError> {
+    let approved = plan.approve(policy, &[]).map_err(ServiceError::from)?;
+    let mut items = Vec::with_capacity(approved.plan().items().len());
+    for item in approved.plan().items() {
+        let status = match &item.operation {
+            Operation::DeletePath { path } => {
+                if policy.check_path(path) == klyn_core::policy::Verdict::Allow {
+                    delete(path, policy)
+                } else {
+                    failed(FailureKind::PolicyDenied, "recusado pela política")
+                }
+            }
+            _ => failed(FailureKind::Other, "operação inesperada"),
+        };
+        items.push(ItemOutcome {
+            item_id: item.id,
+            status,
+        });
+    }
+    let result = PlanResult::new(&approved, items).map_err(ServiceError::from)?;
+    Ok((approved, result))
+}
+
 /// Devolve um item guardado ao lugar de origem. A política confere o caminho de origem antes.
 pub fn restore(
     fs: &dyn QuarantineFs,
@@ -194,6 +258,7 @@ mod tests {
     fn env(name: &str) -> Option<String> {
         match name {
             "TEMP" => Some("C:\\Users\\Ana\\AppData\\Local\\Temp".into()),
+            "SystemRoot" => Some("C:\\Windows".into()),
             _ => None,
         }
     }
@@ -272,6 +337,82 @@ mod tests {
         assert!(matches!(
             plan_cleanup(&ids, "user_temp", &[], &env),
             Err(CleanupError::NothingSelected)
+        ));
+    }
+
+    struct FakeElevation;
+    impl klyn_platform::Elevation for FakeElevation {
+        fn execute(&self, plan: &ApprovedPlan, _c: &[u32]) -> PResult<PlanResult> {
+            let items = plan
+                .plan()
+                .items()
+                .iter()
+                .map(|i| ItemOutcome {
+                    item_id: i.id,
+                    status: ItemStatus::Succeeded,
+                })
+                .collect();
+            Ok(PlanResult::new(plan, items).unwrap())
+        }
+    }
+
+    #[test]
+    fn elevated_plans_only_for_elevated_categories_and_only_inside_them() {
+        let ids = PlanIds::default();
+        let ok = plan_elevated_cleanup(
+            &ids,
+            "windows_temp",
+            &["C:\\Windows\\Temp\\x.tmp".into()],
+            &env,
+        )
+        .unwrap();
+        assert_eq!(ok.items().len(), 1);
+        // Categoria comum não passa pelo caminho elevado, e vice-versa.
+        assert!(matches!(
+            plan_elevated_cleanup(&ids, "user_temp", &[format!("{T}\\a")], &env),
+            Err(CleanupError::NeedsElevation)
+        ));
+        // Fora da pasta da categoria (inclusive a própria pasta e outras pastas do Windows).
+        for bad in [
+            "C:\\Windows\\Temp",
+            "C:\\Windows\\System32\\drivers",
+            "C:\\Windows\\Temp\\a\\b",
+        ] {
+            assert!(
+                plan_elevated_cleanup(&ids, "windows_temp", &[bad.into()], &env).is_err(),
+                "{bad}"
+            );
+        }
+        let (approved, result) = run_elevated(ok, &policy(), &FakeElevation).unwrap();
+        assert_eq!(approved.plan().items().len(), 1);
+        assert_eq!(result.items().len(), 1);
+    }
+
+    #[test]
+    fn permanent_delete_revalidates_each_path_and_isolates_failures() {
+        let ids = PlanIds::default();
+        let plan = plan_cleanup(
+            &ids,
+            "user_temp",
+            &[format!("{T}\\a"), format!("{T}\\b")],
+            &env,
+        )
+        .unwrap();
+        let seen = Mutex::new(Vec::new());
+        let del = |p: &str, _: &Policy| {
+            seen.lock().unwrap().push(p.to_owned());
+            if p.ends_with('b') {
+                failed(FailureKind::AccessDenied, "negado")
+            } else {
+                ItemStatus::Succeeded
+            }
+        };
+        let (_, result) = delete_plan(plan, &policy(), &del).unwrap();
+        assert_eq!(seen.lock().unwrap().len(), 2);
+        assert_eq!(result.items()[0].status, ItemStatus::Succeeded);
+        assert!(matches!(
+            result.items()[1].status,
+            ItemStatus::Failed { .. }
         ));
     }
 

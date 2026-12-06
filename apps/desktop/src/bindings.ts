@@ -36,6 +36,10 @@ export const commands = {
 	cancelStorageScan: () => typedError<null, string>(__TAURI_INVOKE("cancel_storage_scan")),
 	/**  Prazo da quarentena escolhido pelo usuário (padrão: 7 dias). */
 	getQuarantineRetention: () => typedError<string, string>(__TAURI_INVOKE("get_quarantine_retention")),
+	/**  Destino da limpeza escolhido (padrão: quarentena). */
+	getCleanupDestination: () => typedError<string, string>(__TAURI_INVOKE("get_cleanup_destination")),
+	/**  Grava o destino da limpeza. Aceita só os códigos permitidos. */
+	setCleanupDestination: (code: string) => typedError<null, string>(__TAURI_INVOKE("set_cleanup_destination", { code })),
 	/**  Grava o prazo da quarentena. Aceita só os códigos permitidos. */
 	setQuarantineRetention: (code: string) => typedError<null, string>(__TAURI_INVOKE("set_quarantine_retention", { code })),
 	/**  Mede as categorias de limpeza documentadas (só leitura; nada é apagado). */
@@ -49,6 +53,11 @@ export const commands = {
 	 *  aberto, nada é feito.
 	 */
 	cleanupRun: (category: string, paths: string[]) => typedError<CleanupRunDto_Serialize, string>(__TAURI_INVOKE("cleanup_run", { category, paths })),
+	/**
+	 *  Limpeza que exige administrador (Windows\\Temp): o auxiliar elevado apaga de vez, depois da
+	 *  pré-visualização e do UAC. Sem diário aberto, nada é feito. O resultado vem do auxiliar.
+	 */
+	cleanupRunElevated: (category: string, paths: string[]) => typedError<CleanupRunDto_Serialize, string>(__TAURI_INVOKE("cleanup_run_elevated", { category, paths })),
 	/**  Apaga de vez o que passou do prazo da quarentena e devolve o que continua guardado. */
 	quarantineList: () => typedError<QuarantineItemDto[], string>(__TAURI_INVOKE("quarantine_list")),
 	/**  Devolve um item guardado ao lugar de origem, sem sobrescrever nada. */

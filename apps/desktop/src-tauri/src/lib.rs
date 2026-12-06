@@ -58,6 +58,8 @@ struct QuarantineDir(String);
 
 /// Chave da configuração do prazo da quarentena.
 const QUARANTINE_KEY: &str = "quarantine_retention";
+/// Chave do destino da limpeza (quarentena ou exclusão permanente).
+const DESTINATION_KEY: &str = "cleanup_destination";
 
 /// Análise de espaço em andamento ou a última concluída. Só uma por vez.
 #[derive(Default)]
@@ -525,6 +527,53 @@ async fn set_quarantine_retention(
         .map_err(|e| e.to_string())
 }
 
+fn read_destination(store: &Store) -> Result<klyn_core::cleanup::CleanupDestination, String> {
+    let value = store
+        .get_setting(DESTINATION_KEY)
+        .map_err(|e| e.to_string())?;
+    Ok(klyn_core::cleanup::CleanupDestination::from_code(
+        value.as_deref(),
+    ))
+}
+
+/// Destino da limpeza escolhido (padrão: quarentena).
+#[tauri::command]
+#[specta::specta]
+async fn get_cleanup_destination(journal: State<'_, JournalState>) -> Result<String, String> {
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "armazenamento indisponível".to_owned())?;
+    let dest = match guard.as_ref() {
+        Ok(store) => read_destination(store)?,
+        Err(_) => klyn_core::cleanup::CleanupDestination::default(),
+    };
+    Ok(dest.code().to_owned())
+}
+
+/// Grava o destino da limpeza. Aceita só os códigos permitidos.
+#[tauri::command]
+#[specta::specta]
+async fn set_cleanup_destination(
+    code: String,
+    journal: State<'_, JournalState>,
+) -> Result<(), String> {
+    let dest = klyn_core::cleanup::CleanupDestination::ALL
+        .into_iter()
+        .find(|d| d.code() == code)
+        .ok_or_else(|| "destino inválido".to_owned())?;
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "armazenamento indisponível".to_owned())?;
+    let store = guard
+        .as_ref()
+        .map_err(|e| format!("armazenamento indisponível ({e})"))?;
+    store
+        .set_setting(DESTINATION_KEY, dest.code())
+        .map_err(|e| e.to_string())
+}
+
 /// Mede as categorias de limpeza documentadas (só leitura; nada é apagado).
 #[tauri::command]
 #[specta::specta]
@@ -607,8 +656,7 @@ async fn cleanup_review(
     paths: Vec<String>,
     plans: State<'_, Plans>,
 ) -> Result<Vec<CleanupReviewItemDto>, String> {
-    let plan = klyn_services::cleanup::plan_cleanup(&plans.0, &category, &paths, &env_var)
-        .map_err(|e| e.to_string())?;
+    let plan = plan_for(&plans, &category, &paths)?;
     let policy = platform::policy();
     let review = plan.review(&policy);
     Ok(plan
@@ -622,6 +670,77 @@ async fn cleanup_review(
                 .then(|| format!("{:?}", r.verdict)),
         })
         .collect())
+}
+
+/// Monta o plano pela via certa: categorias comuns (quarentena) ou elevadas (administrador).
+fn plan_for(
+    plans: &Plans,
+    category: &str,
+    paths: &[String],
+) -> Result<klyn_core::plan::Plan, String> {
+    let elevated = klyn_core::cleanup::category(category).is_some_and(|c| c.needs_elevation);
+    let r = if elevated {
+        klyn_services::cleanup::plan_elevated_cleanup(&plans.0, category, paths, &env_var)
+    } else {
+        klyn_services::cleanup::plan_cleanup(&plans.0, category, paths, &env_var)
+    };
+    r.map_err(|e| e.to_string())
+}
+
+/// Limpeza que exige administrador (Windows\\Temp): o auxiliar elevado apaga de vez, depois da
+/// pré-visualização e do UAC. Sem diário aberto, nada é feito. O resultado vem do auxiliar.
+#[tauri::command]
+#[specta::specta]
+async fn cleanup_run_elevated(
+    category: String,
+    paths: Vec<String>,
+    plans: State<'_, Plans>,
+    journal: State<'_, JournalState>,
+) -> Result<CleanupRunDto, String> {
+    let mut guard = journal
+        .0
+        .lock()
+        .map_err(|_| "diário indisponível".to_owned())?;
+    let store = guard
+        .as_mut()
+        .map_err(|e| format!("diário indisponível; nada foi limpo ({e})"))?;
+    if read_destination(store)? != klyn_core::cleanup::CleanupDestination::Permanent {
+        return Err(
+            "esta limpeza apaga de vez; habilite a exclusão permanente nas Configurações"
+                .to_owned(),
+        );
+    }
+    let plan = plan_for(&plans, &category, &paths)?;
+    let elevation = platform::elevation();
+    let (approved, result) =
+        klyn_services::cleanup::run_elevated(plan, &platform::policy(), elevation.as_ref())
+            .map_err(|e| e.to_string())?;
+    let now = now_ms() as i64;
+    let journaled = store.journal_record(&approved, &result, now).is_ok();
+    let items = result
+        .items()
+        .iter()
+        .map(|o| {
+            let path = approved
+                .plan()
+                .items()
+                .iter()
+                .find(|i| i.id == o.item_id)
+                .map(|i| i.operation.target())
+                .unwrap_or_default();
+            let (status, detail) = match &o.status {
+                klyn_core::plan::ItemStatus::Succeeded => ("deleted", None),
+                klyn_core::plan::ItemStatus::Skipped => ("skipped", None),
+                klyn_core::plan::ItemStatus::Failed { detail, .. } => ("failed", detail.clone()),
+            };
+            CleanupItemResultDto {
+                path,
+                status: status.to_owned(),
+                detail,
+            }
+        })
+        .collect();
+    Ok(CleanupRunDto { items, journaled })
 }
 
 /// Limpa os itens marcados movendo-os para a quarentena (nada é apagado de vez). Sem diário
@@ -642,14 +761,18 @@ async fn cleanup_run(
     let store = guard
         .as_mut()
         .map_err(|e| format!("diário indisponível; nada foi limpo ({e})"))?;
-    if qdir.0.is_empty() {
+    let permanent = read_destination(store)? == klyn_core::cleanup::CleanupDestination::Permanent;
+    if !permanent && qdir.0.is_empty() {
         return Err("pasta da quarentena indisponível; nada foi limpo".to_owned());
     }
     let plan = klyn_services::cleanup::plan_cleanup(&plans.0, &category, &paths, &env_var)
         .map_err(|e| e.to_string())?;
-    let fs = platform::quarantine_fs();
     let now = now_ms() as i64;
-    let (approved, result) = {
+    let (approved, result) = if permanent {
+        klyn_services::cleanup::delete_plan(plan, &platform::policy(), &platform::delete_path)
+            .map_err(|e| e.to_string())?
+    } else {
+        let fs = platform::quarantine_fs();
         let ledger = StoreLedger(store);
         klyn_services::cleanup::quarantine_plan(
             plan,
@@ -675,7 +798,9 @@ async fn cleanup_run(
                 .map(|i| i.operation.target())
                 .unwrap_or_default();
             let (status, detail) = match &o.status {
-                klyn_core::plan::ItemStatus::Succeeded => ("quarantined", None),
+                klyn_core::plan::ItemStatus::Succeeded => {
+                    (if permanent { "deleted" } else { "quarantined" }, None)
+                }
                 klyn_core::plan::ItemStatus::Skipped => ("skipped", None),
                 klyn_core::plan::ItemStatus::Failed { detail, .. } => ("failed", detail.clone()),
             };
@@ -827,11 +952,14 @@ fn builder() -> Builder<tauri::Wry> {
         storage_status,
         cancel_storage_scan,
         get_quarantine_retention,
+        get_cleanup_destination,
+        set_cleanup_destination,
         set_quarantine_retention,
         cleanup_overview,
         cleanup_candidates,
         cleanup_review,
         cleanup_run,
+        cleanup_run_elevated,
         quarantine_list,
         quarantine_restore,
         residue_candidates

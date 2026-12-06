@@ -213,11 +213,17 @@ export const en: Messages = {
       allowed: "Allowed. It is kept and can be restored until the period ends.",
       blocked: "Blocked by the safety rules: nothing will be done.",
       confirm: "Move to quarantine",
+      planTitlePermanent: "What will be deleted for good",
+      allowedPermanent:
+        "Allowed. It will be deleted for good, with no way back (may ask for administrator permission).",
+      confirmPermanent: "Delete for good",
+      resultPermanent: "{{ok}} item(s) deleted for good; {{bad}} could not be deleted.",
       cancel: "Cancel",
       result: "{{ok}} item(s) moved to quarantine; {{bad}} could not be moved.",
       runFailed: "Nothing was cleaned: {{reason}}",
       notJournaled: "Warning: the journal could not be written.",
-      elevationSoon: "This category needs administrator rights and cannot be cleaned by Klyn yet.",
+      needsPermanent:
+        "This category needs administrator rights and deletes for good. Enable permanent deletion in Settings to use it.",
       elevation: "Needs administrator permission to clean.",
       partial: "Part could not be read; the total may be larger.",
       cat: {
@@ -340,6 +346,11 @@ export const en: Messages = {
     quarantineHelp:
       "When Klyn removes something that does not go to the Recycle Bin, the item is kept and can be restored until this period ends. After that it is deleted for good.",
     quarantineError: "Could not save the period. The previous value was kept.",
+    destination: "Cleanup destination",
+    destinationHelp:
+      "Quarantine keeps the items and lets you restore them. Permanent deletion removes them for good, with no way back, and unlocks cleaning Windows\\Temp (asks for administrator permission).",
+    destinationError: "Could not save the destination. The previous value was kept.",
+    destinations: { quarantine: "Quarantine (default)", permanent: "Permanent deletion" },
     retention: { "7d": "7 days (default)", "30d": "30 days", "3m": "3 months" },
     themes: { system: "System", dark: "Dark", light: "Light" },
   },

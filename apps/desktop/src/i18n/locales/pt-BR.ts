@@ -209,12 +209,17 @@ export const ptBR = {
       allowed: "Permitido. Fica guardado e pode ser restaurado até o fim do prazo.",
       blocked: "Bloqueado pelas regras de segurança: nada será feito.",
       confirm: "Mover para a quarentena",
+      planTitlePermanent: "O que será apagado de vez",
+      allowedPermanent:
+        "Permitido. Será apagado de vez, sem volta (pode pedir permissão de administrador).",
+      confirmPermanent: "Apagar de vez",
+      resultPermanent: "{{ok}} item(ns) apagado(s) de vez; {{bad}} não puderam ser apagados.",
       cancel: "Cancelar",
       result: "{{ok}} item(ns) movido(s) para a quarentena; {{bad}} não puderam ser movidos.",
       runFailed: "Nada foi limpo: {{reason}}",
       notJournaled: "Atenção: não foi possível gravar no diário.",
-      elevationSoon:
-        "Esta categoria precisa de administrador e ainda não pode ser limpa pelo Klyn.",
+      needsPermanent:
+        "Esta categoria precisa de administrador e apaga de vez. Habilite a exclusão permanente nas Configurações para usá-la.",
       elevation: "Precisa de permissão de administrador para limpar.",
       partial: "Parte não pôde ser lida; o total pode ser maior.",
       cat: {
@@ -342,6 +347,11 @@ export const ptBR = {
     quarantineHelp:
       "Quando o Klyn remove algo que não vai para a Lixeira, o item fica guardado e pode ser restaurado até este prazo. Depois disso é apagado de vez.",
     quarantineError: "Não foi possível salvar o prazo. O valor anterior foi mantido.",
+    destination: "Destino da limpeza",
+    destinationHelp:
+      "Quarentena guarda os itens e permite restaurar. Exclusão permanente apaga de vez, sem volta, e libera a limpeza de Windows\\Temp (pede permissão de administrador).",
+    destinationError: "Não foi possível salvar o destino. O valor anterior foi mantido.",
+    destinations: { quarantine: "Quarentena (padrão)", permanent: "Exclusão permanente" },
     retention: { "7d": "7 dias (padrão)", "30d": "30 dias", "3m": "3 meses" },
     themes: { system: "Sistema", dark: "Escuro", light: "Claro" },
   },
