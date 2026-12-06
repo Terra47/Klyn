@@ -74,7 +74,8 @@ export function StoragePage() {
     rows: ReviewRow[];
   } | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [permanent, setPermanent] = useState(false);
+  const [destination, setDestination] = useState("quarantine");
+  const permanent = destination === "permanent";
   const toast = useToast();
 
   useEffect(() => {
@@ -92,7 +93,7 @@ export function StoragePage() {
 
   useEffect(() => {
     void commands.getCleanupDestination().then((r) => {
-      if (r.status === "ok") setPermanent(r.data === "permanent");
+      if (r.status === "ok") setDestination(r.data);
     });
   }, []);
 
@@ -153,12 +154,12 @@ export function StoragePage() {
       return;
     }
     const ok = r.data.items.filter(
-      (i) => i.status === "quarantined" || i.status === "deleted",
+      (i) => i.status === "quarantined" || i.status === "deleted" || i.status === "recycled",
     ).length;
     const bad = r.data.items.length - ok;
     toast(
       bad === 0 ? "success" : ok === 0 ? "failure" : "partial",
-      t(permanent ? "storage.cleanup.resultPermanent" : "storage.cleanup.result", { ok, bad }) +
+      t(`storage.cleanup.result.${destination}`, { ok, bad }) +
         (r.data.journaled ? "" : ` ${t("storage.cleanup.notJournaled")}`),
     );
     setSelected(new Set());
@@ -310,12 +311,12 @@ export function StoragePage() {
 
       {review && (
         <PlanPreview
-          title={t(permanent ? "storage.cleanup.planTitlePermanent" : "storage.cleanup.planTitle")}
+          title={t(`storage.cleanup.planTitle.${destination}`)}
           items={review.rows.map((r) => ({
             id: r.path,
             label: r.path,
             detail: r.allowed
-              ? t(permanent ? "storage.cleanup.allowedPermanent" : "storage.cleanup.allowed")
+              ? t(`storage.cleanup.allowed.${destination}`)
               : t("storage.cleanup.blocked"),
           }))}
           confirmLabel={t(

@@ -761,8 +761,10 @@ async fn cleanup_run(
     let store = guard
         .as_mut()
         .map_err(|e| format!("diário indisponível; nada foi limpo ({e})"))?;
-    let permanent = read_destination(store)? == klyn_core::cleanup::CleanupDestination::Permanent;
-    if !permanent && qdir.0.is_empty() {
+    let destination = read_destination(store)?;
+    let permanent = destination == klyn_core::cleanup::CleanupDestination::Permanent;
+    let recycle = destination == klyn_core::cleanup::CleanupDestination::Recycle;
+    if !permanent && !recycle && qdir.0.is_empty() {
         return Err("pasta da quarentena indisponível; nada foi limpo".to_owned());
     }
     let plan = klyn_services::cleanup::plan_cleanup(&plans.0, &category, &paths, &env_var)
@@ -770,6 +772,9 @@ async fn cleanup_run(
     let now = now_ms() as i64;
     let (approved, result) = if permanent {
         klyn_services::cleanup::delete_plan(plan, &platform::policy(), &platform::delete_path)
+            .map_err(|e| e.to_string())?
+    } else if recycle {
+        klyn_services::cleanup::delete_plan(plan, &platform::policy(), &platform::recycle_path)
             .map_err(|e| e.to_string())?
     } else {
         let fs = platform::quarantine_fs();
@@ -799,7 +804,14 @@ async fn cleanup_run(
                 .unwrap_or_default();
             let (status, detail) = match &o.status {
                 klyn_core::plan::ItemStatus::Succeeded => {
-                    (if permanent { "deleted" } else { "quarantined" }, None)
+                    let s = if permanent {
+                        "deleted"
+                    } else if recycle {
+                        "recycled"
+                    } else {
+                        "quarantined"
+                    };
+                    (s, None)
                 }
                 klyn_core::plan::ItemStatus::Skipped => ("skipped", None),
                 klyn_core::plan::ItemStatus::Failed { detail, .. } => ("failed", detail.clone()),

@@ -77,16 +77,19 @@ pub const CATEGORIES: &[CleanupCategory] = &[
 pub enum CleanupDestination {
     #[default]
     Quarantine,
+    /// Lixeira do Windows: o usuário restaura pelo Explorer, não pelo Klyn.
+    Recycle,
     /// Exclusão permanente: sem volta. Só vale se o usuário habilitar nas Configurações.
     Permanent,
 }
 
 impl CleanupDestination {
-    pub const ALL: [Self; 2] = [Self::Quarantine, Self::Permanent];
+    pub const ALL: [Self; 3] = [Self::Quarantine, Self::Recycle, Self::Permanent];
 
     pub fn code(self) -> &'static str {
         match self {
             Self::Quarantine => "quarantine",
+            Self::Recycle => "recycle",
             Self::Permanent => "permanent",
         }
     }

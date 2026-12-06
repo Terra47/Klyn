@@ -205,17 +205,29 @@ export const ptBR = {
       hideItems: "Ocultar itens",
       noItems: "Nada encontrado nesta categoria.",
       review: "Revisar limpeza ({{count}})",
-      planTitle: "O que será movido para a quarentena",
-      allowed: "Permitido. Fica guardado e pode ser restaurado até o fim do prazo.",
+      planTitle: {
+        quarantine: "O que será movido para a quarentena",
+        recycle: "O que será enviado para a Lixeira",
+        permanent: "O que será apagado de vez",
+      },
+      allowed: {
+        quarantine: "Permitido. Fica guardado e pode ser restaurado até o fim do prazo.",
+        recycle: "Permitido. Vai para a Lixeira do Windows; restaure pelo Explorer.",
+        permanent:
+          "Permitido. Será apagado de vez, sem volta (pode pedir permissão de administrador).",
+      },
       blocked: "Bloqueado pelas regras de segurança: nada será feito.",
-      confirm: "Mover para a quarentena",
-      planTitlePermanent: "O que será apagado de vez",
-      allowedPermanent:
-        "Permitido. Será apagado de vez, sem volta (pode pedir permissão de administrador).",
-      confirmPermanent: "Apagar de vez",
-      resultPermanent: "{{ok}} item(ns) apagado(s) de vez; {{bad}} não puderam ser apagados.",
+      confirm: {
+        quarantine: "Mover para a quarentena",
+        recycle: "Enviar para a Lixeira",
+        permanent: "Apagar de vez",
+      },
       cancel: "Cancelar",
-      result: "{{ok}} item(ns) movido(s) para a quarentena; {{bad}} não puderam ser movidos.",
+      result: {
+        quarantine: "{{ok}} item(ns) movido(s) para a quarentena; {{bad}} não puderam ser movidos.",
+        recycle: "{{ok}} item(ns) enviado(s) para a Lixeira; {{bad}} não puderam ser enviados.",
+        permanent: "{{ok}} item(ns) apagado(s) de vez; {{bad}} não puderam ser apagados.",
+      },
       runFailed: "Nada foi limpo: {{reason}}",
       notJournaled: "Atenção: não foi possível gravar no diário.",
       needsPermanent:
@@ -349,9 +361,13 @@ export const ptBR = {
     quarantineError: "Não foi possível salvar o prazo. O valor anterior foi mantido.",
     destination: "Destino da limpeza",
     destinationHelp:
-      "Quarentena guarda os itens e permite restaurar. Exclusão permanente apaga de vez, sem volta, e libera a limpeza de Windows\\Temp (pede permissão de administrador).",
+      "Quarentena guarda os itens e permite restaurar pelo Klyn. Lixeira envia para a Lixeira do Windows. Exclusão permanente apaga de vez, sem volta, e libera a limpeza de Windows\\Temp (pede permissão de administrador).",
     destinationError: "Não foi possível salvar o destino. O valor anterior foi mantido.",
-    destinations: { quarantine: "Quarentena (padrão)", permanent: "Exclusão permanente" },
+    destinations: {
+      quarantine: "Quarentena (padrão)",
+      recycle: "Lixeira do Windows",
+      permanent: "Exclusão permanente",
+    },
     retention: { "7d": "7 dias (padrão)", "30d": "30 dias", "3m": "3 meses" },
     themes: { system: "Sistema", dark: "Escuro", light: "Claro" },
   },

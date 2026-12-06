@@ -249,3 +249,20 @@ pub fn delete_path(
         detail: Some("exclusão não é suportada nesta plataforma".into()),
     }
 }
+
+/// Envia para a Lixeira do Windows (sem links, política revalidada).
+#[cfg(windows)]
+pub fn recycle_path(path: &str, policy: &klyn_core::policy::Policy) -> klyn_core::plan::ItemStatus {
+    klyn_platform_windows::recycle_path_safely(path, policy)
+}
+
+#[cfg(not(windows))]
+pub fn recycle_path(
+    _path: &str,
+    _policy: &klyn_core::policy::Policy,
+) -> klyn_core::plan::ItemStatus {
+    klyn_core::plan::ItemStatus::Failed {
+        kind: klyn_core::plan::FailureKind::Other,
+        detail: Some("Lixeira não é suportada nesta plataforma".into()),
+    }
+}

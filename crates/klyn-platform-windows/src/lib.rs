@@ -48,6 +48,10 @@ mod end_process;
 #[cfg(windows)]
 pub use end_process::end_process_safely;
 #[cfg(windows)]
+mod recycle;
+#[cfg(windows)]
+pub use recycle::recycle_path_safely;
+#[cfg(windows)]
 mod safe_delete;
 #[cfg(windows)]
 pub use safe_delete::delete_path_safely;

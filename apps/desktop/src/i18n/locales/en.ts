@@ -209,17 +209,29 @@ export const en: Messages = {
       hideItems: "Hide items",
       noItems: "Nothing found in this category.",
       review: "Review cleanup ({{count}})",
-      planTitle: "What will be moved to quarantine",
-      allowed: "Allowed. It is kept and can be restored until the period ends.",
+      planTitle: {
+        quarantine: "What will be moved to quarantine",
+        recycle: "What will be sent to the Recycle Bin",
+        permanent: "What will be deleted for good",
+      },
+      allowed: {
+        quarantine: "Allowed. It is kept and can be restored until the period ends.",
+        recycle: "Allowed. It goes to the Windows Recycle Bin; restore it from Explorer.",
+        permanent:
+          "Allowed. It will be deleted for good, with no way back (may ask for administrator permission).",
+      },
       blocked: "Blocked by the safety rules: nothing will be done.",
-      confirm: "Move to quarantine",
-      planTitlePermanent: "What will be deleted for good",
-      allowedPermanent:
-        "Allowed. It will be deleted for good, with no way back (may ask for administrator permission).",
-      confirmPermanent: "Delete for good",
-      resultPermanent: "{{ok}} item(s) deleted for good; {{bad}} could not be deleted.",
+      confirm: {
+        quarantine: "Move to quarantine",
+        recycle: "Send to Recycle Bin",
+        permanent: "Delete for good",
+      },
       cancel: "Cancel",
-      result: "{{ok}} item(s) moved to quarantine; {{bad}} could not be moved.",
+      result: {
+        quarantine: "{{ok}} item(s) moved to quarantine; {{bad}} could not be moved.",
+        recycle: "{{ok}} item(s) sent to the Recycle Bin; {{bad}} could not be sent.",
+        permanent: "{{ok}} item(s) deleted for good; {{bad}} could not be deleted.",
+      },
       runFailed: "Nothing was cleaned: {{reason}}",
       notJournaled: "Warning: the journal could not be written.",
       needsPermanent:
@@ -348,9 +360,13 @@ export const en: Messages = {
     quarantineError: "Could not save the period. The previous value was kept.",
     destination: "Cleanup destination",
     destinationHelp:
-      "Quarantine keeps the items and lets you restore them. Permanent deletion removes them for good, with no way back, and unlocks cleaning Windows\\Temp (asks for administrator permission).",
+      "Quarantine keeps the items and lets you restore them in Klyn. Recycle Bin sends them to the Windows Recycle Bin. Permanent deletion removes them for good, with no way back, and unlocks cleaning Windows\\Temp (asks for administrator permission).",
     destinationError: "Could not save the destination. The previous value was kept.",
-    destinations: { quarantine: "Quarantine (default)", permanent: "Permanent deletion" },
+    destinations: {
+      quarantine: "Quarantine (default)",
+      recycle: "Windows Recycle Bin",
+      permanent: "Permanent deletion",
+    },
     retention: { "7d": "7 days (default)", "30d": "30 days", "3m": "3 months" },
     themes: { system: "System", dark: "Dark", light: "Light" },
   },

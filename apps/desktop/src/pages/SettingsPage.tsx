@@ -49,7 +49,7 @@ function QuarantineSelect() {
   );
 }
 
-const DESTINATION_CODES = ["quarantine", "permanent"] as const;
+const DESTINATION_CODES = ["quarantine", "recycle", "permanent"] as const;
 
 function DestinationSelect() {
   const { t } = useTranslation();
