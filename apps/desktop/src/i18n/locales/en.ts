@@ -127,6 +127,21 @@ export const en: Messages = {
     criterion:
       "Flag: process with resident memory (working set) of {{limit}} or more. That is the only criterion; it does not mean the process has a problem. Per-process memory is a real system value; per-process CPU usage is not shown yet.",
   },
+  apps: {
+    intro: "Programs installed on this computer (classic installers and Microsoft Store).",
+    error: "Could not read installed apps: {{reason}}",
+    list: "Installed apps",
+    search: "Search by name or publisher",
+    empty: "No apps found.",
+    colName: "Name",
+    colVersion: "Version",
+    colPublisher: "Publisher",
+    colKind: "Type",
+    colSize: "Size (estimated)",
+    kind: { win32: "Installer", msix: "Microsoft Store" },
+    sizeNote:
+      "The size is the estimate the installer itself reports; it may be wrong or missing. Read-only for now.",
+  },
   startup: {
     intro: "What starts with Windows and where each item is registered.",
     error: "Could not read startup items: {{reason}}",

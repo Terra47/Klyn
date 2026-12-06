@@ -1,7 +1,7 @@
 //! Aplicativos instalados, lidos das chaves "Uninstall" do registro.
 
 use crate::registry::{Key, Root, View};
-use klyn_platform::model::InstalledApp;
+use klyn_platform::model::{AppKind, InstalledApp};
 use klyn_platform::AppInventory;
 
 const UNINSTALL: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
@@ -25,6 +25,7 @@ fn read_from(root: Root, view: View, out: &mut Vec<InstalledApp>) {
             continue;
         }
         out.push(InstalledApp {
+            kind: AppKind::Win32,
             name,
             version: key.string("DisplayVersion"),
             publisher: key.string("Publisher"),

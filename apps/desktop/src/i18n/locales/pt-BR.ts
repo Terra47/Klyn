@@ -123,6 +123,21 @@ export const ptBR = {
     criterion:
       "Destaque: processo com memória residente (working set) a partir de {{limit}}. O critério é só este; ele não significa que o processo esteja com problema. Memória por processo é um valor real do sistema; uso de CPU por processo ainda não é exibido.",
   },
+  apps: {
+    intro: "Programas instalados no computador (instaladores tradicionais e da Microsoft Store).",
+    error: "Não foi possível ler os aplicativos: {{reason}}",
+    list: "Aplicativos instalados",
+    search: "Buscar por nome ou editor",
+    empty: "Nenhum aplicativo encontrado.",
+    colName: "Nome",
+    colVersion: "Versão",
+    colPublisher: "Editor",
+    colKind: "Tipo",
+    colSize: "Tamanho (estimado)",
+    kind: { win32: "Instalador", msix: "Microsoft Store" },
+    sizeNote:
+      "O tamanho é a estimativa que o próprio instalador informa; pode estar errado ou ausente. Somente leitura por enquanto.",
+  },
   startup: {
     intro: "O que inicia junto com o Windows e onde cada item está registrado.",
     error: "Não foi possível ler a inicialização: {{reason}}",

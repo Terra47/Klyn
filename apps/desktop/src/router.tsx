@@ -11,6 +11,7 @@ import { Sidebar } from "./components/Sidebar";
 import { MODULES, type ModuleId } from "./modules";
 import { ToastProvider } from "./components/ui/Toast";
 import { TooltipProvider } from "./components/ui/Tooltip";
+import { AppsPage } from "./pages/AppsPage";
 import { Dashboard } from "./pages/Dashboard";
 import { Gallery } from "./pages/Gallery";
 import { MemoryPage } from "./pages/MemoryPage";
@@ -85,7 +86,9 @@ const moduleRoutes = MODULES.filter((m) => m.id !== "dashboard").map((m) =>
             ? StoragePage
             : m.id === "startup"
               ? StartupPage
-              : () => <ModulePage id={m.id as ModuleId} />,
+              : m.id === "apps"
+                ? AppsPage
+                : () => <ModulePage id={m.id as ModuleId} />,
   }),
 );
 

@@ -118,8 +118,17 @@ pub struct ServiceInfo {
     pub start_mode: Access<klyn_core::plan::ServiceStartMode>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum AppKind {
+    /// Instalador tradicional (chaves Uninstall do registro).
+    Win32,
+    /// Pacote MSIX/AppX da Microsoft Store.
+    Msix,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InstalledApp {
+    pub kind: AppKind,
     pub name: String,
     pub version: Option<String>,
     pub publisher: Option<String>,

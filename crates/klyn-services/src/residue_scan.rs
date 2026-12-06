@@ -110,6 +110,7 @@ mod tests {
     }
     fn app(name: &str) -> InstalledApp {
         InstalledApp {
+            kind: klyn_platform::model::AppKind::Win32,
             name: name.into(),
             version: None,
             publisher: None,

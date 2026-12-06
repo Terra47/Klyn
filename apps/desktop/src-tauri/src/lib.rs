@@ -6,8 +6,8 @@ mod platform;
 use dto::{
     ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
     CleanupReviewItemDto, CleanupRunDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto,
-    GpuDto, MemoryDetailDto, MemoryDto, ProcessDto, QuarantineItemDto, Reading, ResidueDto,
-    Snapshot, StartupItemDto, StorageStatusDto, UsageReportDto, VolumeDto,
+    GpuDto, InstalledAppDto, MemoryDetailDto, MemoryDto, ProcessDto, QuarantineItemDto, Reading,
+    ResidueDto, Snapshot, StartupItemDto, StorageStatusDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -328,6 +328,17 @@ async fn set_startup_item_enabled(
         status: status.to_owned(),
         detail,
     })
+}
+
+/// Lista os aplicativos instalados (Win32 e MSIX), só leitura.
+#[tauri::command]
+#[specta::specta]
+async fn list_installed_apps() -> Result<Vec<InstalledAppDto>, String> {
+    let apps = tauri::async_runtime::spawn_blocking(|| platform::app_inventory().installed_apps())
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    Ok(apps.into_iter().map(InstalledAppDto::from).collect())
 }
 
 /// Lista os processos agora. A coleta roda fora da thread de interface.
@@ -1017,6 +1028,7 @@ fn builder() -> Builder<tauri::Wry> {
         stream_snapshot,
         list_processes,
         list_startup_items,
+        list_installed_apps,
         set_startup_item_enabled,
         review_end_process,
         end_process,

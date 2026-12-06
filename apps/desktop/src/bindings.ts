@@ -14,6 +14,8 @@ export const commands = {
 	listProcesses: () => typedError<ProcessDto_Serialize[], string>(__TAURI_INVOKE("list_processes")),
 	/**  Lista os itens de inicialização (só leitura; nada é alterado). */
 	listStartupItems: () => typedError<StartupItemDto[], string>(__TAURI_INVOKE("list_startup_items")),
+	/**  Lista os aplicativos instalados (Win32 e MSIX), só leitura. */
+	listInstalledApps: () => typedError<InstalledAppDto_Serialize[], string>(__TAURI_INVOKE("list_installed_apps")),
 	/**  Ativa ou desativa um item de inicialização do usuário. Sem diário aberto, nada é feito. */
 	setStartupItemEnabled: (itemId: string, enabled: boolean) => typedError<CleanupItemResultDto_Serialize, string>(__TAURI_INVOKE("set_startup_item_enabled", { itemId, enabled })),
 	/**  Pergunta à política o que ela diz sobre encerrar este processo. Não altera nada. */
@@ -298,6 +300,31 @@ export type GpuDto_Deserialize = {
 export type GpuDto_Serialize = {
 	utilization: Reading_Serialize,
 	source: string,
+};
+
+/**  Um aplicativo instalado (só leitura). O tamanho é a estimativa que o próprio instalador informa. */
+export type InstalledAppDto = InstalledAppDto_Serialize | InstalledAppDto_Deserialize;
+
+/**  Um aplicativo instalado (só leitura). O tamanho é a estimativa que o próprio instalador informa. */
+export type InstalledAppDto_Deserialize = {
+	name: string,
+	/**  `win32` ou `msix`. */
+	kind: string,
+	version?: string | null,
+	publisher?: string | null,
+	installLocation?: string | null,
+	estimatedSizeBytes?: number | null,
+};
+
+/**  Um aplicativo instalado (só leitura). O tamanho é a estimativa que o próprio instalador informa. */
+export type InstalledAppDto_Serialize = {
+	name: string,
+	/**  `win32` ou `msix`. */
+	kind: string,
+	version: string | null,
+	publisher: string | null,
+	installLocation: string | null,
+	estimatedSizeBytes: number | null,
 };
 
 /**  Memória em detalhe e a avaliação de pressão, com as regras e limites à vista. */

@@ -1,7 +1,7 @@
 //! Apps empacotados (MSIX/Store) do usuário atual, via `PackageManager`.
 //! Pacotes do sistema, frameworks e pacotes de recursos não são aplicativos para o usuário.
 
-use klyn_platform::model::InstalledApp;
+use klyn_platform::model::{AppKind, InstalledApp};
 use windows::core::HSTRING;
 use windows::ApplicationModel::{Package, PackageSignatureKind};
 use windows::Management::Deployment::PackageManager;
@@ -44,6 +44,7 @@ fn to_app(pkg: &Package) -> Option<InstalledApp> {
     let v = id.Version().ok();
     let location = pkg.InstalledPath().ok().map(|p| p.to_string());
     Some(InstalledApp {
+        kind: AppKind::Msix,
         name,
         version: v.map(|v| format!("{}.{}.{}.{}", v.Major, v.Minor, v.Build, v.Revision)),
         publisher: pkg

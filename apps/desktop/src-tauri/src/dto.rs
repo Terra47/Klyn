@@ -756,3 +756,33 @@ impl From<klyn_platform::model::StartupItem> for StartupItemDto {
         }
     }
 }
+
+/// Um aplicativo instalado (só leitura). O tamanho é a estimativa que o próprio instalador informa.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct InstalledAppDto {
+    pub name: String,
+    /// `win32` ou `msix`.
+    pub kind: String,
+    pub version: Option<String>,
+    pub publisher: Option<String>,
+    pub install_location: Option<String>,
+    pub estimated_size_bytes: Option<f64>,
+}
+
+impl From<klyn_platform::model::InstalledApp> for InstalledAppDto {
+    fn from(a: klyn_platform::model::InstalledApp) -> Self {
+        Self {
+            name: a.name,
+            kind: match a.kind {
+                klyn_platform::model::AppKind::Win32 => "win32",
+                klyn_platform::model::AppKind::Msix => "msix",
+            }
+            .to_owned(),
+            version: a.version,
+            publisher: a.publisher,
+            install_location: a.install_location,
+            estimated_size_bytes: a.size_bytes.map(|b| b as f64),
+        }
+    }
+}
