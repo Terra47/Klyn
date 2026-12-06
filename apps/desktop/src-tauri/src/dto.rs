@@ -734,6 +734,8 @@ pub struct StartupItemDto {
     pub enabled: bool,
     /// O Klyn consegue ativar/desativar este item sem administrador.
     pub can_toggle: bool,
+    /// Alterar este item pede administrador (UAC).
+    pub needs_admin: bool,
 }
 
 impl From<klyn_platform::model::StartupItem> for StartupItemDto {
@@ -750,7 +752,8 @@ impl From<klyn_platform::model::StartupItem> for StartupItemDto {
             id: i.id,
             name: i.name,
             command: i.command,
-            can_toggle: matches!(i.source, S::RunKeyUser | S::StartupFolderUser),
+            can_toggle: klyn_services::startup::supported(i.source),
+            needs_admin: klyn_services::startup::needs_admin(i.source),
             source: source.to_owned(),
             enabled: i.enabled,
         }

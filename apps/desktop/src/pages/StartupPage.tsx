@@ -79,11 +79,18 @@ export function StartupPage() {
                     <td className="py-1.5 pr-3 text-muted">{t(`startup.source.${i.source}`)}</td>
                     <td className="py-1.5 pr-3">
                       {i.canToggle ? (
-                        <Switch
-                          label={`${i.name}: ${i.enabled ? t("startup.enabled") : t("startup.disabled")}`}
-                          checked={i.enabled}
-                          onCheckedChange={(v) => void toggle(i, v)}
-                        />
+                        <>
+                          <Switch
+                            label={`${i.name}: ${i.enabled ? t("startup.enabled") : t("startup.disabled")}`}
+                            checked={i.enabled}
+                            onCheckedChange={(v) => void toggle(i, v)}
+                          />
+                          {i.needsAdmin && (
+                            <span className="mt-1 block text-xs text-muted">
+                              {t("startup.needsAdmin")}
+                            </span>
+                          )}
+                        </>
                       ) : (
                         <span
                           className="rounded border border-border px-1.5 py-0.5 text-xs"

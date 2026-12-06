@@ -585,6 +585,8 @@ export type StartupItemDto = {
 	enabled: boolean,
 	/**  O Klyn consegue ativar/desativar este item sem administrador. */
 	canToggle: boolean,
+	/**  Alterar este item pede administrador (UAC). */
+	needsAdmin: boolean,
 };
 
 /**  Estado da análise de espaço: em andamento (com progresso) ou concluída (com o relatório). */

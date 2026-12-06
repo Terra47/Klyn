@@ -5,7 +5,9 @@
 use klyn_core::plan::{FailureKind, ItemStatus, Operation, PlanItem};
 use klyn_core::policy::Policy;
 use klyn_elevation::ItemExecutor;
-use klyn_platform_windows::{delete_path_safely, set_service_start_mode_safely};
+use klyn_platform_windows::{
+    delete_path_safely, set_machine_startup_enabled, set_service_start_mode_safely,
+};
 
 pub struct WindowsExecutor {
     pub policy: Policy,
@@ -15,6 +17,9 @@ impl ItemExecutor for WindowsExecutor {
     fn execute(&self, item: &PlanItem) -> ItemStatus {
         match &item.operation {
             Operation::DeletePath { path } => delete_path_safely(path, &self.policy),
+            Operation::SetStartupItemEnabled { item_id, enabled } => {
+                set_machine_startup_enabled(item_id, *enabled)
+            }
             Operation::SetServiceStartMode { name, mode } => {
                 set_service_start_mode_safely(name, *mode, &self.policy)
             }

@@ -303,11 +303,22 @@ async fn set_startup_item_enabled(
         .map_err(|e| e.to_string())?;
     let plan = klyn_services::startup::plan_set_enabled(&plans.0, &current, &item_id, enabled)
         .map_err(|e| e.to_string())?;
-    let (approved, result) = klyn_services::startup::run_set_enabled(
-        plan,
-        &platform::policy(),
-        &platform::set_startup_enabled,
-    )
+    let source = current
+        .iter()
+        .find(|i| i.id == item_id)
+        .map(|i| i.source)
+        .ok_or_else(|| "item não encontrado".to_owned())?;
+    let (approved, result) = if klyn_services::startup::needs_admin(source) {
+        // Itens de todos os usuários: só o auxiliar elevado (UAC) escreve em HKLM.
+        let elevation = platform::elevation();
+        klyn_services::startup::run_elevated(plan, &platform::policy(), &[], elevation.as_ref())
+    } else {
+        klyn_services::startup::run_set_enabled(
+            plan,
+            &platform::policy(),
+            &platform::set_startup_enabled,
+        )
+    }
     .map_err(|e| e.to_string())?;
     let journaled = store
         .journal_record(&approved, &result, now_ms() as i64)
@@ -454,7 +465,7 @@ fn change_service(
         .map_err(|e| e.to_string())?;
     let confirmed: &[u32] = if strongly_confirmed { &[1] } else { &[] };
     let elevation = platform::elevation();
-    let (approved, result) = klyn_services::startup::run_service_change(
+    let (approved, result) = klyn_services::startup::run_elevated(
         plan,
         &platform::policy(),
         confirmed,

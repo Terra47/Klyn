@@ -1,7 +1,7 @@
 //! Itens de inicialização: chaves Run e pastas Startup. O estado ligado/desligado vem de
 //! `StartupApproved`, o mesmo lugar que o Gerenciador de Tarefas usa.
 
-use crate::registry::{set_binary_hkcu, Key, Root, View};
+use crate::registry::{set_binary_hkcu, set_binary_hklm, Key, Root, View};
 use klyn_platform::model::{StartupItem, StartupSource};
 use klyn_platform::StartupRegistry;
 use std::path::PathBuf;
@@ -107,29 +107,48 @@ impl StartupRegistry for WindowsStartup {
     }
 }
 
-/// Ativa ou desativa um item de inicialização do USUÁRIO (Run em HKCU e pasta Startup do
-/// usuário), pelo mesmo `StartupApproved` que o Gerenciador de Tarefas usa. Itens de todos os
-/// usuários (HKLM, pasta comum) e tarefas do Agendador não são tratados aqui.
-/// O item precisa ainda existir na origem; se sumiu, nada é gravado.
-pub fn set_startup_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::ItemStatus {
-    use klyn_core::plan::{FailureKind, ItemStatus};
-    let fail = |kind, detail: &str| ItemStatus::Failed {
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Scope {
+    User,
+    Machine,
+}
+
+fn failed(kind: klyn_core::plan::FailureKind, detail: &str) -> klyn_core::plan::ItemStatus {
+    klyn_core::plan::ItemStatus::Failed {
         kind,
         detail: Some(detail.to_owned()),
-    };
+    }
+}
+
+/// Ativa ou desativa um item de inicialização do USUÁRIO (Run em HKCU e pasta Startup do
+/// usuário), pelo mesmo `StartupApproved` que o Gerenciador de Tarefas usa. Sem administrador.
+pub fn set_startup_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::ItemStatus {
+    set_enabled(item_id, enabled, Scope::User)
+}
+
+/// Igual, para itens de TODOS os usuários (Run em HKLM e pasta Startup comum). Só roda dentro
+/// do auxiliar elevado; recusa itens do usuário, porque o HKCU do administrador que autorizou
+/// o UAC pode não ser o do usuário que pediu.
+pub fn set_machine_startup_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::ItemStatus {
+    set_enabled(item_id, enabled, Scope::Machine)
+}
+
+fn set_enabled(item_id: &str, enabled: bool, scope: Scope) -> klyn_core::plan::ItemStatus {
+    use klyn_core::plan::{FailureKind, ItemStatus};
     let Some((tag, name)) = item_id.split_once(':') else {
-        return fail(FailureKind::Other, "identificador inválido");
+        return failed(FailureKind::Other, "identificador inválido");
     };
     if name.is_empty() || name.contains(['\\', '/']) {
-        return fail(FailureKind::PolicyDenied, "nome de item inválido");
+        return failed(FailureKind::PolicyDenied, "nome de item inválido");
     }
-    let (approved_path, exists) = match tag {
-        "hkcu-run" => (
+    let (approved_path, exists, root) = match (scope, tag) {
+        (Scope::User, "hkcu-run") => (
             APPROVED_RUN,
             Key::open(Root::CurrentUser, RUN, View::Default)
                 .is_some_and(|k| k.string(name).is_some()),
+            Root::CurrentUser,
         ),
-        "startup-user" => (
+        (Scope::User, "startup-user") => (
             APPROVED_FOLDER,
             std::env::var_os("APPDATA")
                 .map(|p| {
@@ -138,11 +157,29 @@ pub fn set_startup_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::Ite
                         .join(name)
                 })
                 .is_some_and(|p| p.exists()),
+            Root::CurrentUser,
+        ),
+        (Scope::Machine, "hklm-run") => (
+            APPROVED_RUN,
+            Key::open(Root::LocalMachine, RUN, View::Default)
+                .is_some_and(|k| k.string(name).is_some()),
+            Root::LocalMachine,
+        ),
+        (Scope::Machine, "startup-all") => (
+            APPROVED_FOLDER,
+            std::env::var_os("ProgramData")
+                .map(|p| {
+                    PathBuf::from(p)
+                        .join(r"Microsoft\Windows\Start Menu\Programs\StartUp")
+                        .join(name)
+                })
+                .is_some_and(|p| p.exists()),
+            Root::LocalMachine,
         ),
         _ => {
-            return fail(
+            return failed(
                 FailureKind::PolicyDenied,
-                "este tipo de item ainda não pode ser alterado",
+                "este tipo de item não pode ser alterado por aqui",
             )
         }
     };
@@ -155,12 +192,15 @@ pub fn set_startup_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::Ite
         data[0] = 0x02;
     } else {
         data[0] = 0x03;
-        let ft = filetime_now().to_le_bytes();
-        data[4..12].copy_from_slice(&ft);
+        data[4..12].copy_from_slice(&filetime_now().to_le_bytes());
     }
-    match set_binary_hkcu(approved_path, name, &data) {
+    let written = match root {
+        Root::CurrentUser => set_binary_hkcu(approved_path, name, &data),
+        Root::LocalMachine => set_binary_hklm(approved_path, name, &data),
+    };
+    match written {
         Ok(()) => ItemStatus::Succeeded,
-        Err(e) => fail(FailureKind::Other, &e),
+        Err(e) => failed(FailureKind::Other, &e),
     }
 }
 

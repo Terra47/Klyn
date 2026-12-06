@@ -179,15 +179,24 @@ impl Key {
     }
 }
 
-/// Grava um valor binário em HKEY_CURRENT_USER (cria a chave se faltar). Só HKCU: nunca exige
+/// Grava um valor binário em HKEY_CURRENT_USER (cria a chave se faltar). Nunca exige
 /// administrador e nunca toca na máquina.
 pub fn set_binary_hkcu(path: &str, name: &str, data: &[u8]) -> Result<(), String> {
+    set_binary(HKEY_CURRENT_USER, path, name, data)
+}
+
+/// Igual, mas em HKEY_LOCAL_MACHINE: só funciona com administrador (auxiliar elevado).
+pub fn set_binary_hklm(path: &str, name: &str, data: &[u8]) -> Result<(), String> {
+    set_binary(HKEY_LOCAL_MACHINE, path, name, data)
+}
+
+fn set_binary(root: HKEY, path: &str, name: &str, data: &[u8]) -> Result<(), String> {
     let path_w = wide(path);
     let mut key = HKEY::default();
     // SAFETY: `path_w` terminada em zero; `key` recebe a chave aberta/criada.
     let status = unsafe {
         RegCreateKeyExW(
-            HKEY_CURRENT_USER,
+            root,
             PCWSTR(path_w.as_ptr()),
             None,
             PCWSTR::null(),

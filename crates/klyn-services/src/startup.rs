@@ -14,9 +14,7 @@ use thiserror::Error;
 pub enum StartupError {
     #[error("item de inicialização não encontrado")]
     NotFound,
-    #[error(
-        "este item é de todos os usuários ou do Agendador e ainda não pode ser alterado pelo Klyn"
-    )]
+    #[error("este item é do Agendador de Tarefas e ainda não pode ser alterado pelo Klyn")]
     NotSupported,
     #[error("o item já está nesse estado")]
     AlreadyInState,
@@ -24,11 +22,23 @@ pub enum StartupError {
     Service(#[from] ServiceError),
 }
 
-/// Só itens do usuário (Run em HKCU e pasta Startup do usuário) são alterados sem administrador.
-fn supported(source: StartupSource) -> bool {
+/// Itens que o Klyn sabe ativar/desativar: os do usuário (sem administrador) e os de todos os
+/// usuários (pelo auxiliar elevado). Tarefas do Agendador ainda não.
+pub fn supported(source: StartupSource) -> bool {
     matches!(
         source,
-        StartupSource::RunKeyUser | StartupSource::StartupFolderUser
+        StartupSource::RunKeyUser
+            | StartupSource::StartupFolderUser
+            | StartupSource::RunKeyMachine
+            | StartupSource::StartupFolderAll
+    )
+}
+
+/// O item é de todos os usuários e só muda com administrador (auxiliar elevado).
+pub fn needs_admin(source: StartupSource) -> bool {
+    matches!(
+        source,
+        StartupSource::RunKeyMachine | StartupSource::StartupFolderAll
     )
 }
 
@@ -87,10 +97,10 @@ pub fn run_set_enabled(
     Ok((approved, result))
 }
 
-/// Altera o tipo de início de um serviço pelo auxiliar elevado (UAC). O plano é aprovado aqui
+/// Executa um plano pelo auxiliar elevado (UAC): serviços e itens de todos os usuários. O plano é aprovado aqui
 /// pela política (serviços protegidos barram tudo; desconhecidos exigem `strongly_confirmed`);
 /// o auxiliar revalida tudo por conta própria.
-pub fn run_service_change(
+pub fn run_elevated(
     plan: Plan,
     policy: &Policy,
     strongly_confirmed: &[u32],
@@ -139,10 +149,9 @@ mod tests {
             plan_set_enabled(&ids, &list, "hkcu-run:A", true),
             Err(StartupError::AlreadyInState)
         ));
-        assert!(matches!(
-            plan_set_enabled(&ids, &list, "hklm-run:B", false),
-            Err(StartupError::NotSupported)
-        ));
+        assert!(plan_set_enabled(&ids, &list, "hklm-run:B", false).is_ok());
+        assert!(needs_admin(StartupSource::RunKeyMachine));
+        assert!(!needs_admin(StartupSource::RunKeyUser));
         assert!(matches!(
             plan_set_enabled(&ids, &list, "task:C", false),
             Err(StartupError::NotSupported)
@@ -186,16 +195,16 @@ mod tests {
     #[test]
     fn service_changes_respect_the_policy_before_any_elevation() {
         // Protegido: barrado mesmo com confirmação.
-        assert!(run_service_change(service_plan("RpcSs"), &policy(), &[1], &OkElevation).is_err());
+        assert!(run_elevated(service_plan("RpcSs"), &policy(), &[1], &OkElevation).is_err());
         // Desconhecido: precisa da confirmação reforçada.
-        assert!(run_service_change(
+        assert!(run_elevated(
             service_plan("ServicoDeTerceiros"),
             &policy(),
             &[],
             &OkElevation
         )
         .is_err());
-        assert!(run_service_change(
+        assert!(run_elevated(
             service_plan("ServicoDeTerceiros"),
             &policy(),
             &[1],
