@@ -1,11 +1,13 @@
-//! Leitura mínima do registro (somente leitura).
+//! Acesso mínimo ao registro: leitura em geral; escrita só de um valor binário em HKCU
+//! (`set_binary_hkcu`), usada para ativar/desativar itens de inicialização.
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{ERROR_MORE_DATA, ERROR_SUCCESS};
 use windows::Win32::System::Registry::{
-    RegCloseKey, RegEnumKeyExW, RegEnumValueW, RegOpenKeyExW, RegQueryValueExW, HKEY,
-    HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_DWORD,
-    REG_EXPAND_SZ, REG_SZ, REG_VALUE_TYPE,
+    RegCloseKey, RegCreateKeyExW, RegEnumKeyExW, RegEnumValueW, RegOpenKeyExW, RegQueryValueExW,
+    RegSetValueExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE,
+    KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_BINARY, REG_DWORD, REG_EXPAND_SZ,
+    REG_OPTION_NON_VOLATILE, REG_SZ, REG_VALUE_TYPE,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -174,5 +176,39 @@ impl Key {
 
     pub fn binary(&self, name: &str) -> Option<Vec<u8>> {
         self.raw(name).map(|(_, d)| d)
+    }
+}
+
+/// Grava um valor binário em HKEY_CURRENT_USER (cria a chave se faltar). Só HKCU: nunca exige
+/// administrador e nunca toca na máquina.
+pub fn set_binary_hkcu(path: &str, name: &str, data: &[u8]) -> Result<(), String> {
+    let path_w = wide(path);
+    let mut key = HKEY::default();
+    // SAFETY: `path_w` terminada em zero; `key` recebe a chave aberta/criada.
+    let status = unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            PCWSTR(path_w.as_ptr()),
+            None,
+            PCWSTR::null(),
+            REG_OPTION_NON_VOLATILE,
+            KEY_SET_VALUE,
+            None,
+            &mut key,
+            None,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return Err(format!("não foi possível abrir a chave ({})", status.0));
+    }
+    let name_w = wide(name);
+    // SAFETY: `key` válido; `name_w` terminada em zero; `data` vive durante a chamada.
+    let set = unsafe { RegSetValueExW(key, PCWSTR(name_w.as_ptr()), None, REG_BINARY, Some(data)) };
+    // SAFETY: `key` foi aberta acima e só é fechada aqui.
+    let _ = unsafe { RegCloseKey(key) };
+    if set == ERROR_SUCCESS {
+        Ok(())
+    } else {
+        Err(format!("não foi possível gravar o valor ({})", set.0))
     }
 }

@@ -1,27 +1,43 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type StartupItemDto as Item } from "../bindings";
+import { Switch } from "../components/ui/Switch";
+import { useToast } from "../components/ui/Toast";
 
 export function StartupPage() {
   const { t } = useTranslation();
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
+
+  const load = async () => {
+    const r = await commands.listStartupItems();
+    if (r.status === "ok") {
+      setItems(r.data);
+      setError(null);
+    } else {
+      setError(r.error);
+    }
+  };
 
   useEffect(() => {
-    let alive = true;
-    void commands.listStartupItems().then((r) => {
-      if (!alive) return;
-      if (r.status === "ok") {
-        setItems(r.data);
-        setError(null);
-      } else {
-        setError(r.error);
-      }
-    });
-    return () => {
-      alive = false;
-    };
+    void load();
   }, []);
+
+  const toggle = async (item: Item, enabled: boolean) => {
+    const r = await commands.setStartupItemEnabled(item.id, enabled);
+    if (r.status === "error") {
+      toast("failure", t("startup.changeFailed", { reason: r.error }));
+    } else if (r.data.status === "done") {
+      toast(
+        "success",
+        t(enabled ? "startup.nowEnabled" : "startup.nowDisabled", { name: item.name }),
+      );
+    } else {
+      toast("failure", t("startup.changeFailed", { reason: r.data.detail ?? r.data.status }));
+    }
+    await load();
+  };
 
   return (
     <section className="flex flex-col gap-6">
@@ -61,9 +77,20 @@ export function StartupPage() {
                     <td className="py-1.5 pr-3">{i.name}</td>
                     <td className="py-1.5 pr-3 text-muted">{t(`startup.source.${i.source}`)}</td>
                     <td className="py-1.5 pr-3">
-                      <span className="rounded border border-border px-1.5 py-0.5 text-xs">
-                        {i.enabled ? t("startup.enabled") : t("startup.disabled")}
-                      </span>
+                      {i.canToggle ? (
+                        <Switch
+                          label={`${i.name}: ${i.enabled ? t("startup.enabled") : t("startup.disabled")}`}
+                          checked={i.enabled}
+                          onCheckedChange={(v) => void toggle(i, v)}
+                        />
+                      ) : (
+                        <span
+                          className="rounded border border-border px-1.5 py-0.5 text-xs"
+                          title={t("startup.cannotToggle")}
+                        >
+                          {i.enabled ? t("startup.enabled") : t("startup.disabled")}
+                        </span>
+                      )}
                     </td>
                     <td className="break-all py-1.5 text-xs text-muted">{i.command}</td>
                   </tr>
@@ -72,7 +99,7 @@ export function StartupPage() {
             </table>
           </div>
         )}
-        <p className="mt-3 text-xs text-muted">{t("startup.readOnly")}</p>
+        <p className="mt-3 text-xs text-muted">{t("startup.help")}</p>
       </section>
     </section>
   );

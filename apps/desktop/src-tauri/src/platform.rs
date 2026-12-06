@@ -285,3 +285,17 @@ pub fn startup_registry() -> Box<dyn klyn_platform::StartupRegistry> {
     }
     Box::new(NoStartup)
 }
+
+/// Ativa/desativa um item de inicialização do usuário (StartupApproved, sem administrador).
+#[cfg(windows)]
+pub fn set_startup_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::ItemStatus {
+    klyn_platform_windows::set_startup_enabled(item_id, enabled)
+}
+
+#[cfg(not(windows))]
+pub fn set_startup_enabled(_item_id: &str, _enabled: bool) -> klyn_core::plan::ItemStatus {
+    klyn_core::plan::ItemStatus::Failed {
+        kind: klyn_core::plan::FailureKind::Other,
+        detail: Some("inicialização não é suportada nesta plataforma".into()),
+    }
+}

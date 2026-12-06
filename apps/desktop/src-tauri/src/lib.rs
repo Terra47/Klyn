@@ -282,6 +282,54 @@ async fn list_startup_items() -> Result<Vec<StartupItemDto>, String> {
     Ok(items.into_iter().map(StartupItemDto::from).collect())
 }
 
+/// Ativa ou desativa um item de inicialização do usuário. Sem diário aberto, nada é feito.
+#[tauri::command]
+#[specta::specta]
+async fn set_startup_item_enabled(
+    item_id: String,
+    enabled: bool,
+    plans: State<'_, Plans>,
+    journal: State<'_, JournalState>,
+) -> Result<CleanupItemResultDto, String> {
+    let mut guard = journal
+        .0
+        .lock()
+        .map_err(|_| "diário indisponível".to_owned())?;
+    let store = guard
+        .as_mut()
+        .map_err(|e| format!("diário indisponível; nada foi alterado ({e})"))?;
+    let current = platform::startup_registry()
+        .startup_items()
+        .map_err(|e| e.to_string())?;
+    let plan = klyn_services::startup::plan_set_enabled(&plans.0, &current, &item_id, enabled)
+        .map_err(|e| e.to_string())?;
+    let (approved, result) = klyn_services::startup::run_set_enabled(
+        plan,
+        &platform::policy(),
+        &platform::set_startup_enabled,
+    )
+    .map_err(|e| e.to_string())?;
+    let journaled = store
+        .journal_record(&approved, &result, now_ms() as i64)
+        .is_ok();
+    let (status, detail) = match result.items().first().map(|o| &o.status) {
+        Some(klyn_core::plan::ItemStatus::Succeeded) => ("done", None),
+        Some(klyn_core::plan::ItemStatus::Skipped) => ("skipped", None),
+        Some(klyn_core::plan::ItemStatus::Failed { detail, .. }) => ("failed", detail.clone()),
+        None => ("failed", Some("resultado vazio".to_owned())),
+    };
+    let detail = if journaled {
+        detail
+    } else {
+        Some(detail.unwrap_or_default() + " (não foi possível gravar no diário)")
+    };
+    Ok(CleanupItemResultDto {
+        path: item_id,
+        status: status.to_owned(),
+        detail,
+    })
+}
+
 /// Lista os processos agora. A coleta roda fora da thread de interface.
 #[tauri::command]
 #[specta::specta]
@@ -969,6 +1017,7 @@ fn builder() -> Builder<tauri::Wry> {
         stream_snapshot,
         list_processes,
         list_startup_items,
+        set_startup_item_enabled,
         review_end_process,
         end_process,
         recent_activity,

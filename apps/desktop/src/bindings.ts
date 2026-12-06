@@ -14,6 +14,8 @@ export const commands = {
 	listProcesses: () => typedError<ProcessDto_Serialize[], string>(__TAURI_INVOKE("list_processes")),
 	/**  Lista os itens de inicialização (só leitura; nada é alterado). */
 	listStartupItems: () => typedError<StartupItemDto[], string>(__TAURI_INVOKE("list_startup_items")),
+	/**  Ativa ou desativa um item de inicialização do usuário. Sem diário aberto, nada é feito. */
+	setStartupItemEnabled: (itemId: string, enabled: boolean) => typedError<CleanupItemResultDto_Serialize, string>(__TAURI_INVOKE("set_startup_item_enabled", { itemId, enabled })),
 	/**  Pergunta à política o que ela diz sobre encerrar este processo. Não altera nada. */
 	reviewEndProcess: (pid: number) => typedError<EndReviewDto_Serialize, string>(__TAURI_INVOKE("review_end_process", { pid })),
 	/**
@@ -512,6 +514,8 @@ export type StartupItemDto = {
 	/**  `run_user`, `run_machine`, `folder_user`, `folder_all` ou `task`. */
 	source: string,
 	enabled: boolean,
+	/**  O Klyn consegue ativar/desativar este item sem administrador. */
+	canToggle: boolean,
 };
 
 /**  Estado da análise de espaço: em andamento (com progresso) ou concluída (com o relatório). */

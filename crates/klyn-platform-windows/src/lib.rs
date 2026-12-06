@@ -31,7 +31,7 @@ mod startup;
 #[cfg(windows)]
 pub use apps::WindowsApps;
 #[cfg(windows)]
-pub use startup::WindowsStartup;
+pub use startup::{set_startup_enabled, WindowsStartup};
 
 #[cfg(windows)]
 mod services;
