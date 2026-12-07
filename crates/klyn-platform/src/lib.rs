@@ -45,6 +45,11 @@ pub trait GpuSource: Send + Sync {
     fn gpu_usage(&self) -> Result<GpuUsage>;
 }
 
+/// Temperaturas de CPU e GPU (somente leitura). Cada fonte falha sozinha, sem derrubar as outras.
+pub trait TemperatureSource: Send + Sync {
+    fn scan(&self) -> klyn_core::temperature::Scan;
+}
+
 /// Memória em detalhe: standby, comprimida, commit, limite de commit e paginação.
 pub trait MemoryDetailSource: Send + Sync {
     fn memory_detail(&self) -> Result<MemoryDetail>;

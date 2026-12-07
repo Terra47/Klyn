@@ -653,6 +653,122 @@ export const ptBR = {
     tools: { name: "Ferramentas", description: "Diagnósticos e relatórios do sistema." },
   },
   window: { minimize: "Minimizar", maximize: "Maximizar", restore: "Restaurar", close: "Fechar" },
+  temperature: {
+    title: "Temperatura",
+    cpu: "Processador",
+    gpu: "Placa de vídeo",
+    loading: "Lendo as temperaturas...",
+    error: "Temperatura indisponível",
+    unavailable: "Temperatura do {{target}} indisponível",
+    source: "Fonte: {{source}}",
+    approximate: "aproximada: zona térmica do Windows, não é o chip em si",
+    level: { warm: "Quente", hot: "Muito quente" },
+    why: {
+      cpu: "O Windows não mostra a temperatura do processador sem um programa de sensores. O Klyn não instala driver nenhum para isso.",
+      gpu: "Não encontrei a temperatura da placa de vídeo. Em placas NVIDIA ela vem do driver; em AMD e Intel, de um programa de sensores aberto.",
+    },
+    guide: {
+      why: "O Windows não deixa um programa comum ler a temperatura do processador: isso exige um driver de kernel, e o Klyn não usa nem instala driver de kernel, por segurança. Programas como o HWiNFO e o LibreHardwareMonitor trazem o deles. Se você já usa um, o Klyn só lê o que ele mede.",
+      step1:
+        "Abra a página oficial do HWiNFO ou do LibreHardwareMonitor abaixo, baixe e instale por conta própria.",
+      step2: {
+        cpu: 'No HWiNFO, escolha "Somente sensores" e depois "Executar". Nas configurações dele, ative o compartilhamento de memória. No LibreHardwareMonitor, basta abrir como administrador.',
+        gpu: 'Em placa NVIDIA, atualize o driver gráfico e nada mais é preciso. Em AMD ou na gráfica integrada da Intel, abra o HWiNFO em "Somente sensores" ou o LibreHardwareMonitor.',
+      },
+      step3:
+        "Deixe o programa aberto. Em até 5 segundos o Klyn passa a mostrar a temperatura sozinho.",
+      appsTitle: "Programas conhecidos que medem a temperatura",
+      klynReads: "o Klyn lê",
+      klynNotYet: "o Klyn ainda não lê",
+      openOfficial: "Abrir página oficial",
+      safety:
+        "Todos são amplamente usados e vêm de fonte oficial. Baixe só do site do fabricante, nunca de outro lugar. Programas que leem sensores costumam carregar um driver próprio: isso é do programa, não do Klyn, e vale conferir antes de instalar.",
+      note: "O Klyn não baixa, não instala e não embute nada disso. Os botões só abrem a página oficial no navegador.",
+      openError: "Não foi possível abrir o navegador. Procure o nome do programa no seu navegador.",
+    },
+    apps: {
+      hwinfo: {
+        name: "HWiNFO",
+        about: "Mede processador, placa de vídeo, placa-mãe e discos. Gratuito para uso pessoal.",
+      },
+      libreHardwareMonitor: {
+        name: "LibreHardwareMonitor",
+        about: "Código aberto e gratuito. Abra como administrador para ele ler todos os sensores.",
+      },
+      msiAfterburner: {
+        name: "MSI Afterburner",
+        about:
+          "Foco em placas de vídeo (temperatura, clock, ventoinha). Gratuito, serve para qualquer marca.",
+      },
+      coreTemp: {
+        name: "Core Temp",
+        about: "Leve, mostra a temperatura de cada núcleo do processador. Gratuito.",
+      },
+      gpuZ: {
+        name: "GPU-Z",
+        about: "Informações e sensores da placa de vídeo. Gratuito.",
+      },
+      hwMonitor: {
+        name: "HWMonitor (CPUID)",
+        about:
+          "Painel simples de sensores. Gratuito, mas não deixa outros programas lerem os dados dele.",
+      },
+    },
+    howTitle: "Ativar sensores",
+    how: {
+      cpu: 'Instale e abra o HWiNFO (marque "Somente sensores" e depois "Executar") ou abra o LibreHardwareMonitor. O Klyn detecta sozinho em até 5 segundos e passa a mostrar a temperatura. Os dois programas são de terceiros e o Klyn só lê o que eles já medem.',
+      gpu: 'Em placa NVIDIA, atualize o driver gráfico. Em placa AMD ou na gráfica integrada da Intel, abra o HWiNFO (modo "Somente sensores") ou o LibreHardwareMonitor.',
+    },
+    sources: {
+      nvml: "driver NVIDIA (NVML)",
+      hwinfo: "HWiNFO",
+      msiAfterburner: "MSI Afterburner",
+      coreTemp: "Core Temp",
+      libreHardwareMonitor: "LibreHardwareMonitor",
+      openHardwareMonitor: "OpenHardwareMonitor",
+      acpi: "zona térmica do Windows",
+    },
+  },
+  relief: {
+    title: "Liberar memória",
+    intro:
+      "O Klyn procura programas em segundo plano que o Windows costuma reabrir sozinho (Xbox, Widgets, Phone Link, Skype antigo e o Edge sem nenhuma janela aberta) e que não têm janela agora. Você vê a lista antes, marca o que quiser e confirma. Nada é encerrado sozinho.",
+    look: "Ver o que dá para liberar",
+    loading: "Procurando programas em segundo plano...",
+    applying: "Encerrando os programas marcados...",
+    error: "Não foi possível montar a lista: {{reason}}",
+    none: "Nada para liberar agora. Não há programas dispensáveis em segundo plano sem janela aberta.",
+    reasons: {
+      xbox: "Componente do Xbox em segundo plano, sem janela aberta.",
+      widgets: "Widgets do Windows em segundo plano, sem janela aberta.",
+      phoneLink: "Phone Link em segundo plano, sem janela aberta.",
+      skype: "Skype antigo em segundo plano, sem janela aberta.",
+      edge: "Microsoft Edge só em segundo plano, nenhuma janela dele está aberta.",
+    },
+    edgeWarning:
+      "Começa desmarcado: se você usa o Edge, extensões e notificações dele param até você abri-lo de novo.",
+    edgeNote: "O Edge só aparece quando nenhuma janela dele está aberta.",
+    estimate: "Marcados: devem liberar cerca de {{size}} (memória privada deles).",
+    end_one: "Encerrar {{count}} programa",
+    end_other: "Encerrar {{count}} programas",
+    cancel: "Cancelar",
+    confirmTitle_one: "Encerrar {{count}} programa?",
+    confirmTitle_other: "Encerrar {{count}} programas?",
+    confirmBody:
+      "Eles serão encerrados de imediato. Trabalho não salvo neles pode ser perdido. A operação fica registrada no diário. Antes de encerrar, o Klyn confere de novo se continuam sem janela aberta.",
+    confirmEnd: "Encerrar",
+    resultEnded_one: "{{count}} programa encerrado.",
+    resultEnded_other: "{{count}} programas encerrados.",
+    resultFailed_one: "{{count}} não foi encerrado (já tinha mudado ou o Windows negou).",
+    resultFailed_other: "{{count}} não foram encerrados (já tinham mudado ou o Windows negou).",
+    freed: "A memória disponível aumentou {{size}} (medida antes e depois).",
+    freedNone:
+      "A memória disponível não aumentou de forma medível: o Windows já reaproveitou o espaço.",
+    freedUnknown: "Não foi possível medir a memória antes e depois.",
+    mayReopen: "O Windows pode reabrir alguns deles sozinho, e isso é normal.",
+    cacheNote:
+      "O Klyn não mexe na memória em cache do Windows: ela guarda arquivos usados recentemente e deixa o computador mais rápido.",
+  },
   settings: {
     version: "Klyn {{version}}",
     title: "Configurações",

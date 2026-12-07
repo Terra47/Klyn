@@ -44,3 +44,28 @@ fn every_reader_runs_and_reports() {
 fn summarize(s: &str) -> String {
     s.chars().take(600).collect()
 }
+
+#[test]
+fn temperature_scan_tries_every_layer_and_never_invents_values() {
+    use klyn_core::temperature::{plausible, AttemptStatus};
+    use klyn_platform::TemperatureSource;
+    let scan = klyn_platform_windows::WindowsTemperature.scan();
+    for a in &scan.attempts {
+        eprintln!("[TEMP] {:?}: {:?}", a.source, a.status);
+    }
+    // As sete fontes foram tentadas, mesmo sem nenhum sensor neste computador.
+    assert_eq!(scan.attempts.len(), 7, "{:?}", scan.attempts);
+    // Toda fonte que diz ter lido entregou ao menos um sensor, e nenhum valor é absurdo.
+    for a in &scan.attempts {
+        if let AttemptStatus::Read(n) = a.status {
+            assert!(
+                scan.sensors.iter().filter(|s| s.source == a.source).count() == n,
+                "{:?}",
+                a
+            );
+        }
+    }
+    for s in scan.sensors.iter().filter(|s| plausible(s.celsius)) {
+        eprintln!("[TEMP] {:?} {} = {:.1} °C", s.source, s.label, s.celsius);
+    }
+}

@@ -1154,3 +1154,110 @@ impl ServiceDto {
         }
     }
 }
+
+/// Um programa que o Klyn sugere encerrar para liberar memória. É só uma sugestão: nada acontece sem o usuário marcar e confirmar.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ReliefCandidateDto {
+    pub pid: u32,
+    pub name: String,
+    pub path: String,
+    /// Memória privada do processo, em bytes (o que ele deve liberar ao fechar).
+    pub private_bytes: f64,
+    /// `xbox`, `widgets`, `phoneLink`, `skype` ou `edge`.
+    pub reason: String,
+}
+
+/// O que aconteceu com um programa da lista de Liberar memória.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ReliefItemDto {
+    pub pid: u32,
+    pub name: String,
+    /// `succeeded`, `skipped` ou `failed`.
+    pub status: String,
+    /// Tipo da falha (`AccessDenied`, `TargetChanged`...), quando falhou.
+    pub failure: Option<String>,
+}
+
+/// Resultado de Liberar memória: o que foi encerrado e a memória realmente liberada, medida.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ReliefResultDto {
+    pub items: Vec<ReliefItemDto>,
+    /// Memória disponível depois menos antes, em bytes (medida). `None` se não foi possível medir.
+    pub freed_bytes: Option<f64>,
+}
+
+/// Uma temperatura medida, com a origem dela.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TempReadingDto {
+    pub celsius: f64,
+    /// `nvml`, `hwinfo`, `libreHardwareMonitor`, `openHardwareMonitor` ou `acpi`.
+    pub source: String,
+    /// Nome do sensor como a fonte informa.
+    pub label: String,
+    /// Verdadeiro quando não é a temperatura do próprio chip (zona térmica do ACPI).
+    pub approximate: bool,
+    /// `normal`, `warm` (80 °C ou mais) ou `hot` (90 °C ou mais).
+    pub level: String,
+}
+
+/// O que cada fonte respondeu, para explicar ao usuário a falta de leitura.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TempSourceDto {
+    pub source: String,
+    /// `read`, `notAvailable` ou `failed`.
+    pub status: String,
+    /// Quantos sensores (em `read`) ou o motivo (em `failed`).
+    pub detail: Option<String>,
+}
+
+/// Temperaturas de CPU e GPU. Sem leitura, o campo fica vazio: nunca há número inventado.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TemperatureDto {
+    pub cpu: Option<TempReadingDto>,
+    pub gpu: Option<TempReadingDto>,
+    pub sources: Vec<TempSourceDto>,
+}
+
+impl TemperatureDto {
+    pub fn new(t: klyn_core::temperature::Temperatures) -> Self {
+        use klyn_core::temperature::{level, AttemptStatus, Level, TempReading};
+        let reading = |r: TempReading| TempReadingDto {
+            celsius: r.celsius,
+            source: r.source.code().to_owned(),
+            label: r.label,
+            approximate: r.approximate,
+            level: match level(r.celsius) {
+                Level::Normal => "normal",
+                Level::Warm => "warm",
+                Level::Hot => "hot",
+            }
+            .to_owned(),
+        };
+        Self {
+            cpu: t.cpu.map(reading),
+            gpu: t.gpu.map(reading),
+            sources: t
+                .attempts
+                .into_iter()
+                .map(|a| {
+                    let (status, detail) = match a.status {
+                        AttemptStatus::Read(n) => ("read", Some(n.to_string())),
+                        AttemptStatus::NotAvailable => ("notAvailable", None),
+                        AttemptStatus::Failed(e) => ("failed", Some(e)),
+                    };
+                    TempSourceDto {
+                        source: a.source.code().to_owned(),
+                        status: status.to_owned(),
+                        detail,
+                    }
+                })
+                .collect(),
+        }
+    }
+}

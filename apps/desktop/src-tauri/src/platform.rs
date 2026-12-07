@@ -429,3 +429,25 @@ pub fn service_control() -> Box<dyn klyn_platform::ServiceControl> {
     }
     Box::new(NoServices)
 }
+
+/// PIDs com janela visível agora.
+#[cfg(windows)]
+pub fn visible_window_pids() -> Result<std::collections::HashSet<u32>, String> {
+    klyn_platform_windows::visible_window_pids()
+}
+
+#[cfg(not(windows))]
+pub fn visible_window_pids() -> Result<std::collections::HashSet<u32>, String> {
+    Err("Liberar memória só existe no Windows".into())
+}
+
+/// Leitor de temperaturas (NVML, HWiNFO, LibreHardwareMonitor, zonas térmicas).
+#[cfg(windows)]
+pub fn temperature_source() -> Option<Box<dyn klyn_platform::TemperatureSource>> {
+    Some(Box::new(klyn_platform_windows::WindowsTemperature))
+}
+
+#[cfg(not(windows))]
+pub fn temperature_source() -> Option<Box<dyn klyn_platform::TemperatureSource>> {
+    None
+}

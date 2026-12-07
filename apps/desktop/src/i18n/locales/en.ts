@@ -645,6 +645,120 @@ export const en: Messages = {
     tools: { name: "Tools", description: "System diagnostics and reports." },
   },
   window: { minimize: "Minimize", maximize: "Maximize", restore: "Restore", close: "Close" },
+  temperature: {
+    title: "Temperature",
+    cpu: "Processor",
+    gpu: "Graphics card",
+    loading: "Reading temperatures...",
+    error: "Temperature unavailable",
+    unavailable: "{{target}} temperature unavailable",
+    source: "Source: {{source}}",
+    approximate: "approximate: Windows thermal zone, not the chip itself",
+    level: { warm: "Warm", hot: "Very hot" },
+    why: {
+      cpu: "Windows does not show the processor temperature without a sensor program. Klyn does not install any driver for this.",
+      gpu: "I could not find the graphics card temperature. On NVIDIA cards it comes from the driver; on AMD and Intel, from an open sensor program.",
+    },
+    guide: {
+      why: "Windows does not let a regular program read the processor temperature: that takes a kernel driver, and Klyn neither uses nor installs kernel drivers, for security. Programs such as HWiNFO and LibreHardwareMonitor ship their own. If you already use one, Klyn only reads what it measures.",
+      step1:
+        "Open the official HWiNFO or LibreHardwareMonitor page below, then download and install it yourself.",
+      step2: {
+        cpu: 'In HWiNFO, choose "Sensors-only" and then "Run". In its settings, turn on shared memory. In LibreHardwareMonitor, just open it as administrator.',
+        gpu: 'On an NVIDIA card, update the graphics driver and nothing else is needed. On AMD or Intel integrated graphics, open HWiNFO in "Sensors-only" mode or LibreHardwareMonitor.',
+      },
+      step3:
+        "Leave the program open. Within 5 seconds Klyn starts showing the temperature by itself.",
+      appsTitle: "Well-known programs that measure temperature",
+      klynReads: "Klyn reads it",
+      klynNotYet: "Klyn does not read it yet",
+      openOfficial: "Open official page",
+      safety:
+        "All are widely used and come from an official source. Download only from the maker's own site, never from anywhere else. Programs that read sensors often load a driver of their own: that is the program's business, not Klyn's, and worth checking before you install.",
+      note: "Klyn does not download, install or bundle any of this. The buttons only open the official page in your browser.",
+      openError: "Could not open the browser. Search for the program name in your browser.",
+    },
+    apps: {
+      hwinfo: {
+        name: "HWiNFO",
+        about: "Measures processor, graphics card, motherboard and disks. Free for personal use.",
+      },
+      libreHardwareMonitor: {
+        name: "LibreHardwareMonitor",
+        about: "Open source and free. Open it as administrator so it can read every sensor.",
+      },
+      msiAfterburner: {
+        name: "MSI Afterburner",
+        about: "Focused on graphics cards (temperature, clock, fan). Free, works with any brand.",
+      },
+      coreTemp: {
+        name: "Core Temp",
+        about: "Lightweight, shows the temperature of each processor core. Free.",
+      },
+      gpuZ: {
+        name: "GPU-Z",
+        about: "Graphics card information and sensors. Free.",
+      },
+      hwMonitor: {
+        name: "HWMonitor (CPUID)",
+        about: "Simple sensor panel. Free, but it does not let other programs read its data.",
+      },
+    },
+    howTitle: "Enable sensors",
+    how: {
+      cpu: 'Install and open HWiNFO (tick "Sensors-only" and then "Run") or open LibreHardwareMonitor. Klyn detects it by itself within 5 seconds and starts showing the temperature. Both programs are third-party and Klyn only reads what they already measure.',
+      gpu: 'On an NVIDIA card, update the graphics driver. On an AMD card or Intel integrated graphics, open HWiNFO ("Sensors-only" mode) or LibreHardwareMonitor.',
+    },
+    sources: {
+      nvml: "NVIDIA driver (NVML)",
+      hwinfo: "HWiNFO",
+      msiAfterburner: "MSI Afterburner",
+      coreTemp: "Core Temp",
+      libreHardwareMonitor: "LibreHardwareMonitor",
+      openHardwareMonitor: "OpenHardwareMonitor",
+      acpi: "Windows thermal zone",
+    },
+  },
+  relief: {
+    title: "Free up memory",
+    intro:
+      "Klyn looks for background programs that Windows often restarts by itself (Xbox, Widgets, Phone Link, old Skype and Edge with no window open) and that have no window right now. You see the list first, tick what you want and confirm. Nothing is ended on its own.",
+    look: "See what can be freed",
+    loading: "Looking for background programs...",
+    applying: "Ending the selected programs...",
+    error: "Could not build the list: {{reason}}",
+    none: "Nothing to free right now. There are no dispensable background programs without an open window.",
+    reasons: {
+      xbox: "Xbox component in the background, no window open.",
+      widgets: "Windows Widgets in the background, no window open.",
+      phoneLink: "Phone Link in the background, no window open.",
+      skype: "Old Skype in the background, no window open.",
+      edge: "Microsoft Edge in the background only, none of its windows is open.",
+    },
+    edgeWarning:
+      "Starts unticked: if you use Edge, its extensions and notifications stop until you open it again.",
+    edgeNote: "Edge only appears when none of its windows is open.",
+    estimate: "Ticked: they should free about {{size}} (their private memory).",
+    end_one: "End {{count}} program",
+    end_other: "End {{count}} programs",
+    cancel: "Cancel",
+    confirmTitle_one: "End {{count}} program?",
+    confirmTitle_other: "End {{count}} programs?",
+    confirmBody:
+      "They will be ended right away. Unsaved work in them may be lost. The operation is recorded in the journal. Before ending, Klyn checks again that they still have no open window.",
+    confirmEnd: "End",
+    resultEnded_one: "{{count}} program ended.",
+    resultEnded_other: "{{count}} programs ended.",
+    resultFailed_one: "{{count}} was not ended (it had changed or Windows refused).",
+    resultFailed_other: "{{count}} were not ended (they had changed or Windows refused).",
+    freed: "Available memory grew by {{size}} (measured before and after).",
+    freedNone:
+      "Available memory did not grow in a measurable way: Windows already reused the space.",
+    freedUnknown: "Could not measure memory before and after.",
+    mayReopen: "Windows may reopen some of them by itself, and that is normal.",
+    cacheNote:
+      "Klyn does not touch Windows cache memory: it holds recently used files and makes the computer faster.",
+  },
   settings: {
     version: "Klyn {{version}}",
     title: "Settings",

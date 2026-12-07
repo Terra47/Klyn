@@ -15,7 +15,9 @@ pub mod plan;
 pub mod policy;
 pub mod process_cpu;
 pub mod quarantine;
+pub mod relief;
 pub mod residue;
+pub mod temperature;
 
 pub use error::{CoreError, Result};
 pub use metric::{Availability, Metric, MetricKind, SampleWindow, Source, Unit};

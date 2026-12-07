@@ -147,7 +147,7 @@ Um núcleo em Rust independente de interface, que observa o computador com preci
 - Oferece "boost" de jogos, limpeza de registro ou ajustes milagrosos de rede.
 - Mostra "Health Score" ou nota de saúde opaca.
 - Usa métricas simuladas ou estimadas sem rótulo de estimativa.
-- Instala ou usa drivers de kernel próprios ou de terceiros (ex.: WinRing0).
+- Instala, embute ou carrega drivers de kernel, próprios ou de terceiros (ex.: WinRing0). **Regra firme da Terra (2026-12-07):** o Klyn nunca é um app com driver de kernel; para temperatura do CPU ele só lê o que um programa de terceiros já aberto pelo usuário expõe.
 - Encerra processos automaticamente ou encerra processos críticos.
 - Apaga arquivos ou desativa itens sem pré-visualização e consentimento explícito.
 - Desativa serviços essenciais.
@@ -201,7 +201,7 @@ Aprovadas pelo Terra em **2026-11-01**. Alterar qualquer uma exige pergunta e no
 | D3 | Ordem das fases | Reorganizada: fatia vertical na Fase 1, base de segurança na Fase 3, CI Linux e assinatura cedo, Memória antes de Armazenamento |
 | D4 | Versões mínimas | Windows 10 22H2 e Windows 11, x64 |
 | D5 | Nota de saúde | Não existe; Dashboard usa "achados" com regra visível |
-| D6 | Temperatura de CPU no Windows | "Não disponível" até existir fonte segura sem driver de kernel |
+| D6 | Temperatura de CPU no Windows | Só por leitura em modo usuário: HWiNFO (memória compartilhada) ou LibreHardwareMonitor/OpenHardwareMonitor (WMI) se o usuário os abrir, ou zona térmica do Windows (aproximada). Sem fonte: "Indisponível" com guia "Ativar sensores". Nunca driver de kernel |
 | D7 | Idiomas | pt-BR e inglês desde o início |
 | D8 | Tipografia | Geist (UI) e Geist Mono (números) |
 | D9 | Licença | PolyForm Noncommercial 1.0.0 + CLA + TRADEMARKS.md |
@@ -334,8 +334,8 @@ Usar APIs oficiais via crate `windows` (windows-rs), sempre o mesmo mecanismo qu
 | --- | --- | --- | --- |
 | CPU, RAM, uptime | PDH, `GlobalMemoryStatusEx`, `GetTickCount64` | Usuário | CPU sempre com janela (ex.: 1 s e 1 min) |
 | GPU (uso, VRAM) | Contadores PDH "GPU Engine" / "GPU Adapter Memory" | Usuário | Mesmo do Gerenciador de Tarefas |
-| Temperatura GPU | NVML (NVIDIA), biblioteca AMD equivalente | Usuário | Só quando o driver expõe |
-| Temperatura CPU | Sem fonte confiável em modo usuário | — | "Não disponível" (D6) |
+| Temperatura GPU | NVML (nvml.dll do driver NVIDIA); AMD e Intel integrada só via HWiNFO ou LibreHardwareMonitor abertos | Usuário | Só quando o driver ou o programa expõe |
+| Temperatura CPU | HWiNFO, MSI Afterburner e Core Temp (memória compartilhada), LibreHardwareMonitor/OpenHardwareMonitor (WMI), zona térmica do Windows (aproximada) | Usuário | Sem fonte: "Indisponível" com guia (D6) |
 | Temperatura/saúde de disco | `DeviceIoControl` (propriedades NVMe/SMART) | Varia | Validar em hardware real |
 | Processos | Toolhelp / sysinfo, `QueryFullProcessImageNameW` | Usuário | Mostrar "acesso negado" em vez de esconder |
 | Hardware | WMI/CIM (`Win32_Processor`, `Win32_VideoController`, `MSFT_PhysicalDisk`) | Usuário | WMI lento: consultar uma vez e cachear |
@@ -1092,3 +1092,5 @@ Antes das fases seguintes:
 | 1.58 | 2026-12-07 | Nuvem (Fase 9) removida a pedido da Terra; adicionada a Fase 12.5 (estabilização) | Claude |
 | 1.59 | 2026-12-07 | Fase 10: volumes no Linux via df; Fase 11: licenças npm conferidas | Claude |
 | 1.60 | 2026-12-07 | Fase 13: redesenho implementado (direção A, logo Setores, intro J), versão 0.2.0 | Claude |
+| 1.61 | 2026-12-07 | Temperatura de CPU e GPU em camadas sem driver de kernel (regra da Terra); "Liberar memória" com revisão prévia e lista fechada (encerra programas reais, não é limpeza falsa de RAM); versão 0.3.0 | Claude |
+| 1.62 | 2026-12-07 | Temperatura: leitura também de MSI Afterburner (MAHMSharedMemory, layout público de implementações de terceiros, ainda não conferido numa versão atual) e Core Temp (SDK oficial, CoreTempMappingObjectEx). Guia "Ativar sensores" com lista de apps conhecidos e páginas oficiais; GPU-Z e HWMonitor listados mas não lidos (GPU-Z: layout só de fórum; HWMonitor: sem leitura por outros programas) | Claude |

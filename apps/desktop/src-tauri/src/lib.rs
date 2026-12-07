@@ -7,8 +7,9 @@ use dto::{
     ActivityDto, BatteryDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
     CleanupReviewItemDto, CleanupRunDto, CpuSample, DiskHealthDto, EndOutcomeDto, EndReviewDto,
     EventGroupDto, FindingDto, GpuDto, HardwareDto, InstalledAppDto, MemoryDetailDto, MemoryDto,
-    ProcessDto, QuarantineItemDto, Reading, ResidueDto, ServiceDto, Snapshot, StartupImpactDto,
-    StartupItemDto, StorageStatusDto, UninstallReviewDto, UsageReportDto, VolumeDto,
+    ProcessDto, QuarantineItemDto, Reading, ReliefCandidateDto, ReliefItemDto, ReliefResultDto,
+    ResidueDto, ServiceDto, Snapshot, StartupImpactDto, StartupItemDto, StorageStatusDto,
+    TemperatureDto, UninstallReviewDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -753,6 +754,15 @@ async fn end_process(
     plans: State<'_, Plans>,
     journal: State<'_, JournalState>,
 ) -> Result<EndOutcomeDto, String> {
+    end_process_inner(pid, strongly_confirmed, &plans, &journal)
+}
+
+fn end_process_inner(
+    pid: u32,
+    strongly_confirmed: bool,
+    plans: &Plans,
+    journal: &JournalState,
+) -> Result<EndOutcomeDto, String> {
     // Sem diário não há ação: o usuário não fica com uma alteração sem registro.
     let mut guard = journal
         .0
@@ -780,6 +790,142 @@ async fn end_process(
         .map(|o| o.status.clone())
         .ok_or("resultado vazio")?;
     Ok(EndOutcomeDto::new(&status, journaled))
+}
+
+/// Temperaturas de CPU e GPU de todas as fontes disponíveis. Somente leitura; a varredura leva
+/// algumas centenas de milissegundos (WMI), por isso roda fora da interface.
+#[tauri::command]
+#[specta::specta]
+async fn temperatures() -> Result<TemperatureDto, String> {
+    let Some(source) = platform::temperature_source() else {
+        return Err("a leitura de temperatura só existe no Windows por enquanto".into());
+    };
+    let scan = tauri::async_runtime::spawn_blocking(move || source.scan())
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(TemperatureDto::new(klyn_core::temperature::summarize(scan)))
+}
+
+/// Abre a página OFICIAL de um programa de sensores no navegador. Só endereços fixos
+/// (HWiNFO, LibreHardwareMonitor, MSI Afterburner, Core Temp, GPU-Z, HWMonitor); o Klyn não baixa nem instala nada.
+#[tauri::command]
+#[specta::specta]
+fn open_sensor_page(tool: String) -> Result<(), String> {
+    let url = match tool.as_str() {
+        "hwinfo" => "https://www.hwinfo.com/download/",
+        "msiAfterburner" => "https://www.msi.com/Landing/afterburner/graphics-cards",
+        "coreTemp" => "https://www.alcpu.com/CoreTemp/",
+        "gpuZ" => "https://www.techpowerup.com/gpuz/",
+        "hwMonitor" => "https://www.cpuid.com/softwares/hwmonitor.html",
+        "libreHardwareMonitor" => {
+            "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases"
+        }
+        _ => return Err("programa desconhecido".into()),
+    };
+    #[cfg(windows)]
+    {
+        klyn_platform_windows::open_https_page(url)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = url;
+        Err("abrir páginas só está disponível no Windows".into())
+    }
+}
+
+/// Programas em segundo plano, sem janela, que o Klyn sugere encerrar para liberar memória.
+/// Só leitura: a lista nasce de uma regra fechada (`klyn-core::relief`) e nada é encerrado aqui.
+fn relief_now() -> Result<Vec<klyn_core::relief::Candidate>, String> {
+    let list = platform::process_source()
+        .processes()
+        .map_err(|e| e.to_string())?;
+    let windowed = platform::visible_window_pids()?;
+    let procs: Vec<klyn_core::relief::ProcView> = list
+        .into_iter()
+        .map(|p| {
+            let dto = ProcessDto::from(p);
+            klyn_core::relief::ProcView {
+                pid: dto.pid,
+                name: dto.name,
+                path: dto.path,
+                private_bytes: dto.private_bytes.map(|b| b as u64),
+            }
+        })
+        .collect();
+    Ok(klyn_core::relief::suggest(
+        &procs,
+        &windowed,
+        &platform::policy(),
+    ))
+}
+
+#[tauri::command]
+#[specta::specta]
+async fn memory_relief_candidates() -> Result<Vec<ReliefCandidateDto>, String> {
+    let list = tauri::async_runtime::spawn_blocking(relief_now)
+        .await
+        .map_err(|e| e.to_string())??;
+    Ok(list
+        .into_iter()
+        .map(|c| ReliefCandidateDto {
+            pid: c.pid,
+            name: c.name,
+            path: c.path,
+            private_bytes: c.private_bytes.unwrap_or(0) as f64,
+            reason: c.reason.code().to_owned(),
+        })
+        .collect())
+}
+
+fn available_memory_bytes() -> Option<u64> {
+    platform::memory_detail_source()
+        .memory_detail()
+        .ok()
+        .map(|d| d.available_bytes)
+}
+
+/// Encerra os programas marcados. A lista é refeita agora: só encerra o que continua sendo candidato
+/// (sem janela aberta, mesmo programa). Mede a memória disponível antes e depois; sem número inventado.
+#[tauri::command]
+#[specta::specta]
+async fn memory_relief_apply(
+    pids: Vec<u32>,
+    plans: State<'_, Plans>,
+    journal: State<'_, JournalState>,
+) -> Result<ReliefResultDto, String> {
+    let current = tauri::async_runtime::spawn_blocking(relief_now)
+        .await
+        .map_err(|e| e.to_string())??;
+    let before = available_memory_bytes();
+    let mut items = Vec::new();
+    for pid in pids {
+        let Some(c) = current.iter().find(|c| c.pid == pid) else {
+            items.push(ReliefItemDto {
+                pid,
+                name: String::new(),
+                status: "skipped".into(),
+                failure: Some("TargetChanged".into()),
+            });
+            continue;
+        };
+        let outcome = end_process_inner(pid, false, &plans, &journal)?;
+        items.push(ReliefItemDto {
+            pid,
+            name: c.name.clone(),
+            status: outcome.status,
+            failure: outcome.failure,
+        });
+    }
+    // O Windows leva um instante para devolver a memória.
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    let freed = match (before, available_memory_bytes()) {
+        (Some(b), Some(a)) => Some(a as f64 - b as f64),
+        _ => None,
+    };
+    Ok(ReliefResultDto {
+        items,
+        freed_bytes: freed,
+    })
 }
 
 /// Memória em detalhe (standby, comprimida, commit, paginação) e a avaliação de pressão.
@@ -1470,7 +1616,11 @@ fn builder() -> Builder<tauri::Wry> {
         residue_candidates,
         app_residues,
         get_run_as_admin,
-        set_run_as_admin
+        set_run_as_admin,
+        memory_relief_candidates,
+        memory_relief_apply,
+        temperatures,
+        open_sensor_page
     ])
 }
 

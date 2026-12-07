@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type ActivityDto } from "../bindings";
 import { Disc } from "../components/Disc";
-import { Disclosure, Row, Section, UnavailableNote } from "../components/ui/Page";
+import { Disclosure, Row, Section } from "../components/ui/Page";
+import { TemperaturePanel } from "./TemperaturePanel";
 import { ErrorState, LoadingState } from "../components/ui/states";
 import { formatBytes, formatNumber, splitUptime } from "../format";
 import { useIntroActive } from "../lib/introState";
@@ -107,10 +108,7 @@ export function Dashboard() {
                 )}
               </div>
               <div className="mt-6">
-                <UnavailableNote
-                  title={t("dashboard.temperatureTitle")}
-                  reason={t("dashboard.temperatureWhy")}
-                />
+                <TemperaturePanel />
               </div>
             </div>
           )}

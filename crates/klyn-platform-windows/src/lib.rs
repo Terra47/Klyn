@@ -5,6 +5,7 @@
 
 pub mod convert;
 pub mod evtxml;
+pub mod tempparse;
 
 mod quarantine_fs;
 pub use quarantine_fs::DiskQuarantine;
@@ -119,3 +120,13 @@ pub use eventlog::WindowsEventLog;
 mod battery;
 #[cfg(windows)]
 pub use battery::WindowsBattery;
+
+#[cfg(windows)]
+mod windows_open;
+#[cfg(windows)]
+pub use windows_open::{open_https_page, visible_window_pids};
+
+#[cfg(windows)]
+mod temperature;
+#[cfg(windows)]
+pub use temperature::WindowsTemperature;

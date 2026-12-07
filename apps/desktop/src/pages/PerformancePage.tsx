@@ -10,6 +10,7 @@ import { filterProcesses, HIGH_MEMORY_BYTES, isHighMemory } from "../lib/process
 import { PageTitle } from "../components/ui/Page";
 import { LineChart } from "../components/ui/LineChart";
 import { useSnapshot } from "../lib/snapshot";
+import { TemperaturePanel } from "./TemperaturePanel";
 import { useEndProcess } from "../lib/useEndProcess";
 
 /** Atualização da lista enquanto a janela está visível. */
@@ -163,6 +164,8 @@ export function PerformancePage() {
         title={t("modules.performance.name")}
         lead={t("modules.performance.description")}
       />
+
+      <TemperaturePanel />
 
       <div className="max-w-sm">
         <SegmentedControl

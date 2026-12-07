@@ -108,6 +108,22 @@ export const commands = {
 	getRunAsAdmin: () => typedError<boolean, string>(__TAURI_INVOKE("get_run_as_admin")),
 	/**  Liga ou desliga "executar sempre como administrador". Vale na próxima abertura. */
 	setRunAsAdmin: (enabled: boolean) => typedError<null, string>(__TAURI_INVOKE("set_run_as_admin", { enabled })),
+	memoryReliefCandidates: () => typedError<ReliefCandidateDto[], string>(__TAURI_INVOKE("memory_relief_candidates")),
+	/**
+	 *  Encerra os programas marcados. A lista é refeita agora: só encerra o que continua sendo candidato
+	 *  (sem janela aberta, mesmo programa). Mede a memória disponível antes e depois; sem número inventado.
+	 */
+	memoryReliefApply: (pids: number[]) => typedError<ReliefResultDto_Serialize, string>(__TAURI_INVOKE("memory_relief_apply", { pids })),
+	/**
+	 *  Temperaturas de CPU e GPU de todas as fontes disponíveis. Somente leitura; a varredura leva
+	 *  algumas centenas de milissegundos (WMI), por isso roda fora da interface.
+	 */
+	temperatures: () => typedError<TemperatureDto_Serialize, string>(__TAURI_INVOKE("temperatures")),
+	/**
+	 *  Abre a página OFICIAL de um programa de sensores no navegador. Só endereços fixos
+	 *  (HWiNFO, LibreHardwareMonitor, MSI Afterburner, Core Temp, GPU-Z, HWMonitor); o Klyn não baixa nem instala nada.
+	 */
+	openSensorPage: (tool: string) => typedError<null, string>(__TAURI_INVOKE("open_sensor_page", { tool })),
 };
 
 /* Types */
@@ -701,6 +717,57 @@ export type Reading_Serialize = {
 	unavailableReason: string | null,
 };
 
+/**  Um programa que o Klyn sugere encerrar para liberar memória. É só uma sugestão: nada acontece sem o usuário marcar e confirmar. */
+export type ReliefCandidateDto = {
+	pid: number,
+	name: string,
+	path: string,
+	/**  Memória privada do processo, em bytes (o que ele deve liberar ao fechar). */
+	privateBytes: number | null,
+	/**  `xbox`, `widgets`, `phoneLink`, `skype` ou `edge`. */
+	reason: string,
+};
+
+/**  O que aconteceu com um programa da lista de Liberar memória. */
+export type ReliefItemDto = ReliefItemDto_Serialize | ReliefItemDto_Deserialize;
+
+/**  O que aconteceu com um programa da lista de Liberar memória. */
+export type ReliefItemDto_Deserialize = {
+	pid: number,
+	name: string,
+	/**  `succeeded`, `skipped` ou `failed`. */
+	status: string,
+	/**  Tipo da falha (`AccessDenied`, `TargetChanged`...), quando falhou. */
+	failure?: string | null,
+};
+
+/**  O que aconteceu com um programa da lista de Liberar memória. */
+export type ReliefItemDto_Serialize = {
+	pid: number,
+	name: string,
+	/**  `succeeded`, `skipped` ou `failed`. */
+	status: string,
+	/**  Tipo da falha (`AccessDenied`, `TargetChanged`...), quando falhou. */
+	failure: string | null,
+};
+
+/**  Resultado de Liberar memória: o que foi encerrado e a memória realmente liberada, medida. */
+export type ReliefResultDto = ReliefResultDto_Serialize | ReliefResultDto_Deserialize;
+
+/**  Resultado de Liberar memória: o que foi encerrado e a memória realmente liberada, medida. */
+export type ReliefResultDto_Deserialize = {
+	items: ReliefItemDto_Deserialize[],
+	/**  Memória disponível depois menos antes, em bytes (medida). `None` se não foi possível medir. */
+	freedBytes?: number | null,
+};
+
+/**  Resultado de Liberar memória: o que foi encerrado e a memória realmente liberada, medida. */
+export type ReliefResultDto_Serialize = {
+	items: ReliefItemDto_Serialize[],
+	/**  Memória disponível depois menos antes, em bytes (medida). `None` se não foi possível medir. */
+	freedBytes: number | null,
+};
+
 /**  Pasta de dados que talvez seja resíduo de um aplicativo desinstalado. É uma suposição. */
 export type ResidueDto = ResidueDto_Serialize | ResidueDto_Deserialize;
 
@@ -855,6 +922,57 @@ export type StorageStatusDto_Serialize = {
 	filesSeen: number | null,
 	bytesSeen: number | null,
 	report: UsageReportDto | null,
+};
+
+/**  Uma temperatura medida, com a origem dela. */
+export type TempReadingDto = {
+	celsius: number | null,
+	/**  `nvml`, `hwinfo`, `libreHardwareMonitor`, `openHardwareMonitor` ou `acpi`. */
+	source: string,
+	/**  Nome do sensor como a fonte informa. */
+	label: string,
+	/**  Verdadeiro quando não é a temperatura do próprio chip (zona térmica do ACPI). */
+	approximate: boolean,
+	/**  `normal`, `warm` (80 °C ou mais) ou `hot` (90 °C ou mais). */
+	level: string,
+};
+
+/**  O que cada fonte respondeu, para explicar ao usuário a falta de leitura. */
+export type TempSourceDto = TempSourceDto_Serialize | TempSourceDto_Deserialize;
+
+/**  O que cada fonte respondeu, para explicar ao usuário a falta de leitura. */
+export type TempSourceDto_Deserialize = {
+	source: string,
+	/**  `read`, `notAvailable` ou `failed`. */
+	status: string,
+	/**  Quantos sensores (em `read`) ou o motivo (em `failed`). */
+	detail?: string | null,
+};
+
+/**  O que cada fonte respondeu, para explicar ao usuário a falta de leitura. */
+export type TempSourceDto_Serialize = {
+	source: string,
+	/**  `read`, `notAvailable` ou `failed`. */
+	status: string,
+	/**  Quantos sensores (em `read`) ou o motivo (em `failed`). */
+	detail: string | null,
+};
+
+/**  Temperaturas de CPU e GPU. Sem leitura, o campo fica vazio: nunca há número inventado. */
+export type TemperatureDto = TemperatureDto_Serialize | TemperatureDto_Deserialize;
+
+/**  Temperaturas de CPU e GPU. Sem leitura, o campo fica vazio: nunca há número inventado. */
+export type TemperatureDto_Deserialize = {
+	cpu?: TempReadingDto | null,
+	gpu?: TempReadingDto | null,
+	sources: TempSourceDto_Deserialize[],
+};
+
+/**  Temperaturas de CPU e GPU. Sem leitura, o campo fica vazio: nunca há número inventado. */
+export type TemperatureDto_Serialize = {
+	cpu: TempReadingDto | null,
+	gpu: TempReadingDto | null,
+	sources: TempSourceDto_Serialize[],
 };
 
 /**  O que a política diz sobre desinstalar um app, antes de qualquer ação. */

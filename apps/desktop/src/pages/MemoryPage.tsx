@@ -13,6 +13,7 @@ import { useSnapshot } from "../lib/snapshot";
 import { useSmoothedValues } from "../lib/smooth";
 import { useEndProcess } from "../lib/useEndProcess";
 import { Button } from "../components/ui/Button";
+import { ReliefPanel } from "./ReliefPanel";
 
 type Reading = Detail["standbyBytes"];
 
@@ -342,6 +343,10 @@ export function MemoryPage() {
           </Section>
 
           {endDialog}
+
+          <Section title={t("relief.title")}>
+            <ReliefPanel onDone={() => void reload.current()} />
+          </Section>
 
           <Section title={t("memory.explainTitle")}>
             <p className="max-w-2xl text-sm">{t("memory.explainUsed")}</p>
