@@ -189,10 +189,26 @@ fn shared_memory(names: &[PCWSTR], parse: Parser) -> (Vec<RawSensor>, AttemptSta
     }
 }
 
+/// Passado este tempo sem coleta nova, o HWiNFO é tratado como parado.
+const HWINFO_MAX_AGE_S: i64 = 20;
+
+fn parse_hwinfo_fresh(b: &[u8]) -> Result<Vec<RawSensor>, String> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    if crate::tempparse::hwinfo_is_stale(b, now, HWINFO_MAX_AGE_S) {
+        return Err(
+            "o HWiNFO parou de atualizar os sensores (pausado, travado ou o limite da versão gratuita acabou); reinicie o HWiNFO".into(),
+        );
+    }
+    parse_hwinfo(b)
+}
+
 fn hwinfo() -> (Vec<RawSensor>, AttemptStatus) {
     shared_memory(
         &[w!("Global\\HWiNFO_SENS_SM2"), w!("HWiNFO_SENS_SM2")],
-        parse_hwinfo,
+        parse_hwinfo_fresh,
     )
 }
 

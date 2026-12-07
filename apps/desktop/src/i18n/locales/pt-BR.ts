@@ -1064,6 +1064,18 @@ export const ptBR = {
     cacheNote:
       "O Klyn não mexe na memória em cache do Windows: ela guarda arquivos usados recentemente e deixa o computador mais rápido.",
   },
+  background: {
+    title: "O Klyn continua em segundo plano",
+    body: "Fechar pelo X esconde a janela, mas o Klyn segue aberto na bandeja do Windows, ao lado do relógio. Pode ser preciso clicar na seta de “Mostrar ícones ocultos” para ver o ícone.",
+    howToQuit:
+      "Para abrir de novo, clique no ícone. Para sair de verdade, clique com o botão direito no ícone e escolha “Sair”. Dá para desligar isso em Configurações.",
+    keep: "Manter em segundo plano",
+    quit: "Sair do Klyn",
+    cancel: "Cancelar",
+    trayOpen: "Abrir",
+    trayQuit: "Sair",
+    trayTip: "Klyn",
+  },
   settings: {
     version: "Klyn {{version}}",
     title: "Configurações",
@@ -1073,6 +1085,10 @@ export const ptBR = {
     introHelp:
       "A abertura mostra o logo e o disco com o uso real do computador. Ela é obrigatória e não pode ser pulada.",
     admin: "Modo de execução",
+    background: "Segundo plano",
+    backgroundSwitch: "Fechar pelo X mantém o Klyn em segundo plano",
+    backgroundHelp:
+      "Ligado, o X só esconde a janela e o Klyn continua na bandeja do Windows (em “Mostrar ícones ocultos”). Para sair de verdade, use “Sair” no menu do ícone. Desligado, o X fecha o programa.",
     adminModes: { normal: "Normal", admin: "Sempre como administrador" },
     adminHelp:
       "Em modo normal, o Klyn pede permissão só quando precisa. Como administrador, mais leituras e ajustes protegidos pelo Windows funcionam (temperaturas, saúde dos discos, serviços), mas o Klyn abre com permissões altas e o Windows pede confirmação a cada abertura. Vale na próxima vez que o Klyn abrir.",

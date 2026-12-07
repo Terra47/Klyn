@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { TopNav } from "./components/TopNav";
 import { MODULES } from "./modules";
 import { Intro } from "./components/Intro";
+import { BackgroundGuard } from "./components/BackgroundGuard";
 import { SnapshotProvider } from "./lib/snapshot";
 import { ToastProvider } from "./components/ui/Toast";
 import { TooltipProvider } from "./components/ui/Tooltip";
@@ -46,6 +47,7 @@ function Shell() {
               </div>
             </main>
             <Intro />
+            <BackgroundGuard />
           </div>
         </SnapshotProvider>
       </ToastProvider>

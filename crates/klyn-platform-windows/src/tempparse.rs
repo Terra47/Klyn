@@ -27,6 +27,24 @@ fn text_at(b: &[u8], off: usize, max: usize) -> Option<String> {
     Some(String::from_utf8_lossy(&s[..end]).into_owned())
 }
 
+/// Instante (segundos Unix) da última coleta do HWiNFO, gravado no cabeçalho. `None` se o bloco
+/// for curto demais.
+pub fn hwinfo_poll_time(b: &[u8]) -> Option<i64> {
+    let s = b.get(12..20)?;
+    let mut a = [0u8; 8];
+    a.copy_from_slice(s);
+    Some(i64::from_le_bytes(a))
+}
+
+/// `true` quando a última coleta do HWiNFO é mais antiga que `max_age_s` (ele pausou, travou ou
+/// o limite de memória compartilhada da versão gratuita acabou): os valores estão congelados.
+pub fn hwinfo_is_stale(b: &[u8], now_unix_s: i64, max_age_s: i64) -> bool {
+    match hwinfo_poll_time(b) {
+        Some(t) if t > 0 => now_unix_s.saturating_sub(t) > max_age_s,
+        _ => false,
+    }
+}
+
 /// Sensores de temperatura (em °C) do bloco. `Err` se o bloco não for do HWiNFO ou estiver truncado.
 pub fn parse_hwinfo(b: &[u8]) -> Result<Vec<RawSensor>, String> {
     if u32_at(b, 0) != Some(SIGNATURE) {
@@ -243,6 +261,17 @@ mod tests {
         let base = 44 + 264;
         b[base + 268] = 0xB0; // "°" em Windows-1252
         assert_eq!(parse_hwinfo(&b).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn stale_hwinfo_block_is_detected() {
+        let mut b = vec![0u8; 64];
+        b[12..20].copy_from_slice(&1_000i64.to_le_bytes());
+        assert!(!hwinfo_is_stale(&b, 1_005, 15));
+        assert!(hwinfo_is_stale(&b, 1_100, 15));
+        // sem horário gravado ou bloco curto: não dá para afirmar nada
+        assert!(!hwinfo_is_stale(&[0u8; 64], 1_100, 15));
+        assert!(!hwinfo_is_stale(&[0u8; 4], 1_100, 15));
     }
 
     #[test]

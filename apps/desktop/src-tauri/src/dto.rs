@@ -32,6 +32,19 @@ fn unit_label(unit: Unit) -> &'static str {
     }
 }
 
+impl CpuSample {
+    /// Leitura que falhou por inteiro: aparece como indisponível, com o motivo, sem derrubar a tela.
+    pub fn failed(reason: impl Into<String>) -> Self {
+        Self {
+            value: None,
+            unavailable_reason: Some(reason.into()),
+            unit: "%".into(),
+            window_ms: 0,
+            source: "—".into(),
+        }
+    }
+}
+
 impl From<Metric> for CpuSample {
     fn from(m: Metric) -> Self {
         let (value, unavailable_reason) = match m.value {
@@ -466,6 +479,13 @@ mod tests {
         assert_eq!(s.unit, "%");
         assert_eq!(s.window_ms, 1000);
         assert!(s.unavailable_reason.is_none());
+    }
+
+    #[test]
+    fn failed_cpu_reading_is_unavailable_with_reason_not_an_error() {
+        let s = CpuSample::failed("PdhGetFormattedCounterValue falhou (0x800007D6)");
+        assert_eq!(s.value, None);
+        assert!(s.unavailable_reason.unwrap().contains("0x800007D6"));
     }
 
     #[test]

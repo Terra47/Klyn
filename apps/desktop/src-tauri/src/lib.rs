@@ -3,6 +3,7 @@
 mod auto_clean;
 mod dto;
 mod platform;
+mod tray;
 
 use dto::{
     ActivityDto, AutoCleanDto, AutoCleanInputDto, AutoCleanLastDto, AutoCleanPreviewDto,
@@ -26,7 +27,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::time::Duration;
 use tauri::ipc::Channel;
-use tauri::{Manager, State};
+use tauri::{Emitter, Manager, State};
 use tauri_specta::{collect_commands, Builder};
 
 /// Intervalo entre amostras com a janela visível.
@@ -118,6 +119,61 @@ fn set_window_visible(visible: bool, state: State<'_, SamplingState>) {
     state.visible.store(visible, Ordering::Relaxed);
 }
 
+/// Fechar pelo X mantém o Klyn em segundo plano? (padrão: sim, no Windows)
+#[tauri::command]
+#[specta::specta]
+fn get_close_to_tray(tray: State<'_, tray::TrayState>) -> bool {
+    tray.is_enabled()
+}
+
+/// Liga ou desliga "fechar pelo X mantém em segundo plano".
+#[tauri::command]
+#[specta::specta]
+fn set_close_to_tray(
+    enabled: bool,
+    tray: State<'_, tray::TrayState>,
+    journal: State<'_, JournalState>,
+) {
+    tray.enabled.store(enabled, Ordering::Relaxed);
+    tray::save_flag(&journal.0, tray::CLOSE_TO_TRAY_KEY, enabled);
+}
+
+/// Esconde a janela na bandeja (depois do aviso da primeira vez). `remember` marca o aviso como visto.
+#[tauri::command]
+#[specta::specta]
+fn hide_to_tray(
+    remember: bool,
+    app: tauri::AppHandle,
+    tray: State<'_, tray::TrayState>,
+    journal: State<'_, JournalState>,
+) {
+    if remember {
+        tray.notice_seen.store(true, Ordering::Relaxed);
+        tray::save_flag(&journal.0, tray::NOTICE_SEEN_KEY, true);
+    }
+    #[cfg(windows)]
+    tray::hide_main(&app);
+    #[cfg(not(windows))]
+    let _ = app;
+}
+
+/// Sai do Klyn de verdade (o menu do ícone e o aviso usam o mesmo caminho).
+#[tauri::command]
+#[specta::specta]
+fn quit_app(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
+/// Textos do menu do ícone na língua escolhida na interface.
+#[tauri::command]
+#[specta::specta]
+fn set_tray_labels(open: String, quit: String, tip: String, app: tauri::AppHandle) {
+    #[cfg(windows)]
+    tray::relabel(&app, &open, &quit, &tip);
+    #[cfg(not(windows))]
+    let _ = (open, quit, tip, app);
+}
+
 /// Transmite amostras de CPU pelo canal até a interface fechar o canal.
 #[tauri::command]
 #[specta::specta]
@@ -136,9 +192,12 @@ async fn stream_cpu(
         };
         tokio::time::sleep(interval).await;
 
-        let sample = metrics.cpu_usage().map_err(|e| e.to_string())?;
+        let sample = match metrics.cpu_usage() {
+            Ok(m) => CpuSample::from(m),
+            Err(e) => CpuSample::failed(e.to_string()),
+        };
         // Se a interface fechou o canal, encerra a transmissão.
-        if on_sample.send(CpuSample::from(sample)).is_err() {
+        if on_sample.send(sample).is_err() {
             return Ok(());
         }
     }
@@ -304,7 +363,10 @@ async fn stream_snapshot(
         }
         tick = tick.wrapping_add(1);
 
-        let cpu = CpuSample::from(metrics.cpu_usage().map_err(|e| e.to_string())?);
+        let cpu = match metrics.cpu_usage() {
+            Ok(m) => CpuSample::from(m),
+            Err(e) => CpuSample::failed(e.to_string()),
+        };
         let memory = match metrics.memory() {
             Ok(m) => MemoryDto::from_info(m),
             Err(e) => MemoryDto::unavailable(e.to_string()),
@@ -2262,6 +2324,11 @@ async fn app_residues(
 fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         set_window_visible,
+        get_close_to_tray,
+        set_close_to_tray,
+        hide_to_tray,
+        quit_app,
+        set_tray_labels,
         stream_cpu,
         stream_snapshot,
         list_processes,
@@ -2340,8 +2407,35 @@ pub fn run() {
         visible: Arc::new(AtomicBool::new(true)),
     };
 
-    let result = tauri::Builder::default()
+    let tray_state = tray::TrayState::load(None);
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut tauri_builder = tauri::Builder::default();
+    #[cfg(windows)]
+    {
+        // Abrir o Klyn de novo (atalho, menu Iniciar) traz a janela já aberta ou escondida na
+        // bandeja, em vez de iniciar uma segunda cópia.
+        tauri_builder = tauri_builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            tray::show_main(app);
+        }));
+    }
+    let result = tauri_builder
         .manage(state)
+        .manage(tray_state.clone())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let tray = window.state::<tray::TrayState>();
+                if window.label() != "main" || !tray.is_enabled() {
+                    return;
+                }
+                api.prevent_close();
+                if tray.notice_seen.load(Ordering::Relaxed) {
+                    #[cfg(windows)]
+                    tray::hide_main(window.app_handle());
+                } else {
+                    let _ = window.emit(tray::CLOSE_NOTICE_EVENT, ());
+                }
+            }
+        })
         .manage(Plans::default())
         .manage(ProcessCpu::default())
         .manage(StorageScan::default())
@@ -2350,7 +2444,21 @@ pub fn run() {
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
-            app.manage(JournalState(Mutex::new(open_journal(app.handle()))));
+            let journal = open_journal(app.handle());
+            // Opções da bandeja guardadas no banco (se ele abriu); o padrão vale se não abriu.
+            let saved = tray::TrayState::load(journal.as_ref().ok());
+            let tray = app.state::<tray::TrayState>();
+            tray.enabled
+                .store(saved.enabled.load(Ordering::Relaxed), Ordering::Relaxed);
+            tray.notice_seen
+                .store(saved.notice_seen.load(Ordering::Relaxed), Ordering::Relaxed);
+            app.manage(JournalState(Mutex::new(journal)));
+            #[cfg(windows)]
+            tray::install(
+                app.handle(),
+                &app.state::<tray::TrayState>(),
+                ("Abrir", "Sair", "Klyn"),
+            );
             let qdir = app
                 .path()
                 .app_data_dir()

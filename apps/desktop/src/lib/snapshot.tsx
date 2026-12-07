@@ -27,6 +27,9 @@ type SnapshotState = {
   error: string | null;
 };
 
+/** Espera antes de tentar abrir a transmissão de novo depois de uma falha. */
+const RETRY_MS = 3000;
+
 const Ctx = createContext<SnapshotState>({ snapshot: null, history: EMPTY_HISTORY, error: null });
 
 /**
@@ -37,10 +40,14 @@ export function SnapshotProvider({ children }: { children: ReactNode }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [history, setHistory] = useState<History>(EMPTY_HISTORY);
   const [error, setError] = useState<string | null>(null);
+  // Se a transmissão cair, tenta de novo sozinha; o erro some assim que chega uma leitura.
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    let retry: number | undefined;
     const channel = new Channel<Snapshot>();
     channel.onmessage = (next) => {
+      setError(null);
       setSnapshot(next);
       const at = (next.timestampMs ?? Date.now()) / 1000;
       setHistory((h) => ({
@@ -52,10 +59,14 @@ export function SnapshotProvider({ children }: { children: ReactNode }) {
       }));
     };
     void commands.streamSnapshot(channel).then((result) => {
-      if (result.status === "error") setError(result.error);
+      if (result.status === "error") {
+        setError(result.error);
+        retry = window.setTimeout(() => setAttempt((n) => n + 1), RETRY_MS);
+      }
     });
+    return () => window.clearTimeout(retry);
     // O canal é fechado pelo Rust quando a janela some; nada a cancelar aqui.
-  }, []);
+  }, [attempt]);
 
   // Reduz a amostragem quando a janela não está visível.
   useEffect(() => {

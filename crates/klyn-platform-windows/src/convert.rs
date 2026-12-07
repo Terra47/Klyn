@@ -22,6 +22,10 @@ pub fn cpu_metric(raw: Option<f64>, window: SampleWindow) -> Metric {
     }
 }
 
+pub fn cpu_unavailable(window: SampleWindow, reason: &str) -> Metric {
+    unavailable(window, reason)
+}
+
 fn unavailable(window: SampleWindow, reason: &str) -> Metric {
     Metric::unavailable(
         MetricKind::CpuUsage,

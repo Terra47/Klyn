@@ -6,6 +6,16 @@ import { invoke as __TAURI_INVOKE, Channel } from "@tauri-apps/api/core";
 export const commands = {
 	/**  Informa ao núcleo se a janela está visível, para reduzir a amostragem quando não está. */
 	setWindowVisible: (visible: boolean) => __TAURI_INVOKE<void>("set_window_visible", { visible }),
+	/**  Fechar pelo X mantém o Klyn em segundo plano? (padrão: sim, no Windows) */
+	getCloseToTray: () => __TAURI_INVOKE<boolean>("get_close_to_tray"),
+	/**  Liga ou desliga "fechar pelo X mantém em segundo plano". */
+	setCloseToTray: (enabled: boolean) => __TAURI_INVOKE<void>("set_close_to_tray", { enabled }),
+	/**  Esconde a janela na bandeja (depois do aviso da primeira vez). `remember` marca o aviso como visto. */
+	hideToTray: (remember: boolean) => __TAURI_INVOKE<void>("hide_to_tray", { remember }),
+	/**  Sai do Klyn de verdade (o menu do ícone e o aviso usam o mesmo caminho). */
+	quitApp: () => __TAURI_INVOKE<void>("quit_app"),
+	/**  Textos do menu do ícone na língua escolhida na interface. */
+	setTrayLabels: (open: string, quit: string, tip: string) => __TAURI_INVOKE<void>("set_tray_labels", { open, quit, tip }),
 	/**  Transmite amostras de CPU pelo canal até a interface fechar o canal. */
 	streamCpu: (onSample: Channel<CpuSample_Deserialize>) => typedError<null, string>(__TAURI_INVOKE("stream_cpu", { onSample })),
 	/**  Transmite o pacote completo do Painel (CPU, memória, GPU, uptime, volumes). */

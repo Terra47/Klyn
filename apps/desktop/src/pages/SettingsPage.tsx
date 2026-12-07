@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "../bindings";
 import { PageTitle } from "../components/ui/Page";
+import { Switch } from "../components/ui/Switch";
 import { Select } from "../components/ui/Select";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { INTRO_MODES, savedIntroMode, setIntroMode, type IntroMode } from "../lib/introSetting";
@@ -119,6 +120,38 @@ function IntroSetting() {
   );
 }
 
+function BackgroundSetting() {
+  const { t } = useTranslation();
+  const [on, setOn] = useState(true);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    void commands.getCloseToTray().then(
+      (v) => {
+        setOn(v);
+        setReady(true);
+      },
+      () => {},
+    );
+  }, []);
+
+  if (!ready) return null;
+  return (
+    <div className="flex max-w-md flex-col gap-2 text-sm">
+      <span className="text-muted">{t("settings.background")}</span>
+      <Switch
+        label={t("settings.backgroundSwitch")}
+        checked={on}
+        onCheckedChange={(v) => {
+          setOn(v);
+          void commands.setCloseToTray(v);
+        }}
+      />
+      <span className="text-muted">{t("settings.backgroundHelp")}</span>
+    </div>
+  );
+}
+
 function AdminSetting() {
   const { t } = useTranslation();
   const [mode, setMode] = useState<"normal" | "admin">("normal");
@@ -179,6 +212,8 @@ export function SettingsPage() {
       </div>
 
       <IntroSetting />
+
+      <BackgroundSetting />
 
       <AdminSetting />
 

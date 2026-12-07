@@ -1051,6 +1051,18 @@ export const en: Messages = {
     cacheNote:
       "Klyn does not touch Windows cache memory: it holds recently used files and makes the computer faster.",
   },
+  background: {
+    title: "Klyn keeps running in the background",
+    body: "Closing with X hides the window, but Klyn stays open in the Windows tray next to the clock. You may need to click the “Show hidden icons” arrow to see it.",
+    howToQuit:
+      "To open it again, click the icon. To really quit, right-click the icon and choose “Quit”. You can turn this off in Settings.",
+    keep: "Keep in background",
+    quit: "Quit Klyn",
+    cancel: "Cancel",
+    trayOpen: "Open",
+    trayQuit: "Quit",
+    trayTip: "Klyn",
+  },
   settings: {
     version: "Klyn {{version}}",
     title: "Settings",
@@ -1060,6 +1072,10 @@ export const en: Messages = {
     introHelp:
       "The opening shows the logo and the disc with the real usage of this computer. It is mandatory and cannot be skipped.",
     admin: "Run mode",
+    background: "Background",
+    backgroundSwitch: "Closing with X keeps Klyn running in the background",
+    backgroundHelp:
+      "When on, X only hides the window and Klyn stays in the Windows tray (under “Show hidden icons”). To really quit, use “Quit” in the icon menu. When off, X closes the program.",
     adminModes: { normal: "Normal", admin: "Always as administrator" },
     adminHelp:
       "In normal mode Klyn asks for permission only when it needs it. As administrator, more readings and adjustments that Windows protects work (temperatures, disk health, services), but Klyn starts with high permissions and Windows asks for confirmation every time it opens. Applies the next time Klyn opens.",

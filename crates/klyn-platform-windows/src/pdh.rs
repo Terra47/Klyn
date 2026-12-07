@@ -119,28 +119,49 @@ impl SystemMetrics for WindowsMetrics {
         let window =
             SampleWindow::from_millis(elapsed_ms).map_err(|e| PlatformError::Os(e.to_string()))?;
 
-        // SAFETY: `state.query` é um handle válido enquanto `self` existir.
-        let status = unsafe { PdhCollectQueryData(state.query) };
-        if status != ERROR_SUCCESS {
-            return Err(os_error("PdhCollectQueryData", status));
-        }
-        state.last_collect = Some(now);
-
-        let mut value = PDH_FMT_COUNTERVALUE::default();
-        // SAFETY: `state.counter` pertence a `state.query`; `value` é um ponteiro de saída válido.
-        let status =
-            unsafe { PdhGetFormattedCounterValue(state.counter, PDH_FMT_DOUBLE, None, &mut value) };
-        if status != ERROR_SUCCESS {
-            return Err(os_error("PdhGetFormattedCounterValue", status));
-        }
-
-        let raw =
-            if value.CStatus == PDH_CSTATUS_VALID_DATA || value.CStatus == PDH_CSTATUS_NEW_DATA {
-                // SAFETY: com `PDH_FMT_DOUBLE` e status válido, o campo ativo da união é `doubleValue`.
+        // Uma falha isolada do contador (ex.: 0x800007D6, denominador negativo quando duas coletas
+        // caem no mesmo instante) não pode derrubar a leitura: tenta de novo uma vez e, se
+        // persistir, devolve "indisponível" com o motivo; a próxima amostra costuma voltar ao normal.
+        let mut last_failure = String::new();
+        let mut raw = None;
+        let mut failed = true;
+        for attempt in 0..2 {
+            if attempt > 0 {
+                std::thread::sleep(std::time::Duration::from_millis(120));
+            }
+            // SAFETY: `state.query` é um handle válido enquanto `self` existir.
+            let status = unsafe { PdhCollectQueryData(state.query) };
+            if status != ERROR_SUCCESS {
+                last_failure = format!("PdhCollectQueryData falhou (0x{status:08X})");
+                continue;
+            }
+            state.last_collect = Some(Instant::now());
+            let mut value = PDH_FMT_COUNTERVALUE::default();
+            // SAFETY: `state.counter` pertence a `state.query`; `value` é uma saída válida.
+            let status = unsafe {
+                PdhGetFormattedCounterValue(state.counter, PDH_FMT_DOUBLE, None, &mut value)
+            };
+            if status != ERROR_SUCCESS {
+                last_failure = format!("PdhGetFormattedCounterValue falhou (0x{status:08X})");
+                continue;
+            }
+            failed = false;
+            raw = if value.CStatus == PDH_CSTATUS_VALID_DATA
+                || value.CStatus == PDH_CSTATUS_NEW_DATA
+            {
+                // SAFETY: com `PDH_FMT_DOUBLE` e status válido, o campo ativo é `doubleValue`.
                 Some(unsafe { value.Anonymous.doubleValue })
             } else {
                 None
             };
+            break;
+        }
+        if failed {
+            return Ok(crate::convert::cpu_unavailable(
+                window,
+                &format!("leitura momentânea do contador falhou: {last_failure}"),
+            ));
+        }
 
         Ok(cpu_metric(raw, window))
     }
