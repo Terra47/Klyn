@@ -636,7 +636,11 @@ export const en: Messages = {
     apps: { name: "Apps", description: "Installed programs." },
     tools: { name: "Tools", description: "System diagnostics and reports." },
   },
+  window: { minimize: "Minimize", maximize: "Maximize", restore: "Restore", close: "Close" },
   settings: {
+    introReduced:
+      'Windows has animations off or "Reduce motion" on, so the opening does not run. Pick Full or Short to see it anyway.',
+    version: "Klyn {{version}}",
     title: "Settings",
     language: "Language",
     theme: "Theme",

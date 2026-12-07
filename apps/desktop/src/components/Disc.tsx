@@ -2,13 +2,12 @@ import { useTranslation } from "react-i18next";
 import { PIECES, QUADRANTS, type QuadrantId } from "../brand/pieces";
 import { formatNumber } from "../format";
 import type { QuadrantValues } from "../lib/snapshot";
+import { useSmoothedValues } from "../lib/smooth";
 
 type Props = {
   values: QuadrantValues;
   /** Esconde o desenho do disco (a intro o entrega no mesmo lugar). Mantém o espaço, para a medição. */
   hidden?: boolean;
-  /** Suaviza a mudança do preenchimento. Desligado na entrega da intro e com movimento reduzido. */
-  animate?: boolean;
 };
 
 /**
@@ -16,19 +15,22 @@ type Props = {
  * O branco de cada peça cresce a partir do vértice interno e a ÁREA é proporcional ao uso
  * (escala = raiz do uso), então a leitura visual é honesta.
  */
-export function Disc({ values, hidden, animate = true }: Props) {
+export function Disc({ values: live, hidden }: Props) {
   const { t, i18n } = useTranslation();
+  const smooth = useSmoothedValues(QUADRANTS.map(({ id }) => live[id]));
+  const values = Object.fromEntries(
+    QUADRANTS.map(({ id }, i) => [id, smooth[i] ?? null]),
+  ) as QuadrantValues;
   const names: Record<QuadrantId, string> = {
     cpu: t("disc.cpu"),
     memory: t("disc.memory"),
     gpu: t("disc.gpu"),
     disk: t("disc.disk"),
   };
-  const text = (id: QuadrantId) => {
-    const v = values[id];
-    return v === null ? t("disc.unavailable") : `${formatNumber(v, i18n.language)} %`;
-  };
-  const summary = QUADRANTS.map(({ id }) => `${names[id]} ${text(id)}`).join(", ");
+  const textOf = (v: number | null) =>
+    v === null ? t("disc.unavailable") : `${formatNumber(v, i18n.language)} %`;
+  const text = (id: QuadrantId) => textOf(values[id]);
+  const summary = QUADRANTS.map(({ id }) => `${names[id]} ${textOf(live[id])}`).join(", ");
 
   const corner = (id: QuadrantId, cls: string) => (
     <div className={`flex flex-col gap-0.5 ${cls}`}>
@@ -75,7 +77,6 @@ export function Disc({ values, hidden, animate = true }: Props) {
                   transformBox: "view-box",
                   transformOrigin: `${p.apex[0]}px ${p.apex[1]}px`,
                   transform: `scale(${scale})`,
-                  transition: animate ? "transform 700ms var(--ease-out)" : "none",
                 }}
               />
             </g>

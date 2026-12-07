@@ -24,9 +24,16 @@ describe("introSetting", () => {
     localStorage.setItem("klyn.intro", "xyz");
     expect(savedIntroMode()).toBe("full");
   });
-  it("reduzir movimento desliga a intro", () => {
-    setIntroMode("full");
+  it("sem escolha, reduzir movimento desliga a intro", () => {
     mockMotion(true);
     expect(effectiveIntroMode()).toBe("off");
+  });
+  it("sem escolha e sem reduzir movimento, a intro roda completa", () => {
+    expect(effectiveIntroMode()).toBe("full");
+  });
+  it("escolha explícita vale mesmo com reduzir movimento", () => {
+    setIntroMode("full");
+    mockMotion(true);
+    expect(effectiveIntroMode()).toBe("full");
   });
 });

@@ -7,7 +7,9 @@ function Row({ label, value }: { label: string; value: string | null | undefined
   return (
     <div className="flex justify-between gap-4 py-1 text-sm">
       <dt className="text-muted">{label}</dt>
-      <dd className="break-all text-right">{value && value.trim() !== "" ? value : "—"}</dd>
+      <dd className="selectable break-all text-right">
+        {value && value.trim() !== "" ? value : "—"}
+      </dd>
     </div>
   );
 }

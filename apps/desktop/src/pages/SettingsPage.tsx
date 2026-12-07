@@ -5,7 +5,14 @@ import { commands } from "../bindings";
 import { PageTitle } from "../components/ui/Page";
 import { Select } from "../components/ui/Select";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
-import { INTRO_MODES, savedIntroMode, setIntroMode, type IntroMode } from "../lib/introSetting";
+import {
+  INTRO_MODES,
+  explicitIntroMode,
+  prefersReducedMotion,
+  savedIntroMode,
+  setIntroMode,
+  type IntroMode,
+} from "../lib/introSetting";
 import { BackupPanel } from "./BackupPanel";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -115,6 +122,11 @@ function IntroSetting() {
         }}
       />
       <span className="text-muted">{t("settings.introHelp")}</span>
+      {explicitIntroMode() === null && prefersReducedMotion() && (
+        <span role="note" className="border-l-2 border-text pl-3">
+          {t("settings.introReduced")}
+        </span>
+      )}
     </div>
   );
 }
@@ -139,6 +151,8 @@ export function SettingsPage() {
       <DestinationSelect />
       <QuarantineSelect />
       <BackupPanel />
+
+      <p className="text-sm text-muted">{t("settings.version", { version: __APP_VERSION__ })}</p>
 
       <div className="flex flex-col gap-1 text-sm">
         <Link to="/componentes" className="w-fit text-text underline underline-offset-4">

@@ -3,14 +3,20 @@ export type IntroMode = (typeof INTRO_MODES)[number];
 
 const STORAGE_KEY = "klyn.intro";
 
-export function savedIntroMode(): IntroMode {
+/** A escolha feita pela pessoa nas Configurações; null enquanto ela nunca escolheu. */
+export function explicitIntroMode(): IntroMode | null {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved && (INTRO_MODES as readonly string[]).includes(saved)) return saved as IntroMode;
   } catch {
-    // sem armazenamento: usa a intro completa
+    // sem armazenamento: vale o padrão
   }
-  return "full";
+  return null;
+}
+
+/** O que as Configurações mostram: a escolha da pessoa ou, sem escolha, a intro completa. */
+export function savedIntroMode(): IntroMode {
+  return explicitIntroMode() ?? "full";
 }
 
 export function setIntroMode(mode: IntroMode): void {
@@ -28,7 +34,12 @@ export function prefersReducedMotion(): boolean {
   );
 }
 
-/** O modo que de fato roda: movimento reduzido desliga a intro, qualquer que seja a escolha. */
+/**
+ * O modo que de fato roda. Sem escolha da pessoa, o app segue o Windows: com "Reduzir movimento"
+ * (ou animações desligadas) a intro não roda. Uma escolha explícita nas Configurações vale sempre.
+ */
 export function effectiveIntroMode(): IntroMode {
-  return prefersReducedMotion() ? "off" : savedIntroMode();
+  const chosen = explicitIntroMode();
+  if (chosen) return chosen;
+  return prefersReducedMotion() ? "off" : "full";
 }

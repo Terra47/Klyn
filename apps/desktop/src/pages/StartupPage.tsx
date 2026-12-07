@@ -119,7 +119,7 @@ export function StartupPage() {
                           })
                         : t("startup.impactNone")}
                     </td>
-                    <td className="break-all py-1.5 text-xs text-muted">{i.command}</td>
+                    <td className="selectable break-all py-1.5 text-xs text-muted">{i.command}</td>
                   </tr>
                 ))}
               </tbody>

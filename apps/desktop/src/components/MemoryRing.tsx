@@ -1,3 +1,5 @@
+import { useSmoothedValues } from "../lib/smooth";
+
 export type RingPiece = {
   key: string;
   label: string;
@@ -33,13 +35,15 @@ export function MemoryRing({
   label: string;
   children?: React.ReactNode;
 }) {
-  const total = pieces.reduce((s, p) => s + Math.max(0, p.bytes), 0);
+  const smooth = useSmoothedValues(pieces.map((p) => p.bytes));
+  const shown = pieces.map((p, i) => ({ ...p, bytes: smooth[i] ?? p.bytes }));
+  const total = shown.reduce((s, p) => s + Math.max(0, p.bytes), 0);
   let cursor = 0;
-  const arcs = pieces
+  const arcs = shown
     .filter((p) => p.bytes > 0 && total > 0)
     .map((p) => {
       const span = (p.bytes / total) * 360;
-      const gap = pieces.length > 1 ? Math.min(GAP_DEG, span / 3) : 0;
+      const gap = shown.length > 1 ? Math.min(GAP_DEG, span / 3) : 0;
       const start = cursor + gap / 2;
       const end = Math.max(start + 0.1, cursor + span - gap / 2);
       cursor += span;

@@ -7,7 +7,6 @@ import { Disclosure, Row, Section, UnavailableNote } from "../components/ui/Page
 import { ErrorState, LoadingState } from "../components/ui/states";
 import { formatBytes, formatNumber, splitUptime } from "../format";
 import { useIntroActive } from "../lib/introState";
-import { prefersReducedMotion } from "../lib/introSetting";
 import { quadrantValues, useSnapshot } from "../lib/snapshot";
 import { MODULES } from "../modules";
 
@@ -68,11 +67,7 @@ export function Dashboard() {
   return (
     <div className="flex flex-col gap-12">
       <div className="grid items-center gap-10 min-[1080px]:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] min-[1080px]:gap-16">
-        <Disc
-          values={values}
-          hidden={introActive}
-          animate={!introActive && !prefersReducedMotion()}
-        />
+        <Disc values={values} hidden={introActive} />
         <div>
           <h1 className="text-4xl font-medium tracking-tight">{status}</h1>
           {lead && <p className="mt-3 leading-relaxed text-muted">{lead}</p>}
@@ -185,25 +180,25 @@ export function Dashboard() {
         <p className="mb-3">{t("dashboard.detailsHelp")}</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
           <dt>{t("cpu.title")}</dt>
-          <dd className="font-mono text-xs">
+          <dd className="selectable font-mono text-xs">
             {snapshot
               ? `${snapshot.cpu.source}${snapshot.cpu.unavailableReason ? ` · ${snapshot.cpu.unavailableReason}` : ""}`
               : "—"}
           </dd>
           <dt>{t("dashboard.memory")}</dt>
-          <dd className="font-mono text-xs">
+          <dd className="selectable font-mono text-xs">
             {mem
               ? `${mem.source}${mem.usedPercent.unavailableReason ? ` · ${mem.usedPercent.unavailableReason}` : ""}`
               : "—"}
           </dd>
           <dt>{t("dashboard.gpu")}</dt>
-          <dd className="font-mono text-xs">
+          <dd className="selectable font-mono text-xs">
             {snapshot?.gpu
               ? `${snapshot.gpu.source}${snapshot.gpu.utilization.unavailableReason ? ` · ${snapshot.gpu.utilization.unavailableReason}` : ""}`
               : "—"}
           </dd>
           <dt>{t("dashboard.uptime")}</dt>
-          <dd className="font-mono text-xs">{t("dashboard.uptimeSource")}</dd>
+          <dd className="selectable font-mono text-xs">{t("dashboard.uptimeSource")}</dd>
         </dl>
       </Disclosure>
     </div>

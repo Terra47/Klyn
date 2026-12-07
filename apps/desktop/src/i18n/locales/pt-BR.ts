@@ -644,7 +644,11 @@ export const ptBR = {
     apps: { name: "Aplicativos", description: "Programas instalados." },
     tools: { name: "Ferramentas", description: "Diagnósticos e relatórios do sistema." },
   },
+  window: { minimize: "Minimizar", maximize: "Maximizar", restore: "Restaurar", close: "Fechar" },
   settings: {
+    introReduced:
+      'O Windows está com animações desligadas ou "Reduzir movimento" ligado, por isso a abertura não roda. Escolha Completa ou Curta para ver mesmo assim.',
+    version: "Klyn {{version}}",
     title: "Configurações",
     language: "Idioma",
     theme: "Tema",

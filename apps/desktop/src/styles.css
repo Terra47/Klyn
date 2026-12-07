@@ -36,6 +36,42 @@ body {
     color: var(--color-text);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    /* É um app, não um documento: nada de selecionar texto da interface, cursor de texto ou arrastar. */
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: default;
+}
+
+/* Onde copiar faz sentido: campos, relatório, comandos, caminhos de arquivo e mensagens de erro. */
+input,
+textarea,
+[contenteditable="true"],
+.selectable,
+pre,
+code,
+[role="alert"] {
+    -webkit-user-select: text;
+    user-select: text;
+    cursor: text;
+}
+button,
+a,
+[role="button"],
+[role="radio"],
+[role="menuitem"],
+[role="option"],
+select {
+    cursor: pointer;
+}
+:disabled,
+[aria-disabled="true"] {
+    cursor: not-allowed;
+}
+img,
+svg,
+a {
+    -webkit-user-drag: none;
+    user-drag: none;
 }
 
 :focus-visible {

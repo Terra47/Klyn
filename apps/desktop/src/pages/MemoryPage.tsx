@@ -10,6 +10,7 @@ import { MemoryRing, type RingPiece } from "../components/MemoryRing";
 import { Disclosure, PageTitle, Row, Section, UnavailableNote } from "../components/ui/Page";
 import { ErrorState, LoadingState } from "../components/ui/states";
 import { useSnapshot } from "../lib/snapshot";
+import { useSmoothedValues } from "../lib/smooth";
 
 type Reading = Detail["standbyBytes"];
 
@@ -114,6 +115,7 @@ export function MemoryPage() {
     }
   }
   const usedPct = snapshot?.memory.usedPercent.value ?? null;
+  const [usedShown] = useSmoothedValues([usedPct]);
 
   return (
     <section className="flex flex-col gap-10">
@@ -132,7 +134,7 @@ export function MemoryPage() {
             {pieces.length > 0 ? (
               <MemoryRing pieces={pieces} label={t("memory.ringLabel")}>
                 <span className="text-4xl font-medium tabular-nums">
-                  {usedPct == null ? "—" : `${formatNumber(Math.round(usedPct), locale)} %`}
+                  {usedShown == null ? "—" : `${formatNumber(Math.round(usedShown), locale)} %`}
                 </span>
                 <span className="mt-1 text-sm text-muted">{t("memory.ringUsed")}</span>
               </MemoryRing>

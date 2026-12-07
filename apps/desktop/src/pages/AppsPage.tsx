@@ -144,7 +144,7 @@ export function AppsPage() {
                     <td className="py-1.5 pr-3">
                       {a.name}
                       {a.installLocation && (
-                        <span className="block break-all text-xs text-muted">
+                        <span className="selectable block break-all text-xs text-muted">
                           {a.installLocation}
                         </span>
                       )}
@@ -190,7 +190,7 @@ export function AppsPage() {
             {leftovers.rows.map((r) => (
               <li key={r.path} className="text-sm">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="break-all" title={r.path}>
+                  <span className="selectable break-all" title={r.path}>
                     {r.path}
                   </span>
                   <span className="shrink-0 tabular-nums text-muted">
