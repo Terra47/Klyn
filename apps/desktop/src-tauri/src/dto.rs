@@ -874,6 +874,83 @@ impl From<klyn_platform::model::DiskHealthInfo> for DiskHealthDto {
     }
 }
 
+/// Bateria como o Windows informa, com o desgaste calculado pelo núcleo.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct BatteryDto {
+    pub charge_percent: Option<u32>,
+    pub charging: Option<bool>,
+    pub design_mwh: Option<f64>,
+    pub full_charge_mwh: Option<f64>,
+    pub cycle_count: Option<u32>,
+    pub wear_percent: Option<u32>,
+    pub notes: Vec<String>,
+}
+
+impl From<klyn_platform::model::BatteryInfo> for BatteryDto {
+    fn from(b: klyn_platform::model::BatteryInfo) -> Self {
+        let wear = klyn_core::battery::wear_percent(b.design_mwh, b.full_charge_mwh);
+        Self {
+            charge_percent: b.charge_percent,
+            charging: b.charging,
+            design_mwh: b.design_mwh.map(|v| v as f64),
+            full_charge_mwh: b.full_charge_mwh.map(|v| v as f64),
+            cycle_count: b.cycle_count,
+            wear_percent: wear,
+            notes: klyn_core::battery::assess(wear)
+                .into_iter()
+                .map(|n| format!("{n:?}"))
+                .collect(),
+        }
+    }
+}
+
+/// Eventos repetidos do Log de Eventos, agrupados por origem e número.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct EventGroupDto {
+    pub log: String,
+    pub provider: String,
+    pub event_id: u32,
+    pub critical: bool,
+    pub count: u32,
+    pub last_time: String,
+    /// Código da dica (`UnexpectedShutdown`...), traduzido pela interface; vazio se desconhecido.
+    pub hint: Option<String>,
+}
+
+impl EventGroupDto {
+    pub fn from_records(records: Vec<klyn_platform::model::EventRecord>) -> Vec<Self> {
+        use klyn_core::events::{group, Level, Record};
+        let recs: Vec<Record> = records
+            .into_iter()
+            .map(|r| Record {
+                log: r.log,
+                provider: r.provider,
+                event_id: r.event_id,
+                level: if r.critical {
+                    Level::Critical
+                } else {
+                    Level::Error
+                },
+                time: r.time,
+            })
+            .collect();
+        group(&recs)
+            .into_iter()
+            .map(|g| Self {
+                log: g.log,
+                provider: g.provider,
+                event_id: g.event_id,
+                critical: g.level == Level::Critical,
+                count: g.count,
+                last_time: g.last_time,
+                hint: g.hint.map(str::to_string),
+            })
+            .collect()
+    }
+}
+
 /// Um item que inicia com o Windows (só leitura).
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]

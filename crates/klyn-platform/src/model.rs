@@ -234,3 +234,28 @@ pub enum DiskHealthState {
     Unhealthy,
     Unknown,
 }
+
+/// Um evento crítico ou de erro lido do Log de Eventos do Windows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EventRecord {
+    /// `System` ou `Application`.
+    pub log: String,
+    pub provider: String,
+    pub event_id: u32,
+    /// `true` para nível 1 (crítico); `false` para nível 2 (erro).
+    pub critical: bool,
+    /// Data e hora UTC como o Windows registra.
+    pub time: String,
+}
+
+/// Bateria como o Windows informa. Campo ausente fica `None`, nunca zero inventado.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BatteryInfo {
+    pub charge_percent: Option<u32>,
+    pub charging: Option<bool>,
+    /// Capacidade projetada de fábrica, em mWh.
+    pub design_mwh: Option<u64>,
+    /// Capacidade atual com carga completa, em mWh.
+    pub full_charge_mwh: Option<u64>,
+    pub cycle_count: Option<u32>,
+}

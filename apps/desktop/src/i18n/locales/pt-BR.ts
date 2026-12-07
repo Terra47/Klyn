@@ -187,6 +187,80 @@ export const ptBR = {
     module: "Pente {{n}}",
     note: "Os dados vêm do que o Windows e o fabricante registram; campos que o sistema não informa aparecem como —.",
   },
+  events: {
+    title: "Eventos críticos",
+    intro:
+      "Lê o Log de Eventos do Windows (Sistema e Aplicativo) e agrupa os erros e eventos críticos dos últimos 7 dias. Só leitura; não apaga nem altera o log.",
+    load: "Ver eventos",
+    loading: "Lendo…",
+    error: "Não foi possível ler o log de eventos: {{reason}}",
+    none: "Nenhum evento crítico ou erro nos últimos 7 dias.",
+    critical: "Crítico",
+    errorLevel: "Erro",
+    summary: "Log {{log}} · {{count}} ocorrência(s) · última: {{last}}",
+    footnote:
+      "Mostra no máximo 200 eventos por log. Muitos erros do Windows são comuns e inofensivos; a dica aparece só para casos que o Klyn reconhece com certeza.",
+    hint: {
+      UnexpectedShutdown:
+        "O computador desligou sem aviso (queda de energia, travamento ou botão de desligar).",
+      BlueScreen: "O Windows registrou uma tela azul (falha grave do sistema).",
+      HardwareError: "O hardware reportou um erro. Se repetir, pode indicar defeito em peça.",
+      DiskProblem: "Problema ao acessar um disco. Verifique a saúde dos discos e faça backup.",
+      ServiceFailed: "Um serviço do Windows falhou ao iniciar ou parou de repente.",
+      AppCrashed: "Um programa fechou por erro ou deixou de responder.",
+    },
+  },
+  battery: {
+    title: "Bateria",
+    intro:
+      "Mostra a carga e o desgaste da bateria como o Windows informa. Só consulta; não altera nada.",
+    check: "Ver bateria",
+    checking: "Consultando…",
+    error: "Não foi possível consultar a bateria: {{reason}}",
+    none: "Este equipamento não tem bateria.",
+    charge: "Carga atual",
+    status: "Situação",
+    charging: "Carregando",
+    notCharging: "Não está carregando",
+    design: "Capacidade de fábrica",
+    full: "Capacidade atual (carga completa)",
+    wear: "Desgaste",
+    cycles: "Ciclos de carga",
+    footnote:
+      "Nem todo equipamento informa capacidade e ciclos. Um campo com — não foi informado; não quer dizer zero.",
+    note: {
+      WornOut: "A bateria já perdeu bastante capacidade e dura bem menos que quando nova.",
+    },
+  },
+  report: {
+    title: "Relatório do sistema",
+    intro:
+      "Junta equipamento, discos, bateria e eventos críticos num texto para você copiar ou salvar (por exemplo, para pedir ajuda). Fica só no seu computador até você enviar.",
+    generate: "Gerar relatório",
+    generating: "Gerando…",
+    copy: "Copiar",
+    save: "Salvar como arquivo",
+    copied: "Copiado.",
+    copyFailed: "Não foi possível copiar. Use “Salvar como arquivo”.",
+    heading: "Relatório do Klyn",
+    generated: "Gerado em",
+    privacy:
+      "Não inclui nome de usuário, nome do computador, caminhos de arquivos nem números de série.",
+  },
+  repair: {
+    title: "Reparar arquivos do Windows",
+    intro:
+      "O SFC e o DISM são ferramentas do próprio Windows que verificam e consertam arquivos do sistema. Pedem administrador e demoram, por isso o Klyn não os executa sozinho.",
+    step1:
+      "Abra o menu Iniciar, digite “cmd”, clique com o botão direito em Prompt de Comando e escolha “Executar como administrador”.",
+    step2: "Cole o primeiro comando abaixo e aguarde terminar (pode levar vários minutos).",
+    step3:
+      "Se o SFC avisar que não conseguiu reparar, rode o segundo comando e depois o primeiro de novo.",
+    copy: "Copiar",
+    copied: "Copiado",
+    footnote:
+      "Não desligue o computador durante a execução. Esses comandos só consertam arquivos do Windows; não apagam seus arquivos.",
+  },
   diskHealth: {
     title: "Saúde dos discos",
     intro:

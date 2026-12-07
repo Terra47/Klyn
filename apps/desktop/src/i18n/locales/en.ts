@@ -189,6 +189,77 @@ export const en: Messages = {
     module: "Module {{n}}",
     note: "Data comes from what Windows and the manufacturer record; fields the system does not report show as —.",
   },
+  events: {
+    title: "Critical events",
+    intro:
+      "Reads the Windows Event Log (System and Application) and groups errors and critical events from the last 7 days. Read-only; never clears or changes the log.",
+    load: "Show events",
+    loading: "Reading…",
+    error: "Could not read the event log: {{reason}}",
+    none: "No critical events or errors in the last 7 days.",
+    critical: "Critical",
+    errorLevel: "Error",
+    summary: "{{log}} log · {{count}} occurrence(s) · last: {{last}}",
+    footnote:
+      "Shows at most 200 events per log. Many Windows errors are common and harmless; a hint appears only for cases Klyn recognises with certainty.",
+    hint: {
+      UnexpectedShutdown:
+        "The computer shut down without warning (power loss, freeze or power button).",
+      BlueScreen: "Windows recorded a blue screen (serious system failure).",
+      HardwareError: "The hardware reported an error. If it repeats, a part may be faulty.",
+      DiskProblem: "Problem accessing a disk. Check disk health and back up.",
+      ServiceFailed: "A Windows service failed to start or stopped suddenly.",
+      AppCrashed: "A program closed because of an error or stopped responding.",
+    },
+  },
+  battery: {
+    title: "Battery",
+    intro: "Shows battery charge and wear as Windows reports it. Read-only; changes nothing.",
+    check: "Check battery",
+    checking: "Checking…",
+    error: "Could not read the battery: {{reason}}",
+    none: "This device has no battery.",
+    charge: "Current charge",
+    status: "Status",
+    charging: "Charging",
+    notCharging: "Not charging",
+    design: "Design capacity",
+    full: "Current capacity (full charge)",
+    wear: "Wear",
+    cycles: "Charge cycles",
+    footnote:
+      "Not every device reports capacity and cycles. A — means not reported; it does not mean zero.",
+    note: {
+      WornOut: "The battery has lost a lot of capacity and lasts much less than when new.",
+    },
+  },
+  report: {
+    title: "System report",
+    intro:
+      "Gathers hardware, disks, battery and critical events into text you can copy or save (for example, to ask for help). It stays on your computer until you send it.",
+    generate: "Generate report",
+    generating: "Generating…",
+    copy: "Copy",
+    save: "Save as file",
+    copied: "Copied.",
+    copyFailed: "Could not copy. Use “Save as file”.",
+    heading: "Klyn report",
+    generated: "Generated at",
+    privacy: "Does not include user name, computer name, file paths or serial numbers.",
+  },
+  repair: {
+    title: "Repair Windows files",
+    intro:
+      "SFC and DISM are Windows' own tools to check and fix system files. They need administrator rights and take a while, so Klyn does not run them by itself.",
+    step1:
+      "Open the Start menu, type “cmd”, right-click Command Prompt and choose “Run as administrator”.",
+    step2: "Paste the first command below and wait for it to finish (it can take several minutes).",
+    step3: "If SFC says it could not repair, run the second command and then the first again.",
+    copy: "Copy",
+    copied: "Copied",
+    footnote:
+      "Do not turn the computer off while it runs. These commands only fix Windows files; they do not delete your files.",
+  },
   diskHealth: {
     title: "Disk health",
     intro:

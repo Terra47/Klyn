@@ -34,6 +34,10 @@ export const commands = {
 	getHardware: () => typedError<HardwareDto_Serialize, string>(__TAURI_INVOKE("get_hardware")),
 	/**  Saúde dos discos como o Windows informa. Só leitura; campos que o disco não informa vêm vazios. */
 	getDiskHealth: () => typedError<DiskHealthDto_Serialize[], string>(__TAURI_INVOKE("get_disk_health")),
+	/**  Eventos críticos e erros dos últimos 7 dias (Sistema e Aplicativo), agrupados. Só leitura. */
+	getCriticalEvents: () => typedError<EventGroupDto_Serialize[], string>(__TAURI_INVOKE("get_critical_events")),
+	/**  Bateria: carga, desgaste e ciclos como o Windows informa. `None` em equipamento sem bateria. */
+	getBattery: () => typedError<BatteryDto_Serialize | null, string>(__TAURI_INVOKE("get_battery")),
 	/**
 	 *  Pede ao Windows um ponto de restauração (administrador, UAC). Só é chamado depois que o
 	 *  usuário aceita; sem diário aberto, nada é feito. O Windows limita a um ponto por 24 h.
@@ -128,6 +132,31 @@ export type ActivityDto_Serialize = {
 	/**  `succeeded`, `skipped` ou `failed`. */
 	status: string,
 	failure: string | null,
+};
+
+/**  Bateria como o Windows informa, com o desgaste calculado pelo núcleo. */
+export type BatteryDto = BatteryDto_Serialize | BatteryDto_Deserialize;
+
+/**  Bateria como o Windows informa, com o desgaste calculado pelo núcleo. */
+export type BatteryDto_Deserialize = {
+	chargePercent?: number | null,
+	charging?: boolean | null,
+	designMwh?: number | null,
+	fullChargeMwh?: number | null,
+	cycleCount?: number | null,
+	wearPercent?: number | null,
+	notes: string[],
+};
+
+/**  Bateria como o Windows informa, com o desgaste calculado pelo núcleo. */
+export type BatteryDto_Serialize = {
+	chargePercent: number | null,
+	charging: boolean | null,
+	designMwh: number | null,
+	fullChargeMwh: number | null,
+	cycleCount: number | null,
+	wearPercent: number | null,
+	notes: string[],
 };
 
 /**  Um item candidato à limpeza, para pré-visualização (nada é apagado ao listar). */
@@ -354,6 +383,33 @@ export type EndReviewDto_Serialize = {
 	verdict: string,
 	/**  Código estável do motivo (ex.: `CriticalProcess`), traduzido pela interface. */
 	reason: string | null,
+};
+
+/**  Eventos repetidos do Log de Eventos, agrupados por origem e número. */
+export type EventGroupDto = EventGroupDto_Serialize | EventGroupDto_Deserialize;
+
+/**  Eventos repetidos do Log de Eventos, agrupados por origem e número. */
+export type EventGroupDto_Deserialize = {
+	log: string,
+	provider: string,
+	eventId: number,
+	critical: boolean,
+	count: number,
+	lastTime: string,
+	/**  Código da dica (`UnexpectedShutdown`...), traduzido pela interface; vazio se desconhecido. */
+	hint?: string | null,
+};
+
+/**  Eventos repetidos do Log de Eventos, agrupados por origem e número. */
+export type EventGroupDto_Serialize = {
+	log: string,
+	provider: string,
+	eventId: number,
+	critical: boolean,
+	count: number,
+	lastTime: string,
+	/**  Código da dica (`UnexpectedShutdown`...), traduzido pela interface; vazio se desconhecido. */
+	hint: string | null,
 };
 
 /**  Um achado do Painel, sempre com a regra que o gerou (valor, limite e duração). */

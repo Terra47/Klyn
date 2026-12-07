@@ -6,8 +6,8 @@ pub mod model;
 use klyn_core::plan::{ApprovedPlan, PlanResult};
 use klyn_core::Metric;
 use model::{
-    DirEntry, DiskHealthInfo, GpuUsage, HardwareInfo, InstalledApp, MemoryDetail, MemoryInfo,
-    ProcessInfo, ServiceInfo, StartupItem, UptimeInfo, VolumeInfo,
+    BatteryInfo, DirEntry, DiskHealthInfo, EventRecord, GpuUsage, HardwareInfo, InstalledApp,
+    MemoryDetail, MemoryInfo, ProcessInfo, ServiceInfo, StartupItem, UptimeInfo, VolumeInfo,
 };
 use thiserror::Error;
 
@@ -53,6 +53,17 @@ pub trait MemoryDetailSource: Send + Sync {
 /// Saúde dos discos físicos (somente leitura).
 pub trait DiskHealthSource: Send + Sync {
     fn disk_health(&self) -> Result<Vec<DiskHealthInfo>>;
+}
+
+/// Bateria do equipamento (somente leitura). `None` quando não há bateria (desktop).
+pub trait BatterySource: Send + Sync {
+    fn battery(&self) -> Result<Option<BatteryInfo>>;
+}
+
+/// Eventos críticos e de erro recentes do Log de Eventos (somente leitura).
+pub trait EventLogSource: Send + Sync {
+    /// Dos últimos 7 dias, no máximo 200 por log, só os campos de `EventRecord`.
+    fn critical_events(&self) -> Result<Vec<EventRecord>>;
 }
 
 /// Descrição do equipamento (CPU, GPU, memória, discos, placa-mãe, BIOS, sistema).

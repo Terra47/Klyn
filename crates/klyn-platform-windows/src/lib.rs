@@ -4,6 +4,7 @@
 //! em qualquer plataforma. A leitura via PDH (módulo `pdh`) só compila no Windows.
 
 pub mod convert;
+pub mod evtxml;
 
 mod quarantine_fs;
 pub use quarantine_fs::DiskQuarantine;
@@ -102,3 +103,13 @@ pub use disk_health::WindowsDiskHealth;
 
 #[cfg(windows)]
 pub use hardware::WindowsHardware;
+
+#[cfg(windows)]
+mod eventlog;
+#[cfg(windows)]
+pub use eventlog::WindowsEventLog;
+
+#[cfg(windows)]
+mod battery;
+#[cfg(windows)]
+pub use battery::WindowsBattery;

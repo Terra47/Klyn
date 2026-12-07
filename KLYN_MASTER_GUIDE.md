@@ -846,12 +846,12 @@ Aplicativos:
 
 ### FASE 8 — Ferramentas e diagnósticos · M
 
-- [ ] Informações detalhadas de hardware
-- [ ] Saúde dos discos (SMART/NVMe quando disponível)
-- [ ] Eventos críticos recentes (Log de Eventos, Monitor de Confiabilidade)
-- [ ] SFC e DISM como ferramentas explícitas com saída visível
-- [ ] Relatório de bateria (notebooks)
-- [ ] Relatório do sistema exportável, sem dados pessoais não autorizados
+- [x] Informações detalhadas de hardware (WMI, só leitura, sem números de série)
+- [x] Saúde dos discos (`MSFT_PhysicalDisk` + contadores de confiabilidade; campo ausente fica "—", nunca zero; avisos do núcleo: desgaste ≥ 80%, temperatura ≥ 70 °C, erros de E/S)
+- [x] Eventos críticos recentes (Log de Eventos Sistema e Aplicativo, 7 dias, até 200 por log, via `wevtutil.exe` do System32 com argumentos fixos; agrupados; dica só para eventos conhecidos). **Monitor de Confiabilidade: parcial**, não implementado (decisão autônoma: sem API estável e pública; o Log de Eventos cobre o essencial)
+- [x] SFC e DISM como ferramentas explícitas: **decisão autônoma (opção mais segura)**: o Klyn não executa sozinho (exigiria nova operação elevada de longa duração); mostra o passo a passo e copia o comando para o Prompt como administrador
+- [x] Relatório de bateria (carga, desgaste calculado da capacidade projetada x atual, ciclos; sem bateria → "não tem bateria")
+- [x] Relatório do sistema exportável (texto Markdown copiado ou salvo; sem usuário, nome do computador, caminhos ou números de série)
 - [ ] **Portão da Fase 8 — aprovação do Terra**
 - [ ] **PORTÃO 2 — beta privado no Windows; métricas conferem com o Gerenciador de Tarefas**
 
@@ -1060,3 +1060,4 @@ Antes das fases seguintes:
 | 1.49 | 2026-12-06 | Portão da Fase 6 aprovado pela Terra; início da Fase 7 | Claude |
 | 1.50 | 2026-12-06 | Fase 7: itens de inicialização (incl. Agendador), serviços, apps, desinstalação e fabricante implementados; pendentes assinatura, impacto, ponto de restauração e resíduos pós-desinstalação | Claude |
 | 1.51 | 2026-12-07 | Fase 7 completa: assinatura verificada, consumo medido, sobras após desinstalar e ponto de restauração; pedido do portão | Claude |
+| 1.52 | 2026-12-07 | Fase 8 implementada (modo autônomo): hardware, discos, eventos, bateria, relatório, instruções SFC/DISM; Monitor de Confiabilidade parcial | Claude |

@@ -46,6 +46,44 @@ impl SystemMetrics for Unsupported {
     }
 }
 
+/// Bateria (somente leitura).
+#[cfg(windows)]
+pub fn battery_source() -> Box<dyn klyn_platform::BatterySource> {
+    Box::new(klyn_platform_windows::WindowsBattery)
+}
+
+#[cfg(not(windows))]
+pub fn battery_source() -> Box<dyn klyn_platform::BatterySource> {
+    Box::new(Unsupported)
+}
+
+#[cfg(not(windows))]
+impl klyn_platform::BatterySource for Unsupported {
+    fn battery(&self) -> Result<Option<klyn_platform::model::BatteryInfo>, PlatformError> {
+        Err(PlatformError::Unsupported("bateria nesta plataforma"))
+    }
+}
+
+/// Eventos críticos e de erro do Log de Eventos (somente leitura).
+#[cfg(windows)]
+pub fn event_log_source() -> Box<dyn klyn_platform::EventLogSource> {
+    Box::new(klyn_platform_windows::WindowsEventLog)
+}
+
+#[cfg(not(windows))]
+pub fn event_log_source() -> Box<dyn klyn_platform::EventLogSource> {
+    Box::new(Unsupported)
+}
+
+#[cfg(not(windows))]
+impl klyn_platform::EventLogSource for Unsupported {
+    fn critical_events(&self) -> Result<Vec<klyn_platform::model::EventRecord>, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "log de eventos nesta plataforma",
+        ))
+    }
+}
+
 /// Saúde dos discos físicos (somente leitura).
 #[cfg(windows)]
 pub fn disk_health_source() -> Box<dyn klyn_platform::DiskHealthSource> {

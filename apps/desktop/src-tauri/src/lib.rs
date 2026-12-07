@@ -4,11 +4,11 @@ mod dto;
 mod platform;
 
 use dto::{
-    ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
+    ActivityDto, BatteryDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
     CleanupReviewItemDto, CleanupRunDto, CpuSample, DiskHealthDto, EndOutcomeDto, EndReviewDto,
-    FindingDto, GpuDto, HardwareDto, InstalledAppDto, MemoryDetailDto, MemoryDto, ProcessDto,
-    QuarantineItemDto, Reading, ResidueDto, ServiceDto, Snapshot, StartupImpactDto, StartupItemDto,
-    StorageStatusDto, UninstallReviewDto, UsageReportDto, VolumeDto,
+    EventGroupDto, FindingDto, GpuDto, HardwareDto, InstalledAppDto, MemoryDetailDto, MemoryDto,
+    ProcessDto, QuarantineItemDto, Reading, ResidueDto, ServiceDto, Snapshot, StartupImpactDto,
+    StartupItemDto, StorageStatusDto, UninstallReviewDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -310,6 +310,28 @@ async fn get_disk_health() -> Result<Vec<DiskHealthDto>, String> {
         .await
         .map_err(|e| e.to_string())?
         .map(|v| v.into_iter().map(DiskHealthDto::from).collect())
+        .map_err(|e| e.to_string())
+}
+
+/// Bateria: carga, desgaste e ciclos como o Windows informa. `None` em equipamento sem bateria.
+#[tauri::command]
+#[specta::specta]
+async fn get_battery() -> Result<Option<BatteryDto>, String> {
+    tauri::async_runtime::spawn_blocking(|| platform::battery_source().battery())
+        .await
+        .map_err(|e| e.to_string())?
+        .map(|b| b.map(BatteryDto::from))
+        .map_err(|e| e.to_string())
+}
+
+/// Eventos críticos e erros dos últimos 7 dias (Sistema e Aplicativo), agrupados. Só leitura.
+#[tauri::command]
+#[specta::specta]
+async fn get_critical_events() -> Result<Vec<EventGroupDto>, String> {
+    tauri::async_runtime::spawn_blocking(|| platform::event_log_source().critical_events())
+        .await
+        .map_err(|e| e.to_string())?
+        .map(EventGroupDto::from_records)
         .map_err(|e| e.to_string())
 }
 
@@ -1388,6 +1410,8 @@ fn builder() -> Builder<tauri::Wry> {
         set_startup_item_enabled,
         get_hardware,
         get_disk_health,
+        get_critical_events,
+        get_battery,
         create_restore_point,
         review_uninstall_app,
         uninstall_app,
