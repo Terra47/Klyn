@@ -7,8 +7,8 @@ use dto::{
     ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
     CleanupReviewItemDto, CleanupRunDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto,
     GpuDto, InstalledAppDto, MemoryDetailDto, MemoryDto, ProcessDto, QuarantineItemDto, Reading,
-    ResidueDto, ServiceDto, Snapshot, StartupItemDto, StorageStatusDto, UninstallReviewDto,
-    UsageReportDto, VolumeDto,
+    ResidueDto, ServiceDto, Snapshot, StartupImpactDto, StartupItemDto, StorageStatusDto,
+    UninstallReviewDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -280,7 +280,26 @@ async fn list_startup_items() -> Result<Vec<StartupItemDto>, String> {
             .map_err(|e| e.to_string())?
             .map_err(|e| e.to_string())?;
     items.sort_by_key(|a| a.name.to_lowercase());
-    Ok(items.into_iter().map(StartupItemDto::from).collect())
+    // Medição do que roda agora; se a lista de processos falhar, os itens ficam sem medição.
+    let processes = tauri::async_runtime::spawn_blocking(|| platform::process_source().processes())
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .unwrap_or_default();
+    let mut impacts: std::collections::HashMap<String, StartupImpactDto> =
+        klyn_services::startup_impact::measure(&items, &processes)
+            .into_iter()
+            .map(|i| (i.item_id.clone(), StartupImpactDto::from(i)))
+            .collect();
+    Ok(items
+        .into_iter()
+        .map(|i| {
+            let impact = impacts.remove(&i.id);
+            let mut dto = StartupItemDto::from(i);
+            dto.impact = impact;
+            dto
+        })
+        .collect())
 }
 
 /// Pergunta à política o que ela diz sobre desinstalar este app. Não altera nada.

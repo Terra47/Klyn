@@ -13,40 +13,9 @@ use windows::Win32::Storage::FileSystem::{
     GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
 
-/// Troca `%VAR%` pelo valor da variável de ambiente; variável desconhecida deixa o texto como está.
-fn expand_env(s: &str) -> String {
-    let mut out = String::new();
-    let mut rest = s;
-    while let Some(start) = rest.find('%') {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 1..];
-        match after.find('%') {
-            Some(end) => {
-                let name = &after[..end];
-                match std::env::var(name) {
-                    Ok(v) if !name.is_empty() => out.push_str(&v),
-                    _ => {
-                        out.push('%');
-                        out.push_str(name);
-                        out.push('%');
-                    }
-                }
-                rest = &after[end + 1..];
-            }
-            None => {
-                out.push('%');
-                rest = after;
-                break;
-            }
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
 /// Caminho do executável citado na linha de comando, com variáveis expandidas.
 fn exe_of_command(command: &str) -> Option<String> {
-    klyn_platform::split_command_line(&expand_env(command)).map(|(exe, _)| exe)
+    klyn_platform::exe_of_command(command)
 }
 
 /// Empresa do executável citado na linha de comando, se o arquivo existir e informar uma.
@@ -178,7 +147,7 @@ fn company_of_file(path: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{classify, expand_env};
+    use super::classify;
     use klyn_platform::model::SignatureStatus;
 
     #[test]
@@ -187,17 +156,5 @@ mod tests {
         assert_eq!(classify(0x800B_0100_u32 as i32), SignatureStatus::Unsigned);
         assert_eq!(classify(0x800B_0109_u32 as i32), SignatureStatus::Invalid);
         assert_eq!(classify(0x8009_6010_u32 as i32), SignatureStatus::Invalid);
-    }
-
-    #[test]
-    fn expands_known_and_keeps_unknown() {
-        std::env::set_var("KLYN_TEST_VAR", "C:\\X");
-        assert_eq!(expand_env("%KLYN_TEST_VAR%\\a.exe"), "C:\\X\\a.exe");
-        assert_eq!(
-            expand_env("%KLYN_NAO_EXISTE%\\a.exe"),
-            "%KLYN_NAO_EXISTE%\\a.exe"
-        );
-        assert_eq!(expand_env("50% de desconto"), "50% de desconto");
-        assert_eq!(expand_env("sem variaveis"), "sem variaveis");
     }
 }

@@ -5,6 +5,7 @@ pub mod cleanup;
 pub mod cleanup_scan;
 pub mod residue_scan;
 pub mod startup;
+pub mod startup_impact;
 pub mod storage;
 pub mod uninstall;
 use klyn_core::plan::{

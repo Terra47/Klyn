@@ -127,9 +127,61 @@ pub fn split_command_line(line: &str) -> Option<(String, String)> {
     (!exe.is_empty() && boundary).then(|| (exe.to_owned(), line[end..].trim().to_owned()))
 }
 
+/// Troca `%VAR%` pelo valor da variável de ambiente; variável desconhecida deixa o texto como está.
+pub fn expand_env_vars(s: &str) -> String {
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(start) = rest.find('%') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        match after.find('%') {
+            Some(end) => {
+                let name = &after[..end];
+                match std::env::var(name) {
+                    Ok(v) if !name.is_empty() => out.push_str(&v),
+                    _ => {
+                        out.push('%');
+                        out.push_str(name);
+                        out.push('%');
+                    }
+                }
+                rest = &after[end + 1..];
+            }
+            None => {
+                out.push('%');
+                rest = after;
+                break;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Caminho do programa citado em uma linha de comando de inicialização (variáveis `%X%`
+/// expandidas). Sem executar nada.
+pub fn exe_of_command(command: &str) -> Option<String> {
+    split_command_line(&expand_env_vars(command)).map(|(exe, _)| exe)
+}
+
 #[cfg(test)]
 mod command_line_tests {
-    use super::split_command_line;
+    use super::{exe_of_command, expand_env_vars, split_command_line};
+
+    #[test]
+    fn expands_known_and_keeps_unknown() {
+        std::env::set_var("KLYN_TEST_VAR", "C:\\X");
+        assert_eq!(expand_env_vars("%KLYN_TEST_VAR%\\a.exe"), "C:\\X\\a.exe");
+        assert_eq!(
+            expand_env_vars("%KLYN_NAO_EXISTE%\\a.exe"),
+            "%KLYN_NAO_EXISTE%\\a.exe"
+        );
+        assert_eq!(expand_env_vars("50% de desconto"), "50% de desconto");
+        assert_eq!(
+            exe_of_command("\"%KLYN_TEST_VAR%\\a.exe\" -x"),
+            Some("C:\\X\\a.exe".into())
+        );
+    }
 
     #[test]
     fn splits_quoted_program() {

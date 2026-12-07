@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { formatBytes } from "../format";
 import { commands, type StartupItemDto as Item } from "../bindings";
 import { Switch } from "../components/ui/Switch";
 import { useToast } from "../components/ui/Toast";
 import { ServicesPanel } from "./ServicesPanel";
 
 export function StartupPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language;
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
@@ -70,6 +72,9 @@ export function StartupPage() {
                   <th className="py-1 pr-3 font-medium">{t("startup.colSource")}</th>
                   <th className="py-1 pr-3 font-medium">{t("startup.colPublisher")}</th>
                   <th className="py-1 pr-3 font-medium">{t("startup.colState")}</th>
+                  <th className="py-1 pr-3 font-medium" title={t("startup.impactNote")}>
+                    {t("startup.colImpact")}
+                  </th>
                   <th className="py-1 font-medium">{t("startup.colCommand")}</th>
                 </tr>
               </thead>
@@ -106,6 +111,15 @@ export function StartupPage() {
                           {i.enabled ? t("startup.enabled") : t("startup.disabled")}
                         </span>
                       )}
+                    </td>
+                    <td className="py-1.5 pr-3 text-xs text-muted" title={t("startup.impactNote")}>
+                      {i.impact
+                        ? t("startup.impactValue", {
+                            memory: formatBytes(i.impact.workingSetBytes ?? 0, locale),
+                            cpu: ((i.impact.cpuTimeMs ?? 0) / 1000).toFixed(1),
+                            count: i.impact.processes,
+                          })
+                        : t("startup.impactNone")}
                     </td>
                     <td className="break-all py-1.5 text-xs text-muted">{i.command}</td>
                   </tr>

@@ -212,6 +212,11 @@ export const ptBR = {
       invalid: "Assinatura inválida",
       unknown: "Não verificado",
     },
+    colImpact: "Consumo agora",
+    impactNote:
+      "Medido agora nos processos em execução deste programa: memória em uso e CPU acumulada desde que iniciaram. Não é uma previsão do custo na inicialização do Windows.",
+    impactValue: "{{memory}} · {{cpu}} s de CPU · {{count}} proc.",
+    impactNone: "Não está em execução",
     colSource: "Origem",
     colState: "Estado",
     colCommand: "Comando",

@@ -740,6 +740,27 @@ pub struct StartupItemDto {
     pub publisher: Option<String>,
     /// `valid`, `unsigned`, `invalid` ou `unknown` (WinVerifyTrust; `unknown` = não verificado).
     pub signature: String,
+    /// Medição do que o programa consome agora, só quando ele está em execução.
+    pub impact: Option<StartupImpactDto>,
+}
+
+/// O que os processos em execução deste programa consomem agora (medido, não previsto).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct StartupImpactDto {
+    pub processes: u32,
+    pub working_set_bytes: f64,
+    pub cpu_time_ms: f64,
+}
+
+impl From<klyn_services::startup_impact::StartupImpact> for StartupImpactDto {
+    fn from(i: klyn_services::startup_impact::StartupImpact) -> Self {
+        Self {
+            processes: i.processes,
+            working_set_bytes: i.working_set_bytes as f64,
+            cpu_time_ms: i.cpu_time_ms as f64,
+        }
+    }
 }
 
 impl From<klyn_platform::model::StartupItem> for StartupItemDto {
@@ -770,6 +791,7 @@ impl From<klyn_platform::model::StartupItem> for StartupItemDto {
                 klyn_platform::model::SignatureStatus::Unknown => "unknown",
             }
             .to_owned(),
+            impact: None,
         }
     }
 }

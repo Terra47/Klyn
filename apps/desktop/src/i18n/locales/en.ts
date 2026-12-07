@@ -214,6 +214,11 @@ export const en: Messages = {
       invalid: "Invalid signature",
       unknown: "Not verified",
     },
+    colImpact: "Usage now",
+    impactNote:
+      "Measured now on this program's running processes: memory in use and CPU time since they started. It is not a prediction of the cost at Windows startup.",
+    impactValue: "{{memory}} · {{cpu}} s CPU · {{count}} proc.",
+    impactNone: "Not running",
     colSource: "Source",
     colState: "State",
     colCommand: "Command",

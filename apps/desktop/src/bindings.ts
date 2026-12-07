@@ -586,6 +586,13 @@ export type Snapshot_Serialize = {
 	findings: FindingDto_Serialize[],
 };
 
+/**  O que os processos em execução deste programa consomem agora (medido, não previsto). */
+export type StartupImpactDto = {
+	processes: number,
+	workingSetBytes: number | null,
+	cpuTimeMs: number | null,
+};
+
 /**  Um item que inicia com o Windows (só leitura). */
 export type StartupItemDto = StartupItemDto_Serialize | StartupItemDto_Deserialize;
 
@@ -605,6 +612,8 @@ export type StartupItemDto_Deserialize = {
 	publisher?: string | null,
 	/**  `valid`, `unsigned`, `invalid` ou `unknown` (WinVerifyTrust; `unknown` = não verificado). */
 	signature: string,
+	/**  Medição do que o programa consome agora, só quando ele está em execução. */
+	impact?: StartupImpactDto | null,
 };
 
 /**  Um item que inicia com o Windows (só leitura). */
@@ -623,6 +632,8 @@ export type StartupItemDto_Serialize = {
 	publisher: string | null,
 	/**  `valid`, `unsigned`, `invalid` ou `unknown` (WinVerifyTrust; `unknown` = não verificado). */
 	signature: string,
+	/**  Medição do que o programa consome agora, só quando ele está em execução. */
+	impact: StartupImpactDto | null,
 };
 
 /**  Estado da análise de espaço: em andamento (com progresso) ou concluída (com o relatório). */
