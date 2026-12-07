@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type SearchResultDto as Result, type VolumeDto_Serialize } from "../bindings";
 import { Button } from "../components/ui/Button";
 import { Checkbox } from "../components/ui/Checkbox";
 import { Select } from "../components/ui/Select";
 import { TextField } from "../components/ui/TextField";
-import { useFileCleanup } from "../lib/useFileCleanup";
+import { FileHitList } from "./FileHitList";
 import { formatBytes, formatNumber } from "../format";
 
 const KINDS = [
@@ -24,15 +24,6 @@ const SIZES = [0, 10, 100, 500, 1024];
 const AGES = ["", "30", "90", "180", "365", "730"];
 const CUSTOM = "__custom";
 
-export function formatDate(ms: number | null | undefined, locale: string): string {
-  if (ms == null) return "—";
-  return new Date(ms).toLocaleDateString(locale, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
 /** Pesquisa de arquivos por nome, tipo, tamanho, idade e pasta. Apagar passa pela pré-visualização. */
 export function SearchPanel() {
   const { t, i18n } = useTranslation();
@@ -48,11 +39,6 @@ export function SearchPanel() {
   const [seen, setSeen] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const cleanup = useFileCleanup(() => {
-    setSelected(new Set());
-    void run();
-  });
 
   useEffect(() => {
     void commands.listVolumes().then((r) => {
@@ -79,7 +65,6 @@ export function SearchPanel() {
     if (!root) return;
     setError(null);
     setRunning(true);
-    setSelected(new Set());
     const started = await commands.startFileSearch({
       roots: [root],
       name: name.trim() || null,
@@ -97,14 +82,6 @@ export function SearchPanel() {
     ...volumes.map((v) => ({ value: v.mount, label: v.mount })),
     { value: CUSTOM, label: t("search.folder") },
   ];
-  const deletable = useMemo(
-    () => (result?.hits ?? []).filter((h) => h.blocked === null).map((h) => h.path),
-    [result],
-  );
-  const total = (result?.hits ?? [])
-    .filter((h) => selected.has(h.path))
-    .reduce((n, h) => n + (h.sizeBytes ?? 0), 0);
-
   return (
     <section aria-labelledby="pesquisa" className="flex flex-col gap-6">
       <div>
@@ -207,66 +184,12 @@ export function SearchPanel() {
             </p>
           )}
           {result.hits.length > 0 && (
-            <>
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <Button
-                  variant="secondary"
-                  onClick={() => setSelected(new Set(deletable))}
-                  disabled={deletable.length === 0}
-                >
-                  {t("search.selectAll")}
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => setSelected(new Set())}
-                  disabled={selected.size === 0}
-                >
-                  {t("search.clear")}
-                </Button>
-                <Button
-                  disabled={selected.size === 0}
-                  onClick={() => void cleanup.ask([...selected])}
-                >
-                  {t("search.review", { count: selected.size, size: formatBytes(total, locale) })}
-                </Button>
-              </div>
-              <ul className="mt-4 divide-y divide-border">
-                {result.hits.map((h) => (
-                  <li key={h.path} className="flex items-start gap-3 py-2">
-                    <Checkbox
-                      label={h.path}
-                      hideLabel
-                      checked={selected.has(h.path)}
-                      disabled={h.blocked !== null}
-                      onCheckedChange={(v) =>
-                        setSelected((prev) => {
-                          const next = new Set(prev);
-                          if (v) next.add(h.path);
-                          else next.delete(h.path);
-                          return next;
-                        })
-                      }
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="selectable truncate text-sm" title={h.path}>
-                        {h.path}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {t(`search.kind.${h.kind}`)} · {formatDate(h.modifiedMs, locale)}
-                        {h.blocked ? ` · ${t(`search.blocked.${h.blocked}`)}` : ""}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-sm tabular-nums">
-                      {formatBytes(h.sizeBytes ?? 0, locale)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
+            <div className="mt-3">
+              <FileHitList hits={result.hits} onCleaned={() => void run()} />
+            </div>
           )}
         </div>
       )}
-      {cleanup.dialog}
     </section>
   );
 }

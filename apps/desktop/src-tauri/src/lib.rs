@@ -8,9 +8,9 @@ use dto::{
     CleanupReviewItemDto, CleanupRunDto, CpuSample, DiskHealthDto, EndOutcomeDto, EndReviewDto,
     EventGroupDto, FileHitDto, FindingDto, GpuDto, HardwareDto, InstalledAppDto, MemoryDetailDto,
     MemoryDto, ProcessDto, QuarantineItemDto, Reading, ReliefCandidateDto, ReliefItemDto,
-    ReliefResultDto, ResidueDto, SearchQueryDto, SearchResultDto, SearchStatusDto, ServiceDto,
-    Snapshot, StartupImpactDto, StartupItemDto, StorageStatusDto, TemperatureDto,
-    UninstallReviewDto, UsageReportDto, VolumeDto,
+    ReliefResultDto, ResidueDto, ScanReportDto, ScanRequestDto, ScanStatusDto, SearchQueryDto,
+    SearchResultDto, SearchStatusDto, ServiceDto, Snapshot, StartupImpactDto, StartupItemDto,
+    StorageStatusDto, TemperatureDto, UninstallReviewDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -87,6 +87,20 @@ struct FileSearchState {
     control: Arc<klyn_services::walk::Control>,
     progress: Arc<ScanProgress>,
     result: Option<SearchResultDto>,
+}
+
+/// Varredura em andamento ou a última concluída. Uma por vez.
+#[derive(Default)]
+struct FullScan(Mutex<FullScanState>);
+
+#[derive(Default)]
+struct FullScanState {
+    running: bool,
+    started_ms: f64,
+    control: Arc<klyn_services::walk::Control>,
+    progress: Arc<ScanProgress>,
+    status: Arc<klyn_services::scan::ScanStatus>,
+    report: Option<ScanReportDto>,
 }
 
 fn open_journal(app: &tauri::AppHandle) -> Result<Store, String> {
@@ -172,6 +186,72 @@ fn record_minute(journal: &JournalState, metric: &str, stat: &klyn_core::history
     }
 }
 
+/// De quanto em quanto tempo o uso de cada disco é guardado.
+const DISK_RECORD_EVERY_MS: i64 = 30 * 60 * 1000;
+
+fn disk_metric(mount: &str) -> String {
+    format!("disk:{}", mount.to_lowercase())
+}
+
+fn record_disks(journal: &JournalState, volumes: &[VolumeDto], ts_ms: i64) {
+    if let Ok(guard) = journal.0.try_lock() {
+        if let Ok(store) = guard.as_ref() {
+            for v in volumes {
+                let used = (v.total_bytes - v.free_bytes).max(0.0);
+                let stat = klyn_core::history::MinuteStat {
+                    minute_start_ms: ts_ms - ts_ms.rem_euclid(60_000),
+                    avg: used,
+                    max: used,
+                    p95: v.total_bytes,
+                    samples: 1,
+                };
+                let _ = store.metrics_record(&disk_metric(&v.mount), &stat);
+            }
+        }
+    }
+}
+
+/// Uso de um disco nos últimos 30 dias e quanto falta para encher, se a tendência for clara.
+#[tauri::command]
+#[specta::specta]
+async fn disk_growth(
+    mount: String,
+    journal: State<'_, JournalState>,
+) -> Result<dto::DiskGrowthDto, String> {
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "armazenamento indisponível".to_owned())?;
+    let store = guard
+        .as_ref()
+        .map_err(|e| format!("armazenamento indisponível ({e})"))?;
+    let now = now_ms() as i64;
+    let rows = store
+        .metrics_range(&disk_metric(&mount), now - HISTORY_RETENTION_MS, now + 1)
+        .map_err(|e| e.to_string())?;
+    let points: Vec<klyn_core::growth::UsedPoint> = rows
+        .iter()
+        .map(|r| klyn_core::growth::UsedPoint {
+            at_ms: r.minute_start_ms,
+            used_bytes: r.avg,
+        })
+        .collect();
+    let total = rows.last().map(|r| r.p95).filter(|t| *t > 0.0);
+    Ok(dto::DiskGrowthDto {
+        mount,
+        bytes_per_day: klyn_core::growth::growth_per_day(&points),
+        days_until_full: total.and_then(|t| klyn_core::growth::days_until_full(&points, t)),
+        total_bytes: total,
+        points: points
+            .iter()
+            .map(|p| dto::GrowthPointDto {
+                at_ms: p.at_ms as f64,
+                used_bytes: p.used_bytes,
+            })
+            .collect(),
+    })
+}
+
 fn prune_history(journal: &JournalState) {
     let cutoff = now_ms() as i64 - HISTORY_RETENTION_MS;
     if let Ok(guard) = journal.0.lock() {
@@ -198,6 +278,7 @@ async fn stream_snapshot(
     let mut cpu_minutes = MinuteAggregator::new();
     let mut memory_minutes = MinuteAggregator::new();
     prune_history(&journal);
+    let mut last_disk_record_ms: i64 = 0;
 
     loop {
         let interval = if visible.load(Ordering::Relaxed) {
@@ -255,6 +336,11 @@ async fn stream_snapshot(
                     module: "storage".into(),
                 });
             }
+        }
+        // Uso dos discos a cada meia hora, para mostrar a tendência e projetar quando enche.
+        if ts_i - last_disk_record_ms >= DISK_RECORD_EVERY_MS {
+            last_disk_record_ms = ts_i;
+            record_disks(&journal, &volumes, ts_i);
         }
         // Histórico por minuto: grava minutos com amostras suficientes sem nunca bloquear.
         if let Some(v) = cpu.value {
@@ -1164,6 +1250,273 @@ fn cancel_file_search(search: State<'_, FileSearch>) -> Result<(), String> {
     Ok(())
 }
 
+/// Pastas da varredura rápida: onde costuma sobrar lixo (Temp, relatórios, Downloads).
+fn quick_roots() -> Vec<String> {
+    let mut roots: Vec<String> = klyn_core::cleanup::CATEGORIES
+        .iter()
+        .filter_map(|c| c.resolve(&env_var))
+        .collect();
+    if let Some(p) = env_var("USERPROFILE") {
+        roots.push(format!("{}\\Downloads", p.trim_end_matches(['\\', '/'])));
+    }
+    roots.sort();
+    roots.dedup();
+    roots
+}
+
+fn file_hit(policy: &klyn_core::policy::Policy, b: klyn_services::scan::BigFile) -> FileHitDto {
+    FileHitDto {
+        blocked: dto::blocked_reason(policy, &b.path),
+        path: b.path,
+        size_bytes: b.size_bytes as f64,
+        modified_ms: b.modified_ms.map(|m| m as f64),
+        kind: b.kind.code().to_owned(),
+    }
+}
+
+/// Compara as maiores pastas com as da varredura anterior do mesmo alvo (guardadas nas
+/// configurações) e guarda as de agora para a próxima vez.
+fn folder_growth_since_last(
+    journal: &JournalState,
+    key: &str,
+    folders: &[klyn_services::scan::FolderSize],
+) -> (Vec<dto::ScanGrowthDto>, Option<f64>) {
+    const MIN_GROWTH: u64 = 100 * 1024 * 1024;
+    let Ok(guard) = journal.0.lock() else {
+        return (Vec::new(), None);
+    };
+    let Ok(store) = guard.as_ref() else {
+        return (Vec::new(), None);
+    };
+    let key = format!("scan_folders:{}", key.to_lowercase());
+    // Formato: primeira linha = instante (ms); depois uma pasta por linha, `bytes<TAB>caminho`.
+    let previous: Option<(f64, Vec<(String, u64)>)> =
+        store.get_setting(&key).ok().flatten().and_then(|v| {
+            let mut lines = v.lines();
+            let at = lines.next()?.parse::<f64>().ok()?;
+            let rows = lines
+                .filter_map(|l| {
+                    let (b, p) = l.split_once('\t')?;
+                    Some((p.to_owned(), b.parse::<u64>().ok()?))
+                })
+                .collect();
+            Some((at, rows))
+        });
+    let current: Vec<(String, u64)> = folders.iter().map(|f| (f.path.clone(), f.bytes)).collect();
+    let mut text = format!("{}\n", now_ms());
+    for (p, b) in &current {
+        text.push_str(&format!("{b}\t{p}\n"));
+    }
+    let _ = store.set_setting(&key, &text);
+    match previous {
+        Some((at, prev)) => (
+            klyn_core::growth::folder_growth(&prev, &current, MIN_GROWTH)
+                .into_iter()
+                .take(20)
+                .map(|g| dto::ScanGrowthDto {
+                    path: g.path,
+                    bytes: g.bytes as f64,
+                    previous_bytes: g.previous_bytes as f64,
+                })
+                .collect(),
+            Some(at),
+        ),
+        None => (Vec::new(), None),
+    }
+}
+
+/// Varredura somente leitura: `quick`, `complete`, `disk` ou `custom`. Uma por vez.
+#[tauri::command]
+#[specta::specta]
+async fn start_full_scan(
+    request: ScanRequestDto,
+    scan: State<'_, FullScan>,
+    journal: State<'_, JournalState>,
+) -> Result<(), String> {
+    let (roots, duplicates) = match request.mode.as_str() {
+        "quick" => (quick_roots(), false),
+        "complete" => {
+            let vols = platform::system_metrics()
+                .and_then(|m| m.volumes())
+                .map_err(|e| e.to_string())?;
+            (vols.into_iter().map(|v| v.mount).collect(), true)
+        }
+        "disk" | "custom" => (
+            vec![request.target.clone().ok_or("escolha o que varrer")?],
+            true,
+        ),
+        _ => return Err("tipo de varredura desconhecido".to_owned()),
+    };
+    for r in &roots {
+        klyn_core::path::NormalizedPath::parse(r).map_err(|e| format!("caminho inválido: {e}"))?;
+    }
+    if roots.is_empty() {
+        return Err("nada para varrer neste computador".to_owned());
+    }
+    let (control, progress, status) = {
+        let mut st = scan
+            .0
+            .lock()
+            .map_err(|_| "estado indisponível".to_owned())?;
+        if st.running {
+            return Err("já existe uma varredura em andamento".to_owned());
+        }
+        st.running = true;
+        st.started_ms = now_ms();
+        st.report = None;
+        st.control = Arc::new(klyn_services::walk::Control::default());
+        st.progress = Arc::new(ScanProgress::default());
+        st.status = Arc::new(klyn_services::scan::ScanStatus::default());
+        (st.control.clone(), st.progress.clone(), st.status.clone())
+    };
+    let opts = klyn_services::scan::ScanOptions {
+        roots,
+        duplicates,
+        old_before_ms: (now_ms() - 365.0 * 86_400_000.0).max(0.0) as u64,
+    };
+    let handle = tauri::async_runtime::spawn_blocking(move || {
+        let scanner = platform::file_scanner();
+        klyn_services::scan::scan(
+            scanner.as_ref(),
+            &klyn_platform::StdFileOpener,
+            &opts,
+            &control,
+            &progress,
+            &status,
+        )
+    });
+    let outcome = handle.await.map_err(|e| e.to_string());
+    let policy = platform::policy();
+    let (growth, growth_since_ms) = match &outcome {
+        Ok(r) if !r.cancelled && request.mode != "quick" => folder_growth_since_last(
+            &journal,
+            &format!(
+                "{}:{}",
+                request.mode,
+                request.target.as_deref().unwrap_or("-")
+            ),
+            &r.big_folders,
+        ),
+        _ => (Vec::new(), None),
+    };
+    let mut st = scan
+        .0
+        .lock()
+        .map_err(|_| "estado indisponível".to_owned())?;
+    st.running = false;
+    st.report = outcome.ok().map(|r| ScanReportDto {
+        growth,
+        growth_since_ms,
+        mode: request.mode,
+        roots: r.roots,
+        files: r.files as f64,
+        bytes: r.bytes as f64,
+        by_kind: r
+            .by_kind
+            .into_iter()
+            .map(|k| dto::ScanKindDto {
+                kind: k.kind.code().to_owned(),
+                files: k.files as f64,
+                bytes: k.bytes as f64,
+            })
+            .collect(),
+        big_files: r
+            .big_files
+            .into_iter()
+            .map(|b| file_hit(&policy, b))
+            .collect(),
+        big_folders: r
+            .big_folders
+            .into_iter()
+            .map(|f| dto::ScanFolderDto {
+                path: f.path,
+                bytes: f.bytes as f64,
+                files: f.files as f64,
+            })
+            .collect(),
+        old_files: r
+            .old_files
+            .into_iter()
+            .map(|b| file_hit(&policy, b))
+            .collect(),
+        duplicates: r
+            .duplicates
+            .into_iter()
+            .map(|d| dto::ScanDuplicateDto {
+                size_bytes: d.size_bytes as f64,
+                wasted_bytes: d.wasted() as f64,
+                copies: d
+                    .copies
+                    .into_iter()
+                    .map(|(path, m)| dto::ScanCopyDto {
+                        blocked: dto::blocked_reason(&policy, &path),
+                        path,
+                        modified_ms: m.map(|m| m as f64),
+                    })
+                    .collect(),
+            })
+            .collect(),
+        unreadable_dirs: r.unreadable_dirs as f64,
+        skipped_links: r.skipped_links as f64,
+        cancelled: r.cancelled,
+        duplicates_checked: duplicates,
+    });
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn full_scan_status(scan: State<'_, FullScan>) -> Result<ScanStatusDto, String> {
+    use klyn_services::scan::Phase;
+    let st = scan
+        .0
+        .lock()
+        .map_err(|_| "estado indisponível".to_owned())?;
+    Ok(ScanStatusDto {
+        running: st.running,
+        paused: st.control.paused.load(Ordering::Relaxed),
+        phase: match st.status.phase() {
+            Phase::Walking => "walking",
+            Phase::Hashing => "hashing",
+            Phase::Done => "done",
+        }
+        .to_owned(),
+        files_seen: st.progress.files.load(Ordering::Relaxed) as f64,
+        bytes_seen: st.progress.bytes.load(Ordering::Relaxed) as f64,
+        groups_total: st.status.groups_total.load(Ordering::Relaxed) as f64,
+        groups_done: st.status.hashed_files.load(Ordering::Relaxed) as f64,
+        elapsed_ms: if st.running {
+            now_ms() - st.started_ms
+        } else {
+            0.0
+        },
+        report: st.report.clone(),
+    })
+}
+
+/// Pausa ou retoma a varredura em andamento.
+#[tauri::command]
+#[specta::specta]
+fn pause_full_scan(paused: bool, scan: State<'_, FullScan>) -> Result<(), String> {
+    let st = scan
+        .0
+        .lock()
+        .map_err(|_| "estado indisponível".to_owned())?;
+    st.control.paused.store(paused, Ordering::Relaxed);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn cancel_full_scan(scan: State<'_, FullScan>) -> Result<(), String> {
+    let st = scan
+        .0
+        .lock()
+        .map_err(|_| "estado indisponível".to_owned())?;
+    st.control.cancel.store(true, Ordering::Relaxed);
+    Ok(())
+}
+
 /// Prazo da quarentena escolhido pelo usuário (padrão: 7 dias).
 #[tauri::command]
 #[specta::specta]
@@ -1712,6 +2065,11 @@ fn builder() -> Builder<tauri::Wry> {
         start_storage_scan,
         storage_status,
         start_file_search,
+        disk_growth,
+        start_full_scan,
+        full_scan_status,
+        pause_full_scan,
+        cancel_full_scan,
         file_search_status,
         cancel_file_search,
         cancel_storage_scan,
@@ -1758,6 +2116,7 @@ pub fn run() {
         .manage(ProcessCpu::default())
         .manage(StorageScan::default())
         .manage(FileSearch::default())
+        .manage(FullScan::default())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);

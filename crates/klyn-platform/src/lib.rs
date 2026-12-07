@@ -88,6 +88,26 @@ pub trait FileSystemScanner: Send + Sync {
     fn list_dir(&self, path: &str) -> Result<Vec<DirEntry>>;
 }
 
+/// Abre arquivos só para leitura (para comparar conteúdo ao procurar duplicados). Nunca escreve.
+pub trait FileOpener: Send + Sync {
+    fn open(&self, path: &str) -> Result<Box<dyn std::io::Read + Send>>;
+}
+
+/// Implementação comum a todos os sistemas: `std::fs`, somente leitura.
+#[derive(Debug, Default)]
+pub struct StdFileOpener;
+
+impl FileOpener for StdFileOpener {
+    fn open(&self, path: &str) -> Result<Box<dyn std::io::Read + Send>> {
+        std::fs::File::open(path)
+            .map(|f| Box::new(f) as Box<dyn std::io::Read + Send>)
+            .map_err(|e| match e.kind() {
+                std::io::ErrorKind::PermissionDenied => PlatformError::AccessDenied,
+                _ => PlatformError::Os(format!("não foi possível abrir o arquivo: {e}")),
+            })
+    }
+}
+
 /// O que o adaptador guardou na quarentena.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Moved {

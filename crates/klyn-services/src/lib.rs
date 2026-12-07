@@ -5,6 +5,7 @@ pub mod cleanup;
 pub mod cleanup_scan;
 pub mod residue_scan;
 pub mod restore_point;
+pub mod scan;
 pub mod search;
 pub mod startup;
 pub mod startup_impact;

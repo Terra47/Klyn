@@ -282,6 +282,105 @@ export const ptBR = {
     nothingAllowed:
       "O Klyn não apaga nenhum dos itens marcados: são arquivos do sistema ou de pastas pessoais.",
   },
+  growth: {
+    title: "Evolução do uso dos discos",
+    intro:
+      "O Klyn anota o uso de cada disco a cada meia hora, enquanto está aberto, e guarda 30 dias. A projeção só aparece quando há dados de pelo menos 3 dias.",
+    change: "Usado: {{from}} em {{since}}, {{to}} agora.",
+    few: "Ainda não há medições suficientes. Elas se acumulam enquanto o Klyn está aberto.",
+    rate: "Cresce cerca de {{size}} por dia.",
+    flat: "O uso não está crescendo.",
+    full: "No ritmo atual, enche em cerca de {{days}} dias.",
+    needMore: "Faltam dias de medição para estimar uma tendência.",
+    sinceLast: "Pastas que mais cresceram desde a última varredura",
+    sinceLastHint:
+      "Comparado com a varredura de {{date}}. Só aparecem pastas que cresceram 100 MB ou mais.",
+    sinceLastNone: "Nenhuma pasta cresceu 100 MB ou mais desde a última varredura.",
+    firstScan: "Esta é a primeira varredura deste alvo; na próxima, o Klyn mostra o que cresceu.",
+    grew: "+{{size}} (antes {{before}})",
+  },
+  scan: {
+    title: "Varredura",
+    intro:
+      "Levanta o que mais ocupa espaço, o que está parado há muito tempo e, se você pedir, arquivos duplicados. Só lê: nada é apagado sem você ver a lista e confirmar. Roda devagar de propósito, para não atrapalhar o uso do computador.",
+    mode: "Tipo de varredura",
+    modes: {
+      quick: {
+        name: "Rápida",
+        what: "Pastas onde costuma sobrar lixo: arquivos temporários, relatórios de erro e Downloads. Leva segundos.",
+      },
+      complete: {
+        name: "Completa",
+        what: "Todos os discos, com busca de duplicados. Pode levar vários minutos e pausa quando você quiser.",
+      },
+      disk: { name: "Um disco", what: "Só o disco escolhido, com busca de duplicados." },
+      custom: {
+        name: "Personalizada",
+        what: "Uma pasta que você indicar, com busca de duplicados.",
+      },
+    },
+    disk: "Disco",
+    run: "Varrer",
+    running: "Varrendo…",
+    pause: "Pausar",
+    resume: "Retomar",
+    paused: "Pausada.",
+    walking: "{{files}} arquivos vistos · {{size}}",
+    hashing: "Comparando arquivos do mesmo tamanho: {{done}} de {{total}} grupos",
+    partial: "A varredura foi interrompida; estes são os números até aqui.",
+    view: "Resultado",
+    views: {
+      summary: "Resumo",
+      files: "Maiores arquivos",
+      folders: "Maiores pastas",
+      old: "Parados há muito",
+      duplicates: "Duplicados",
+    },
+    suggestions: "O que vale olhar",
+    noSuggestions: "Nada se destaca. Não há o que sugerir agora.",
+    see: "Ver",
+    byKind: "Espaço por tipo",
+    risk: {
+      low: "risco baixo: costuma ser seguro apagar",
+      medium: "risco médio: confira antes, pode ser algo que você usa",
+    },
+    suggest: {
+      duplicates: {
+        title: "{{count}} grupos de arquivos repetidos: {{size}} a recuperar",
+        why: "o mesmo conteúdo guardado mais de uma vez",
+      },
+      old: {
+        title: "Arquivos grandes sem uso há mais de um ano: {{size}}",
+        why: "não mudam há muito tempo, mas só você sabe se ainda servem",
+      },
+      installers: {
+        title: "Instaladores guardados: {{size}}",
+        why: "programas que já foram instalados costumam poder ser baixados de novo",
+      },
+      diskImages: {
+        title: "Imagens de disco (ISO e semelhantes): {{size}}",
+        why: "ocupam muito e geralmente servem uma vez só",
+      },
+      logs: {
+        title: "Registros e relatórios de erro: {{size}}",
+        why: "só ajudam a diagnosticar problemas antigos",
+      },
+      archives: {
+        title: "Arquivos compactados: {{size}}",
+        why: "backups antigos e downloads que já foram extraídos",
+      },
+    },
+    oldNone: "Nenhum arquivo grande parado há mais de um ano.",
+    oldHint:
+      "Arquivos de 50 MB ou mais sem modificação há mais de um ano. Parado não quer dizer inútil.",
+    dupSkipped:
+      "A varredura rápida não procura duplicados. Use a completa, de um disco ou de uma pasta.",
+    dupNone: "Nenhum arquivo duplicado de 1 MB ou mais.",
+    dupHint:
+      "Cópias com conteúdo idêntico, comparado byte a byte. Uma cópia de cada grupo sempre fica.",
+    dupKeepOldest: "Manter só a mais antiga de cada",
+    dupSet: "{{count}} cópias de {{size}} · sobram {{wasted}}",
+  },
   search: {
     title: "Pesquisar arquivos",
     intro:
@@ -581,7 +680,13 @@ export const ptBR = {
     source: "Fonte: {{source}}",
   },
   storage: {
-    tabs: { label: "Seção", overview: "Visão geral", search: "Pesquisar", clean: "Limpeza" },
+    tabs: {
+      label: "Seção",
+      overview: "Visão geral",
+      scan: "Varredura",
+      search: "Pesquisar",
+      clean: "Limpeza",
+    },
     intro: "Onde o espaço do disco está sendo usado. A análise só lê: nada é apagado ou alterado.",
     error: "Não foi possível analisar: {{reason}}",
     volumes: "Escolha o que analisar",

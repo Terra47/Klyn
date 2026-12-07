@@ -6,6 +6,8 @@ pub mod disk;
 mod error;
 pub mod events;
 pub mod findings;
+pub mod growth;
+pub mod hash;
 pub mod history;
 pub mod memory;
 pub mod memory_trend;

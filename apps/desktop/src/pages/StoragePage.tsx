@@ -1,5 +1,7 @@
 import { DiskHealthPanel } from "./DiskHealthPanel";
 import { SearchPanel } from "./SearchPanel";
+import { ScanPanel } from "./ScanPanel";
+import { DiskGrowthPanel } from "./DiskGrowthPanel";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -81,7 +83,7 @@ export function StoragePage() {
   const [destination, setDestination] = useState("quarantine");
   const permanent = destination === "permanent";
   const toast = useToast();
-  const [tab, setTab] = useState<"overview" | "search" | "clean">("overview");
+  const [tab, setTab] = useState<"overview" | "scan" | "search" | "clean">("overview");
 
   useEffect(() => {
     void commands.listVolumes().then((r) => {
@@ -200,6 +202,7 @@ export function StoragePage() {
         label={t("storage.tabs.label")}
         options={[
           { value: "overview", label: t("storage.tabs.overview") },
+          { value: "scan", label: t("storage.tabs.scan") },
           { value: "search", label: t("storage.tabs.search") },
           { value: "clean", label: t("storage.tabs.clean") },
         ]}
@@ -240,7 +243,11 @@ export function StoragePage() {
         </section>
       )}
 
+      {tab === "overview" && <DiskGrowthPanel />}
+
       {tab === "overview" && <DiskHealthPanel />}
+
+      {tab === "scan" && <ScanPanel />}
 
       {tab === "search" && <SearchPanel />}
 

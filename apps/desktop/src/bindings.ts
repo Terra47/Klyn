@@ -72,6 +72,14 @@ export const commands = {
 	storageStatus: () => typedError<StorageStatusDto_Serialize, string>(__TAURI_INVOKE("storage_status")),
 	/**  Pesquisa arquivos por nome, tipo, tamanho e idade (somente leitura). Uma por vez. */
 	startFileSearch: (query: SearchQueryDto_Deserialize) => typedError<null, string>(__TAURI_INVOKE("start_file_search", { query })),
+	/**  Uso de um disco nos últimos 30 dias e quanto falta para encher, se a tendência for clara. */
+	diskGrowth: (mount: string) => typedError<DiskGrowthDto_Serialize, string>(__TAURI_INVOKE("disk_growth", { mount })),
+	/**  Varredura somente leitura: `quick`, `complete`, `disk` ou `custom`. Uma por vez. */
+	startFullScan: (request: ScanRequestDto_Deserialize) => typedError<null, string>(__TAURI_INVOKE("start_full_scan", { request })),
+	fullScanStatus: () => typedError<ScanStatusDto_Serialize, string>(__TAURI_INVOKE("full_scan_status")),
+	/**  Pausa ou retoma a varredura em andamento. */
+	pauseFullScan: (paused: boolean) => typedError<null, string>(__TAURI_INVOKE("pause_full_scan", { paused })),
+	cancelFullScan: () => typedError<null, string>(__TAURI_INVOKE("cancel_full_scan")),
 	fileSearchStatus: () => typedError<SearchStatusDto_Serialize, string>(__TAURI_INVOKE("file_search_status")),
 	cancelFileSearch: () => typedError<null, string>(__TAURI_INVOKE("cancel_file_search")),
 	/**  Pede o cancelamento da análise em andamento; o resultado parcial fica disponível. */
@@ -310,6 +318,36 @@ export type CpuSample_Serialize = {
 	source: string,
 };
 
+/**
+ *  Uso de um disco ao longo do tempo (medições reais guardadas pelo Klyn) e a projeção, quando
+ *  há dados suficientes para ela.
+ */
+export type DiskGrowthDto = DiskGrowthDto_Serialize | DiskGrowthDto_Deserialize;
+
+/**
+ *  Uso de um disco ao longo do tempo (medições reais guardadas pelo Klyn) e a projeção, quando
+ *  há dados suficientes para ela.
+ */
+export type DiskGrowthDto_Deserialize = {
+	mount: string,
+	points: GrowthPointDto[],
+	totalBytes?: number | null,
+	bytesPerDay?: number | null,
+	daysUntilFull?: number | null,
+};
+
+/**
+ *  Uso de um disco ao longo do tempo (medições reais guardadas pelo Klyn) e a projeção, quando
+ *  há dados suficientes para ela.
+ */
+export type DiskGrowthDto_Serialize = {
+	mount: string,
+	points: GrowthPointDto[],
+	totalBytes: number | null,
+	bytesPerDay: number | null,
+	daysUntilFull: number | null,
+};
+
 export type DiskHardwareDto = DiskHardwareDto_Serialize | DiskHardwareDto_Deserialize;
 
 export type DiskHardwareDto_Deserialize = {
@@ -536,6 +574,11 @@ export type GpuHardwareDto_Deserialize = {
 export type GpuHardwareDto_Serialize = {
 	name: string,
 	driverVersion: string | null,
+};
+
+export type GrowthPointDto = {
+	atMs: number | null,
+	usedBytes: number | null,
 };
 
 /**  Descrição do equipamento como o Windows informa (WMI). Só leitura. */
@@ -840,6 +883,145 @@ export type ResidueDto_Serialize = {
 	ageDays: number | null,
 	/**  `low` ou `medium`. */
 	confidence: string,
+};
+
+export type ScanCopyDto = ScanCopyDto_Serialize | ScanCopyDto_Deserialize;
+
+export type ScanCopyDto_Deserialize = {
+	path: string,
+	modifiedMs?: number | null,
+	blocked?: string | null,
+};
+
+export type ScanCopyDto_Serialize = {
+	path: string,
+	modifiedMs: number | null,
+	blocked: string | null,
+};
+
+export type ScanDuplicateDto = ScanDuplicateDto_Serialize | ScanDuplicateDto_Deserialize;
+
+export type ScanDuplicateDto_Deserialize = {
+	sizeBytes: number | null,
+	wastedBytes: number | null,
+	copies: ScanCopyDto_Deserialize[],
+};
+
+export type ScanDuplicateDto_Serialize = {
+	sizeBytes: number | null,
+	wastedBytes: number | null,
+	copies: ScanCopyDto_Serialize[],
+};
+
+export type ScanFolderDto = {
+	path: string,
+	bytes: number | null,
+	files: number | null,
+};
+
+export type ScanGrowthDto = {
+	path: string,
+	bytes: number | null,
+	previousBytes: number | null,
+};
+
+export type ScanKindDto = {
+	kind: string,
+	files: number | null,
+	bytes: number | null,
+};
+
+export type ScanReportDto = ScanReportDto_Serialize | ScanReportDto_Deserialize;
+
+export type ScanReportDto_Deserialize = {
+	mode: string,
+	roots: string[],
+	files: number | null,
+	bytes: number | null,
+	byKind: ScanKindDto[],
+	bigFiles: FileHitDto_Deserialize[],
+	bigFolders: ScanFolderDto[],
+	oldFiles: FileHitDto_Deserialize[],
+	duplicates: ScanDuplicateDto_Deserialize[],
+	unreadableDirs: number | null,
+	skippedLinks: number | null,
+	cancelled: boolean,
+	duplicatesChecked: boolean,
+	/**  Pastas que mais cresceram desde a varredura anterior do mesmo alvo. */
+	growth: ScanGrowthDto[],
+	growthSinceMs?: number | null,
+};
+
+export type ScanReportDto_Serialize = {
+	mode: string,
+	roots: string[],
+	files: number | null,
+	bytes: number | null,
+	byKind: ScanKindDto[],
+	bigFiles: FileHitDto_Serialize[],
+	bigFolders: ScanFolderDto[],
+	oldFiles: FileHitDto_Serialize[],
+	duplicates: ScanDuplicateDto_Serialize[],
+	unreadableDirs: number | null,
+	skippedLinks: number | null,
+	cancelled: boolean,
+	duplicatesChecked: boolean,
+	/**  Pastas que mais cresceram desde a varredura anterior do mesmo alvo. */
+	growth: ScanGrowthDto[],
+	growthSinceMs: number | null,
+};
+
+/**
+ *  Pedido de varredura: `quick`, `complete`, `disk` (com `target` = ponto de montagem) ou
+ *  `custom` (com `target` = pasta).
+ */
+export type ScanRequestDto = ScanRequestDto_Serialize | ScanRequestDto_Deserialize;
+
+/**
+ *  Pedido de varredura: `quick`, `complete`, `disk` (com `target` = ponto de montagem) ou
+ *  `custom` (com `target` = pasta).
+ */
+export type ScanRequestDto_Deserialize = {
+	mode: string,
+	target?: string | null,
+};
+
+/**
+ *  Pedido de varredura: `quick`, `complete`, `disk` (com `target` = ponto de montagem) ou
+ *  `custom` (com `target` = pasta).
+ */
+export type ScanRequestDto_Serialize = {
+	mode: string,
+	target: string | null,
+};
+
+/**  Andamento da varredura: fase (`walking`, `hashing`, `done`), contagens e, no fim, o relatório. */
+export type ScanStatusDto = ScanStatusDto_Serialize | ScanStatusDto_Deserialize;
+
+/**  Andamento da varredura: fase (`walking`, `hashing`, `done`), contagens e, no fim, o relatório. */
+export type ScanStatusDto_Deserialize = {
+	running: boolean,
+	paused: boolean,
+	phase: string,
+	filesSeen: number | null,
+	bytesSeen: number | null,
+	groupsTotal: number | null,
+	groupsDone: number | null,
+	elapsedMs: number | null,
+	report?: ScanReportDto_Deserialize | null,
+};
+
+/**  Andamento da varredura: fase (`walking`, `hashing`, `done`), contagens e, no fim, o relatório. */
+export type ScanStatusDto_Serialize = {
+	running: boolean,
+	paused: boolean,
+	phase: string,
+	filesSeen: number | null,
+	bytesSeen: number | null,
+	groupsTotal: number | null,
+	groupsDone: number | null,
+	elapsedMs: number | null,
+	report: ScanReportDto_Serialize | null,
 };
 
 /**  Pedido de pesquisa de arquivos. */

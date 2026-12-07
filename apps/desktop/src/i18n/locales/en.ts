@@ -281,6 +281,102 @@ export const en: Messages = {
     nothingAllowed:
       "Klyn will not delete any of the marked items: they are system files or in personal folders.",
   },
+  growth: {
+    title: "Disk usage over time",
+    intro:
+      "Klyn notes each disk's usage every half hour while it is open and keeps 30 days. The projection only appears once there are at least 3 days of data.",
+    change: "Used: {{from}} on {{since}}, {{to}} now.",
+    few: "Not enough measurements yet. They build up while Klyn is open.",
+    rate: "Growing about {{size}} per day.",
+    flat: "Usage is not growing.",
+    full: "At the current pace, it fills up in about {{days}} days.",
+    needMore: "More days of measurements are needed to estimate a trend.",
+    sinceLast: "Folders that grew the most since the last scan",
+    sinceLastHint:
+      "Compared with the scan of {{date}}. Only folders that grew 100 MB or more are listed.",
+    sinceLastNone: "No folder grew 100 MB or more since the last scan.",
+    firstScan: "This is the first scan of this target; next time Klyn shows what grew.",
+    grew: "+{{size}} (was {{before}})",
+  },
+  scan: {
+    title: "Scan",
+    intro:
+      "Finds what takes the most space, what has sat untouched for a long time and, if you ask, duplicate files. Read-only: nothing is deleted until you see the list and confirm. It runs slowly on purpose so it does not get in the way.",
+    mode: "Scan type",
+    modes: {
+      quick: {
+        name: "Quick",
+        what: "Places where junk piles up: temporary files, error reports and Downloads. Takes seconds.",
+      },
+      complete: {
+        name: "Complete",
+        what: "All disks, with duplicate search. Can take several minutes and pauses whenever you want.",
+      },
+      disk: { name: "One disk", what: "Only the chosen disk, with duplicate search." },
+      custom: { name: "Custom", what: "A folder you point to, with duplicate search." },
+    },
+    disk: "Disk",
+    run: "Scan",
+    running: "Scanning…",
+    pause: "Pause",
+    resume: "Resume",
+    paused: "Paused.",
+    walking: "{{files}} files seen · {{size}}",
+    hashing: "Comparing files of the same size: {{done}} of {{total}} groups",
+    partial: "The scan was interrupted; these are the numbers so far.",
+    view: "Result",
+    views: {
+      summary: "Summary",
+      files: "Largest files",
+      folders: "Largest folders",
+      old: "Untouched",
+      duplicates: "Duplicates",
+    },
+    suggestions: "Worth a look",
+    noSuggestions: "Nothing stands out. Nothing to suggest right now.",
+    see: "See",
+    byKind: "Space by type",
+    risk: {
+      low: "low risk: usually safe to delete",
+      medium: "medium risk: check first, it may be something you use",
+    },
+    suggest: {
+      duplicates: {
+        title: "{{count}} groups of repeated files: {{size}} to recover",
+        why: "the same content stored more than once",
+      },
+      old: {
+        title: "Large files unused for over a year: {{size}}",
+        why: "they have not changed in a long time, but only you know if they still matter",
+      },
+      installers: {
+        title: "Stored installers: {{size}}",
+        why: "programs already installed can usually be downloaded again",
+      },
+      diskImages: {
+        title: "Disk images (ISO and similar): {{size}}",
+        why: "they take a lot of space and are usually needed once",
+      },
+      logs: {
+        title: "Logs and error reports: {{size}}",
+        why: "they only help diagnose old problems",
+      },
+      archives: {
+        title: "Compressed files: {{size}}",
+        why: "old backups and downloads already extracted",
+      },
+    },
+    oldNone: "No large file untouched for over a year.",
+    oldHint:
+      "Files of 50 MB or more not modified for over a year. Untouched does not mean useless.",
+    dupSkipped:
+      "The quick scan does not look for duplicates. Use the complete one, a disk or a folder.",
+    dupNone: "No duplicate file of 1 MB or more.",
+    dupHint:
+      "Copies with identical content, compared byte by byte. One copy of each group always stays.",
+    dupKeepOldest: "Keep only the oldest of each",
+    dupSet: "{{count}} copies of {{size}} · {{wasted}} to recover",
+  },
   search: {
     title: "Search files",
     intro:
@@ -577,7 +673,13 @@ export const en: Messages = {
     source: "Source: {{source}}",
   },
   storage: {
-    tabs: { label: "Section", overview: "Overview", search: "Search", clean: "Cleanup" },
+    tabs: {
+      label: "Section",
+      overview: "Overview",
+      scan: "Scan",
+      search: "Search",
+      clean: "Cleanup",
+    },
     intro:
       "Where disk space is being used. The analysis only reads: nothing is deleted or changed.",
     error: "Could not analyze: {{reason}}",

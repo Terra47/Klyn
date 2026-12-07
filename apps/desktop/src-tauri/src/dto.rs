@@ -1392,3 +1392,107 @@ pub fn blocked_reason(policy: &klyn_core::policy::Policy, path: &str) -> Option<
         Verdict::Deny(_) => Some("protected".to_owned()),
     }
 }
+
+/// Pedido de varredura: `quick`, `complete`, `disk` (com `target` = ponto de montagem) ou
+/// `custom` (com `target` = pasta).
+#[derive(Debug, Clone, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanRequestDto {
+    pub mode: String,
+    pub target: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanFolderDto {
+    pub path: String,
+    pub bytes: f64,
+    pub files: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanKindDto {
+    pub kind: String,
+    pub files: f64,
+    pub bytes: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanCopyDto {
+    pub path: String,
+    pub modified_ms: Option<f64>,
+    pub blocked: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanDuplicateDto {
+    pub size_bytes: f64,
+    pub wasted_bytes: f64,
+    pub copies: Vec<ScanCopyDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanReportDto {
+    pub mode: String,
+    pub roots: Vec<String>,
+    pub files: f64,
+    pub bytes: f64,
+    pub by_kind: Vec<ScanKindDto>,
+    pub big_files: Vec<FileHitDto>,
+    pub big_folders: Vec<ScanFolderDto>,
+    pub old_files: Vec<FileHitDto>,
+    pub duplicates: Vec<ScanDuplicateDto>,
+    pub unreadable_dirs: f64,
+    pub skipped_links: f64,
+    pub cancelled: bool,
+    pub duplicates_checked: bool,
+    /// Pastas que mais cresceram desde a varredura anterior do mesmo alvo.
+    pub growth: Vec<ScanGrowthDto>,
+    pub growth_since_ms: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanGrowthDto {
+    pub path: String,
+    pub bytes: f64,
+    pub previous_bytes: f64,
+}
+
+/// Andamento da varredura: fase (`walking`, `hashing`, `done`), contagens e, no fim, o relatório.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScanStatusDto {
+    pub running: bool,
+    pub paused: bool,
+    pub phase: String,
+    pub files_seen: f64,
+    pub bytes_seen: f64,
+    pub groups_total: f64,
+    pub groups_done: f64,
+    pub elapsed_ms: f64,
+    pub report: Option<ScanReportDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GrowthPointDto {
+    pub at_ms: f64,
+    pub used_bytes: f64,
+}
+
+/// Uso de um disco ao longo do tempo (medições reais guardadas pelo Klyn) e a projeção, quando
+/// há dados suficientes para ela.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskGrowthDto {
+    pub mount: String,
+    pub points: Vec<GrowthPointDto>,
+    pub total_bytes: Option<f64>,
+    pub bytes_per_day: Option<f64>,
+    pub days_until_full: Option<f64>,
+}

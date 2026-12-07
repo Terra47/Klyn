@@ -24,7 +24,7 @@ impl Control {
         self.cancel.load(Ordering::Relaxed)
     }
     /// Espera enquanto estiver pausado. Devolve `false` se foi cancelado.
-    fn proceed(&self) -> bool {
+    pub fn proceed(&self) -> bool {
         while self.paused.load(Ordering::Relaxed) && !self.is_cancelled() {
             std::thread::sleep(Duration::from_millis(100));
         }
