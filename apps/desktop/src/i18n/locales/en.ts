@@ -189,6 +189,38 @@ export const en: Messages = {
     module: "Module {{n}}",
     note: "Data comes from what Windows and the manufacturer record; fields the system does not report show as —.",
   },
+  diskHealth: {
+    title: "Disk health",
+    intro:
+      "Shows the state of each disk as Windows itself reports it. Read-only; changes nothing on the disk.",
+    check: "Check disks",
+    checking: "Checking…",
+    error: "Could not check the disks: {{reason}}",
+    none: "Windows did not list any physical disk.",
+    state: {
+      Healthy: "Healthy",
+      Warning: "Warning",
+      Unhealthy: "Unhealthy",
+      Unknown: "Not reported",
+    },
+    footnote:
+      "Not every disk reports temperature, wear or errors. A field showing — was not reported by the disk; it does not mean zero.",
+    kind: "Type",
+    size: "Size",
+    temperature: "Temperature",
+    wear: "Wear (100% = end of life)",
+    hours: "Power-on hours",
+    readErrors: "Read errors",
+    writeErrors: "Write errors",
+    note: {
+      WindowsWarning: "Windows flagged this disk with a warning. Back up what matters.",
+      WindowsUnhealthy:
+        "Windows flagged this disk as unhealthy. Back up now and consider replacing it.",
+      HighWear: "Wear is high. Keep a backup and plan a replacement.",
+      IoErrors: "The disk logged read or write errors.",
+      HighTemperature: "The temperature is high. Check ventilation.",
+    },
+  },
   apps: {
     intro: "Programs installed on this computer (classic installers and Microsoft Store).",
     error: "Could not read installed apps: {{reason}}",

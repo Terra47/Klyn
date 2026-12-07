@@ -89,10 +89,16 @@ pub use memory_detail::WindowsMemoryDetail;
 #[cfg(windows)]
 mod com;
 #[cfg(windows)]
+mod disk_health;
+
+#[cfg(windows)]
 mod hardware;
 #[cfg(windows)]
 mod msix;
 #[cfg(windows)]
 mod tasks;
+#[cfg(windows)]
+pub use disk_health::WindowsDiskHealth;
+
 #[cfg(windows)]
 pub use hardware::WindowsHardware;

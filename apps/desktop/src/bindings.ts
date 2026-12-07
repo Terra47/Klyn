@@ -32,6 +32,8 @@ export const commands = {
 	 *  A consulta ao WMI é lenta na primeira vez, por isso roda fora da interface.
 	 */
 	getHardware: () => typedError<HardwareDto_Serialize, string>(__TAURI_INVOKE("get_hardware")),
+	/**  Saúde dos discos como o Windows informa. Só leitura; campos que o disco não informa vêm vazios. */
+	getDiskHealth: () => typedError<DiskHealthDto_Serialize[], string>(__TAURI_INVOKE("get_disk_health")),
 	/**
 	 *  Pede ao Windows um ponto de restauração (administrador, UAC). Só é chamado depois que o
 	 *  usuário aceita; sem diário aberto, nada é feito. O Windows limita a um ponto por 24 h.
@@ -267,6 +269,43 @@ export type DiskHardwareDto_Serialize = {
 	model: string,
 	sizeBytes: number | null,
 	mediaType: string | null,
+};
+
+/**  Saúde de um disco como o Windows informa, com os avisos calculados pelo núcleo. */
+export type DiskHealthDto = DiskHealthDto_Serialize | DiskHealthDto_Deserialize;
+
+/**  Saúde de um disco como o Windows informa, com os avisos calculados pelo núcleo. */
+export type DiskHealthDto_Deserialize = {
+	name: string,
+	mediaType?: string | null,
+	busType?: string | null,
+	sizeBytes?: number | null,
+	/**  `Healthy`, `Warning`, `Unhealthy` ou `Unknown`. */
+	health: string,
+	temperatureC?: number | null,
+	wearPercent?: number | null,
+	powerOnHours?: number | null,
+	readErrors?: number | null,
+	writeErrors?: number | null,
+	/**  Códigos de aviso (`HighWear`, `IoErrors`...), traduzidos pela interface. */
+	notes: string[],
+};
+
+/**  Saúde de um disco como o Windows informa, com os avisos calculados pelo núcleo. */
+export type DiskHealthDto_Serialize = {
+	name: string,
+	mediaType: string | null,
+	busType: string | null,
+	sizeBytes: number | null,
+	/**  `Healthy`, `Warning`, `Unhealthy` ou `Unknown`. */
+	health: string,
+	temperatureC: number | null,
+	wearPercent: number | null,
+	powerOnHours: number | null,
+	readErrors: number | null,
+	writeErrors: number | null,
+	/**  Códigos de aviso (`HighWear`, `IoErrors`...), traduzidos pela interface. */
+	notes: string[],
 };
 
 /**  Resultado de uma tentativa de encerrar um processo. */

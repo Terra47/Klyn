@@ -1,3 +1,4 @@
+import { DiskHealthPanel } from "./DiskHealthPanel";
 import { HardwarePanel } from "./HardwarePanel";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +12,7 @@ export function ToolsPage() {
         <p className="mt-1 text-muted">{t("tools.intro")}</p>
       </header>
       <HardwarePanel />
+      <DiskHealthPanel />
     </section>
   );
 }

@@ -5,8 +5,8 @@ mod platform;
 
 use dto::{
     ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
-    CleanupReviewItemDto, CleanupRunDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto,
-    GpuDto, HardwareDto, InstalledAppDto, MemoryDetailDto, MemoryDto, ProcessDto,
+    CleanupReviewItemDto, CleanupRunDto, CpuSample, DiskHealthDto, EndOutcomeDto, EndReviewDto,
+    FindingDto, GpuDto, HardwareDto, InstalledAppDto, MemoryDetailDto, MemoryDto, ProcessDto,
     QuarantineItemDto, Reading, ResidueDto, ServiceDto, Snapshot, StartupImpactDto, StartupItemDto,
     StorageStatusDto, UninstallReviewDto, UsageReportDto, VolumeDto,
 };
@@ -300,6 +300,17 @@ async fn list_startup_items() -> Result<Vec<StartupItemDto>, String> {
             dto
         })
         .collect())
+}
+
+/// Saúde dos discos como o Windows informa. Só leitura; campos que o disco não informa vêm vazios.
+#[tauri::command]
+#[specta::specta]
+async fn get_disk_health() -> Result<Vec<DiskHealthDto>, String> {
+    tauri::async_runtime::spawn_blocking(|| platform::disk_health_source().disk_health())
+        .await
+        .map_err(|e| e.to_string())?
+        .map(|v| v.into_iter().map(DiskHealthDto::from).collect())
+        .map_err(|e| e.to_string())
 }
 
 /// Descrição do equipamento (CPU, GPU, memória, discos, placa, BIOS, sistema). Só leitura.
@@ -1376,6 +1387,7 @@ fn builder() -> Builder<tauri::Wry> {
         restore_service_start_mode,
         set_startup_item_enabled,
         get_hardware,
+        get_disk_health,
         create_restore_point,
         review_uninstall_app,
         uninstall_app,

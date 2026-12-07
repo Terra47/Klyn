@@ -817,6 +817,63 @@ impl From<klyn_platform::model::HardwareInfo> for HardwareDto {
     }
 }
 
+/// Saúde de um disco como o Windows informa, com os avisos calculados pelo núcleo.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskHealthDto {
+    pub name: String,
+    pub media_type: Option<String>,
+    pub bus_type: Option<String>,
+    pub size_bytes: Option<f64>,
+    /// `Healthy`, `Warning`, `Unhealthy` ou `Unknown`.
+    pub health: String,
+    pub temperature_c: Option<u32>,
+    pub wear_percent: Option<u32>,
+    pub power_on_hours: Option<f64>,
+    pub read_errors: Option<f64>,
+    pub write_errors: Option<f64>,
+    /// Códigos de aviso (`HighWear`, `IoErrors`...), traduzidos pela interface.
+    pub notes: Vec<String>,
+}
+
+impl From<klyn_platform::model::DiskHealthInfo> for DiskHealthDto {
+    fn from(d: klyn_platform::model::DiskHealthInfo) -> Self {
+        use klyn_core::disk::{assess, Health, Reading};
+        use klyn_platform::model::DiskHealthState as S;
+        let state = match d.health {
+            S::Healthy => Health::Healthy,
+            S::Warning => Health::Warning,
+            S::Unhealthy => Health::Unhealthy,
+            S::Unknown => Health::Unknown,
+        };
+        let notes = assess(
+            state,
+            &Reading {
+                wear_percent: d.wear_percent,
+                temperature_c: d.temperature_c,
+                read_errors: d.read_errors,
+                write_errors: d.write_errors,
+            },
+        )
+        .into_iter()
+        .map(|n| format!("{n:?}"))
+        .collect();
+        Self {
+            name: d.name,
+            media_type: d.media_type,
+            bus_type: d.bus_type,
+            size_bytes: d.size_bytes.map(|b| b as f64),
+            health: format!("{:?}", d.health),
+            temperature_c: d.temperature_c,
+            wear_percent: d.wear_percent,
+            power_on_hours: d.power_on_hours.map(|h| h as f64),
+            read_errors: d.read_errors.map(|e| e as f64),
+            write_errors: d.write_errors.map(|e| e as f64),
+            notes,
+        }
+    }
+}
+
 /// Um item que inicia com o Windows (só leitura).
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]

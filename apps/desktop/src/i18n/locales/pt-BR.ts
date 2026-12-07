@@ -187,6 +187,38 @@ export const ptBR = {
     module: "Pente {{n}}",
     note: "Os dados vêm do que o Windows e o fabricante registram; campos que o sistema não informa aparecem como —.",
   },
+  diskHealth: {
+    title: "Saúde dos discos",
+    intro:
+      "Mostra o estado de cada disco como o próprio Windows informa. Só consulta; não altera nada no disco.",
+    check: "Verificar discos",
+    checking: "Consultando…",
+    error: "Não foi possível consultar os discos: {{reason}}",
+    none: "O Windows não listou nenhum disco físico.",
+    state: {
+      Healthy: "Saudável",
+      Warning: "Atenção",
+      Unhealthy: "Com problema",
+      Unknown: "Não informado",
+    },
+    footnote:
+      "Nem todo disco informa temperatura, desgaste ou erros. Um campo com — não foi informado pelo disco; não quer dizer zero.",
+    kind: "Tipo",
+    size: "Tamanho",
+    temperature: "Temperatura",
+    wear: "Desgaste (100% = fim da vida)",
+    hours: "Horas ligado",
+    readErrors: "Erros de leitura",
+    writeErrors: "Erros de escrita",
+    note: {
+      WindowsWarning: "O Windows marcou este disco com aviso. Faça backup do que é importante.",
+      WindowsUnhealthy:
+        "O Windows marcou este disco como não saudável. Faça backup agora e considere trocá-lo.",
+      HighWear: "O desgaste está alto. Mantenha backup e planeje a troca.",
+      IoErrors: "O disco registrou erros de leitura ou escrita.",
+      HighTemperature: "A temperatura está alta. Verifique a ventilação.",
+    },
+  },
   apps: {
     intro: "Programas instalados no computador (instaladores tradicionais e da Microsoft Store).",
     error: "Não foi possível ler os aplicativos: {{reason}}",

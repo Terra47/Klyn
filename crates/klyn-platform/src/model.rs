@@ -208,3 +208,29 @@ pub struct HardwareInfo {
     pub os_caption: Option<String>,
     pub os_version: Option<String>,
 }
+
+/// Saúde de um disco físico como o Windows informa (MSFT_PhysicalDisk e contadores de
+/// confiabilidade). Campo que o sistema não informa fica `None`; nunca é preenchido com zero.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DiskHealthInfo {
+    pub name: String,
+    pub media_type: Option<String>,
+    pub bus_type: Option<String>,
+    pub size_bytes: Option<u64>,
+    /// `Healthy`, `Warning`, `Unhealthy` ou `Unknown`, como o Windows classifica.
+    pub health: DiskHealthState,
+    pub temperature_c: Option<u32>,
+    /// Desgaste acumulado, 0–100 (100 = fim da vida), quando o disco informa.
+    pub wear_percent: Option<u32>,
+    pub power_on_hours: Option<u64>,
+    pub read_errors: Option<u64>,
+    pub write_errors: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DiskHealthState {
+    Healthy,
+    Warning,
+    Unhealthy,
+    Unknown,
+}

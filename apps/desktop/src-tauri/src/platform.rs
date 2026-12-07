@@ -46,6 +46,26 @@ impl SystemMetrics for Unsupported {
     }
 }
 
+/// Saúde dos discos físicos (somente leitura).
+#[cfg(windows)]
+pub fn disk_health_source() -> Box<dyn klyn_platform::DiskHealthSource> {
+    Box::new(klyn_platform_windows::WindowsDiskHealth)
+}
+
+#[cfg(not(windows))]
+pub fn disk_health_source() -> Box<dyn klyn_platform::DiskHealthSource> {
+    Box::new(Unsupported)
+}
+
+#[cfg(not(windows))]
+impl klyn_platform::DiskHealthSource for Unsupported {
+    fn disk_health(&self) -> Result<Vec<klyn_platform::model::DiskHealthInfo>, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "saúde dos discos nesta plataforma",
+        ))
+    }
+}
+
 /// Descrição do equipamento. O adaptador guarda o resultado em cache (o WMI é lento), então
 /// existe uma única instância para o processo todo.
 #[cfg(windows)]

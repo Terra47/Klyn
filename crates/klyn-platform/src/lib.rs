@@ -6,8 +6,8 @@ pub mod model;
 use klyn_core::plan::{ApprovedPlan, PlanResult};
 use klyn_core::Metric;
 use model::{
-    DirEntry, GpuUsage, HardwareInfo, InstalledApp, MemoryDetail, MemoryInfo, ProcessInfo,
-    ServiceInfo, StartupItem, UptimeInfo, VolumeInfo,
+    DirEntry, DiskHealthInfo, GpuUsage, HardwareInfo, InstalledApp, MemoryDetail, MemoryInfo,
+    ProcessInfo, ServiceInfo, StartupItem, UptimeInfo, VolumeInfo,
 };
 use thiserror::Error;
 
@@ -48,6 +48,11 @@ pub trait GpuSource: Send + Sync {
 /// Memória em detalhe: standby, comprimida, commit, limite de commit e paginação.
 pub trait MemoryDetailSource: Send + Sync {
     fn memory_detail(&self) -> Result<MemoryDetail>;
+}
+
+/// Saúde dos discos físicos (somente leitura).
+pub trait DiskHealthSource: Send + Sync {
+    fn disk_health(&self) -> Result<Vec<DiskHealthInfo>>;
 }
 
 /// Descrição do equipamento (CPU, GPU, memória, discos, placa-mãe, BIOS, sistema).
