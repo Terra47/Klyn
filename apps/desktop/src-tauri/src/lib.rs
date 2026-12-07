@@ -1280,6 +1280,32 @@ async fn residue_candidates() -> Result<Vec<ResidueDto>, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// Pastas que provavelmente sobraram de um app recém-desinstalado. Só leitura; nada é apagado.
+#[tauri::command]
+#[specta::specta]
+async fn app_residues(
+    app_name: String,
+    install_location: Option<String>,
+) -> Result<Vec<ResidueDto>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let scanner = platform::file_scanner();
+        let apps = platform::app_inventory();
+        let cancel = AtomicBool::new(false);
+        klyn_services::residue_scan::find_app_residues(
+            scanner.as_ref(),
+            apps.as_ref(),
+            &env_var,
+            &app_name,
+            install_location.as_deref(),
+            now_ms() as u64,
+            &cancel,
+        )
+        .map(|v| v.into_iter().map(ResidueDto::from).collect())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new().commands(collect_commands![
         set_window_visible,
@@ -1313,7 +1339,8 @@ fn builder() -> Builder<tauri::Wry> {
         cleanup_run_elevated,
         quarantine_list,
         quarantine_restore,
-        residue_candidates
+        residue_candidates,
+        app_residues
     ])
 }
 

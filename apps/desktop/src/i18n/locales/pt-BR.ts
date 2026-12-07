@@ -191,6 +191,14 @@ export const ptBR = {
       TargetChanged: "o aplicativo mudou desde a pré-visualização",
       PolicyDenied: "recusado pela política",
     },
+    leftoversTitle: "Possíveis sobras de {{name}}",
+    leftoversIntro:
+      "Pastas de dados com o nome do programa que continuam no seu perfil. É uma suposição: o Klyn só mostra e não apaga nada daqui.",
+    leftoversReason: {
+      medium: "O nome da pasta é igual ao do programa desinstalado.",
+      low: "O nome da pasta lembra o do programa desinstalado.",
+    },
+    leftoversClose: "Fechar",
     kind: { win32: "Instalador", msix: "Microsoft Store" },
     sizeNote:
       "O tamanho é a estimativa que o próprio instalador informa; pode estar errado ou ausente.",

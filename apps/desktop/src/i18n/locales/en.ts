@@ -195,6 +195,14 @@ export const en: Messages = {
       TargetChanged: "the application changed since the preview",
       PolicyDenied: "refused by policy",
     },
+    leftoversTitle: "Possible leftovers of {{name}}",
+    leftoversIntro:
+      "Data folders named after the program that are still in your profile. This is a guess: Klyn only shows them and deletes nothing here.",
+    leftoversReason: {
+      medium: "The folder name is the same as the uninstalled program.",
+      low: "The folder name resembles the uninstalled program.",
+    },
+    leftoversClose: "Close",
     kind: { win32: "Installer", msix: "Microsoft Store" },
     sizeNote: "The size is the estimate the installer itself reports; it may be wrong or missing.",
   },

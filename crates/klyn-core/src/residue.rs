@@ -87,6 +87,78 @@ pub fn classify(folder_name: &str, age_days: Option<u64>, keys: &[String]) -> Op
     })
 }
 
+/// Chaves de um app já desinstalado para procurar o que sobrou dele: só o nome e a pasta de
+/// instalação (o fabricante é amplo demais: outros apps dele podem continuar instalados).
+pub fn removed_app_keys(name: &str, install_location: Option<&str>) -> Vec<String> {
+    app_keys(name, None, install_location)
+}
+
+/// Confiança de que a pasta `folder_name` sobrou de um app que acabou de ser desinstalado.
+/// `Medium`: o nome da pasta é igual a uma chave do app; `Low`: apenas contém ou está contido.
+/// `None`: não tem relação, ou ainda casa com algum app instalado (`remaining`).
+pub fn classify_removed(
+    folder_name: &str,
+    removed: &[String],
+    remaining: &[String],
+) -> Option<Confidence> {
+    if folder_name.starts_with('.') {
+        return None;
+    }
+    let norm = normalize(folder_name);
+    if norm.len() < MIN_MATCH_LEN || IGNORED.contains(&norm.as_str()) {
+        return None;
+    }
+    if remaining
+        .iter()
+        .any(|k| norm.contains(k.as_str()) || k.contains(norm.as_str()))
+    {
+        return None;
+    }
+    if removed.contains(&norm) {
+        Some(Confidence::Medium)
+    } else if removed
+        .iter()
+        .any(|k| norm.contains(k.as_str()) || k.contains(norm.as_str()))
+    {
+        Some(Confidence::Low)
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod removed_tests {
+    use super::*;
+
+    #[test]
+    fn exact_name_is_medium_and_partial_is_low() {
+        let removed = removed_app_keys("Spotify", Some("C:\\Users\\a\\AppData\\Roaming\\Spotify"));
+        assert_eq!(
+            classify_removed("Spotify", &removed, &[]),
+            Some(Confidence::Medium)
+        );
+        assert_eq!(
+            classify_removed("SpotifyCache", &removed, &[]),
+            Some(Confidence::Low)
+        );
+        assert_eq!(classify_removed("Outro", &removed, &[]), None);
+    }
+
+    #[test]
+    fn folder_still_matching_an_installed_app_is_not_residue() {
+        let removed = removed_app_keys("Spotify", None);
+        let remaining = app_keys("Spotify Helper", None, None);
+        assert_eq!(classify_removed("Spotify", &removed, &remaining), None);
+    }
+
+    #[test]
+    fn short_or_hidden_names_are_ignored() {
+        let removed = removed_app_keys("Spotify", None);
+        assert_eq!(classify_removed(".spotify", &removed, &[]), None);
+        assert_eq!(classify_removed("a", &removed, &[]), None);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

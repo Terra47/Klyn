@@ -89,6 +89,71 @@ pub fn find_residues(
     Ok(out)
 }
 
+/// Pastas que provavelmente sobraram de um app que acabou de ser desinstalado. Só leitura.
+/// `apps` deve ser o inventário atual (já sem o app removido).
+pub fn find_app_residues(
+    scanner: &dyn FileSystemScanner,
+    apps: &dyn AppInventory,
+    env: &dyn Fn(&str) -> Option<String>,
+    removed_name: &str,
+    removed_location: Option<&str>,
+    now_ms: u64,
+    cancel: &AtomicBool,
+) -> Result<Vec<Residue>, String> {
+    let installed = apps.installed_apps().map_err(|e| e.to_string())?;
+    let remaining: Vec<String> = installed
+        .iter()
+        .flat_map(|a| {
+            app_keys(
+                &a.name,
+                a.publisher.as_deref(),
+                a.install_location.as_deref(),
+            )
+        })
+        .collect();
+    let removed = klyn_core::residue::removed_app_keys(removed_name, removed_location);
+    if removed.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut out = Vec::new();
+    for var in ROOTS {
+        let Some(root) = env(var).filter(|v| !v.trim().is_empty()) else {
+            continue;
+        };
+        let Ok(entries) = scanner.list_dir(&root) else {
+            continue;
+        };
+        let base = root.trim_end_matches(['\\', '/']).to_owned();
+        for e in entries {
+            if !e.is_dir || e.is_link {
+                continue;
+            }
+            let Some(confidence) =
+                klyn_core::residue::classify_removed(&e.name, &removed, &remaining)
+            else {
+                continue;
+            };
+            let path = format!("{base}\\{}", e.name);
+            let r = scan_usage(scanner, &path, cancel, &ScanProgress::default());
+            out.push(Residue {
+                age_days: age_days(e.modified_ms, now_ms),
+                path,
+                name: e.name,
+                bytes: r.root.size_bytes,
+                confidence,
+            });
+        }
+    }
+    out.sort_by(|a, b| {
+        b.confidence
+            .cmp(&a.confidence)
+            .then(b.bytes.cmp(&a.bytes))
+            .then(a.name.cmp(&b.name))
+    });
+    out.truncate(MAX_RESULTS);
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,5 +262,41 @@ mod tests {
         assert_eq!(age_days(Some(10), 5), None);
         assert_eq!(age_days(None, 5), None);
         assert_eq!(age_days(Some(0), 3 * DAY), Some(3));
+    }
+
+    #[test]
+    fn app_residues_only_lists_folders_tied_to_the_removed_app() {
+        let now = 1000 * DAY;
+        let mut m = HashMap::new();
+        m.insert(
+            "C:\\L".into(),
+            vec![
+                dir("Spotify", Some(now - 30 * DAY)),
+                dir("SpotifyCache", Some(now - 30 * DAY)),
+                dir("Outro", Some(now - 900 * DAY)),
+                file("loose.txt", 5),
+            ],
+        );
+        m.insert("C:\\L\\Spotify".into(), vec![file("a", 40)]);
+        m.insert("C:\\L\\SpotifyCache".into(), vec![file("b", 10)]);
+        let r = find_app_residues(
+            &Fake(m),
+            &Apps(vec![app("Discord Client")]),
+            &env,
+            "Spotify",
+            None,
+            now,
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        let names: Vec<_> = r.iter().map(|x| (x.name.as_str(), x.confidence)).collect();
+        assert_eq!(
+            names,
+            vec![
+                ("Spotify", klyn_core::residue::Confidence::Medium),
+                ("SpotifyCache", klyn_core::residue::Confidence::Low)
+            ]
+        );
+        assert_eq!(r[0].bytes, 40);
     }
 }

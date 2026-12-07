@@ -86,6 +86,8 @@ export const commands = {
 	quarantineRestore: (id: number | null) => typedError<null, string>(__TAURI_INVOKE("quarantine_restore", { id })),
 	/**  Procura possíveis resíduos de aplicativos desinstalados. Só leitura; nada é apagado. */
 	residueCandidates: () => typedError<ResidueDto_Serialize[], string>(__TAURI_INVOKE("residue_candidates")),
+	/**  Pastas que provavelmente sobraram de um app recém-desinstalado. Só leitura; nada é apagado. */
+	appResidues: (appName: string, installLocation: string | null) => typedError<ResidueDto_Serialize[], string>(__TAURI_INVOKE("app_residues", { appName, installLocation })),
 };
 
 /* Types */
