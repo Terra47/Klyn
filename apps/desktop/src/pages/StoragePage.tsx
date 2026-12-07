@@ -2,6 +2,7 @@ import { DiskHealthPanel } from "./DiskHealthPanel";
 import { SearchPanel } from "./SearchPanel";
 import { ScanPanel } from "./ScanPanel";
 import { DiskGrowthPanel } from "./DiskGrowthPanel";
+import { AutoCleanPanel } from "./AutoCleanPanel";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -360,6 +361,8 @@ export function StoragePage() {
           onCancel={() => setReview(null)}
         />
       )}
+
+      {tab === "clean" && <AutoCleanPanel onChanged={() => setRefreshKey((k) => k + 1)} />}
 
       {tab === "clean" && <ResiduesPanel />}
 

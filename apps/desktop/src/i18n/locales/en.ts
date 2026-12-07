@@ -281,6 +281,41 @@ export const en: Messages = {
     nothingAllowed:
       "Klyn will not delete any of the marked items: they are system files or in personal folders.",
   },
+  autoClean: {
+    title: "Automatic cleanup",
+    intro:
+      "Schedules Windows to clean some folders now and then, while Klyn is closed. It comes off. It only touches the folders you tick below and items that have sat untouched for a while.",
+    unsupported: "Automatic cleanup only works on Windows for now.",
+    enable: "Turn on automatic cleanup",
+    every: "How often",
+    everyOptions: { daily: "Every day", weekly: "Every week", monthly: "Every month" },
+    hour: "Time",
+    age: "Only items untouched for",
+    ageOption_one: "{{count}} day",
+    ageOption_other: "{{count}} days",
+    folders: "Folders that can be cleaned",
+    rules:
+      "Items go to Klyn's quarantine (or the Recycle Bin, if that is what you chose in Settings) and are never deleted for good. If the computer is off at that time, the cleanup runs when it starts. The task lives in Windows Task Scheduler, for your user only, without administrator rights.",
+    taskMissing:
+      "Cleanup is on, but the task is not in Task Scheduler (someone may have deleted it). Click Save to recreate it.",
+    save: "Save",
+    savedOn: "Automatic cleanup turned on.",
+    savedOff: "Automatic cleanup turned off.",
+    saveFailed: "Could not save: {{reason}}",
+    preview: "See what would be cleaned now",
+    nothing: "Nothing would be moved now: no item has sat untouched long enough.",
+    wouldMove: "{{count}} items would be moved, {{size}}.",
+    runNow: "Clean now",
+    confirmTitle: "Clean now?",
+    confirmText:
+      "{{count}} items ({{size}}) will be moved to quarantine, as the list above shows. You can restore them later.",
+    ran: "{{count}} items moved, {{size}}.",
+    runFailed: "The cleanup was not done: {{reason}}",
+    lastTitle: "Last automatic cleanup",
+    lastSummary:
+      "{{count}} items moved ({{size}}); {{failed}} could not be moved; {{recent}} stayed because they are recent.",
+    undo: "To undo, restore the items from the Quarantine list below.",
+  },
   growth: {
     title: "Disk usage over time",
     intro:

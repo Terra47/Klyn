@@ -1,10 +1,12 @@
 //! Shell Tauri do Klyn: apenas comandos e eventos finos sobre o núcleo.
 
+mod auto_clean;
 mod dto;
 mod platform;
 
 use dto::{
-    ActivityDto, BatteryDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
+    ActivityDto, AutoCleanDto, AutoCleanInputDto, AutoCleanLastDto, AutoCleanPreviewDto,
+    BatteryDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
     CleanupReviewItemDto, CleanupRunDto, CpuSample, DiskHealthDto, EndOutcomeDto, EndReviewDto,
     EventGroupDto, FileHitDto, FindingDto, GpuDto, HardwareDto, InstalledAppDto, MemoryDetailDto,
     MemoryDto, ProcessDto, QuarantineItemDto, Reading, ReliefCandidateDto, ReliefItemDto,
@@ -1250,6 +1252,165 @@ fn cancel_file_search(search: State<'_, FileSearch>) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(windows)]
+fn task_installed() -> bool {
+    klyn_platform_windows::schedule::exists()
+}
+#[cfg(not(windows))]
+fn task_installed() -> bool {
+    false
+}
+
+#[cfg(windows)]
+fn install_task(cfg: &klyn_core::autoclean::AutoCleanConfig) -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe = exe.to_string_lossy();
+    // Com "sempre como administrador" ligado, a tarefa pediria um UAC que ninguém vê.
+    let bypass = klyn_platform_windows::run_as_admin_enabled(&exe);
+    let xml = klyn_core::autoclean::task_xml(&exe, cfg.every, cfg.hour, bypass);
+    klyn_platform_windows::schedule::install(&xml)
+}
+#[cfg(not(windows))]
+fn install_task(_: &klyn_core::autoclean::AutoCleanConfig) -> Result<(), String> {
+    Err("o agendamento só existe no Windows por enquanto".to_owned())
+}
+
+#[cfg(windows)]
+fn remove_task() -> Result<(), String> {
+    klyn_platform_windows::schedule::remove()
+}
+#[cfg(not(windows))]
+fn remove_task() -> Result<(), String> {
+    Ok(())
+}
+
+fn auto_clean_dto(store: &Store) -> AutoCleanDto {
+    use klyn_core::autoclean::{ALLOWED_CATEGORIES, MIN_AGE_CHOICES};
+    let cfg = auto_clean::load_config(store);
+    AutoCleanDto {
+        enabled: cfg.enabled,
+        every: cfg.every.code().to_owned(),
+        hour: f64::from(cfg.hour),
+        min_age_days: f64::from(cfg.min_age_days),
+        categories: cfg.categories,
+        allowed_categories: ALLOWED_CATEGORIES.iter().map(|c| (*c).to_owned()).collect(),
+        age_choices: MIN_AGE_CHOICES.iter().map(|d| f64::from(*d)).collect(),
+        task_installed: task_installed(),
+        supported: cfg!(windows),
+        last: auto_clean::load_last(store).map(Into::into),
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+async fn auto_clean_get(journal: State<'_, JournalState>) -> Result<AutoCleanDto, String> {
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "armazenamento indisponível".to_owned())?;
+    let store = guard
+        .as_ref()
+        .map_err(|e| format!("armazenamento indisponível ({e})"))?;
+    Ok(auto_clean_dto(store))
+}
+
+/// Salva a programação. Ligar cria a tarefa no Agendador; se ele recusar, nada fica ligado.
+#[tauri::command]
+#[specta::specta]
+async fn auto_clean_set(
+    input: AutoCleanInputDto,
+    journal: State<'_, JournalState>,
+) -> Result<AutoCleanDto, String> {
+    let mut cfg = klyn_core::autoclean::AutoCleanConfig {
+        enabled: input.enabled,
+        every: klyn_core::autoclean::Every::from_code(&input.every)
+            .ok_or("periodicidade desconhecida")?,
+        hour: input.hour.clamp(0.0, 23.0) as u8,
+        min_age_days: input.min_age_days.max(0.0) as u32,
+        categories: input.categories,
+    }
+    .sanitized();
+    if cfg.enabled && cfg.categories.is_empty() {
+        return Err("escolha pelo menos uma pasta para limpar".to_owned());
+    }
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "armazenamento indisponível".to_owned())?;
+    let store = guard
+        .as_ref()
+        .map_err(|e| format!("armazenamento indisponível ({e})"))?;
+    if cfg.enabled {
+        if let Err(e) = install_task(&cfg) {
+            cfg.enabled = false;
+            auto_clean::save_config(store, &cfg)?;
+            return Err(e);
+        }
+    } else {
+        remove_task()?;
+    }
+    auto_clean::save_config(store, &cfg)?;
+    Ok(auto_clean_dto(store))
+}
+
+/// O que seria movido agora com a configuração salva. Não altera nada.
+#[tauri::command]
+#[specta::specta]
+async fn auto_clean_preview(
+    journal: State<'_, JournalState>,
+) -> Result<Vec<AutoCleanPreviewDto>, String> {
+    let cfg = {
+        let guard = journal
+            .0
+            .lock()
+            .map_err(|_| "armazenamento indisponível".to_owned())?;
+        let store = guard
+            .as_ref()
+            .map_err(|e| format!("armazenamento indisponível ({e})"))?;
+        auto_clean::load_config(store)
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let scanner = platform::file_scanner();
+        klyn_services::autoclean::select(
+            scanner.as_ref(),
+            &cfg.categories,
+            &env_var,
+            now_ms() as u64,
+            cfg.min_age_days,
+        )
+        .into_iter()
+        .map(|s| AutoCleanPreviewDto {
+            count: s.items.len() as f64,
+            bytes: s.bytes() as f64,
+            skipped_recent: f64::from(s.skipped_recent),
+            sample: s.items.iter().take(10).map(|(p, _)| p.clone()).collect(),
+            category: s.category,
+        })
+        .collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Roda a limpeza automática agora, com a configuração salva (mesmo que esteja desligada).
+#[tauri::command]
+#[specta::specta]
+async fn auto_clean_run_now(
+    journal: State<'_, JournalState>,
+    qdir: State<'_, QuarantineDir>,
+) -> Result<AutoCleanLastDto, String> {
+    let mut guard = journal
+        .0
+        .lock()
+        .map_err(|_| "armazenamento indisponível".to_owned())?;
+    let store = guard
+        .as_mut()
+        .map_err(|e| format!("armazenamento indisponível ({e})"))?;
+    auto_clean::run_once(store, &qdir.0, true)
+        .map(Into::into)
+        .ok_or_else(|| "limpeza automática indisponível".to_owned())
+}
+
 /// Pastas da varredura rápida: onde costuma sobrar lixo (Temp, relatórios, Downloads).
 fn quick_roots() -> Vec<String> {
     let mut roots: Vec<String> = klyn_core::cleanup::CATEGORIES
@@ -2065,6 +2226,10 @@ fn builder() -> Builder<tauri::Wry> {
         start_storage_scan,
         storage_status,
         start_file_search,
+        auto_clean_get,
+        auto_clean_set,
+        auto_clean_preview,
+        auto_clean_run_now,
         disk_growth,
         start_full_scan,
         full_scan_status,
@@ -2099,6 +2264,10 @@ fn builder() -> Builder<tauri::Wry> {
 const BINDINGS_PATH: &str = "../src/bindings.ts";
 
 pub fn run() {
+    // Modo sem janela da limpeza automática: não inicia a interface.
+    if std::env::args().skip(1).any(|a| a == "--auto-clean") {
+        std::process::exit(auto_clean::run_headless());
+    }
     let builder = builder();
 
     #[cfg(debug_assertions)]

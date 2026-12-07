@@ -282,6 +282,41 @@ export const ptBR = {
     nothingAllowed:
       "O Klyn não apaga nenhum dos itens marcados: são arquivos do sistema ou de pastas pessoais.",
   },
+  autoClean: {
+    title: "Limpeza automática",
+    intro:
+      "Programa o Windows para limpar algumas pastas de tempos em tempos, com o Klyn fechado. Vem desligada. Só mexe nas pastas que você marcar abaixo e em itens parados há tempo.",
+    unsupported: "A limpeza automática só funciona no Windows por enquanto.",
+    enable: "Ligar a limpeza automática",
+    every: "Com que frequência",
+    everyOptions: { daily: "Todo dia", weekly: "Toda semana", monthly: "Todo mês" },
+    hour: "Horário",
+    age: "Só itens parados há",
+    ageOption_one: "{{count}} dia",
+    ageOption_other: "{{count}} dias",
+    folders: "Pastas que podem ser limpas",
+    rules:
+      "Os itens vão para a quarentena do Klyn (ou para a Lixeira, se foi o que você escolheu nas Configurações) e nunca são apagados de vez. Se o computador estiver desligado no horário, a limpeza roda quando ele ligar. A tarefa fica no Agendador de Tarefas do Windows, só para o seu usuário, sem permissão de administrador.",
+    taskMissing:
+      "A limpeza está ligada, mas a tarefa não está no Agendador de Tarefas (alguém pode tê-la apagado). Clique em Salvar para recriá-la.",
+    save: "Salvar",
+    savedOn: "Limpeza automática ligada.",
+    savedOff: "Limpeza automática desligada.",
+    saveFailed: "Não foi possível salvar: {{reason}}",
+    preview: "Ver o que seria limpo agora",
+    nothing: "Nada seria movido agora: não há itens parados há tempo suficiente.",
+    wouldMove: "Seriam movidos {{count}} itens, {{size}}.",
+    runNow: "Limpar agora",
+    confirmTitle: "Limpar agora?",
+    confirmText:
+      "Serão movidos {{count}} itens ({{size}}) para a quarentena, como a lista acima mostra. Dá para restaurar depois.",
+    ran: "{{count}} itens movidos, {{size}}.",
+    runFailed: "A limpeza não foi feita: {{reason}}",
+    lastTitle: "Última limpeza automática",
+    lastSummary:
+      "{{count}} itens movidos ({{size}}); {{failed}} não puderam ser movidos; {{recent}} ficaram por serem recentes.",
+    undo: "Para desfazer, restaure os itens na lista da Quarentena, mais abaixo.",
+  },
   growth: {
     title: "Evolução do uso dos discos",
     intro:

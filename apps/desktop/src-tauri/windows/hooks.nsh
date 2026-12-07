@@ -22,6 +22,9 @@ Var KlynRunAsAdmin
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
+  ; Remove a tarefa da limpeza automática (se existir) para não deixar agendamento órfão.
+  nsExec::Exec 'schtasks.exe /Delete /TN "Klyn\Limpeza automatica" /F'
+  Pop $0
   DeleteRegValue HKCU "Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers" "$INSTDIR\${MAINBINARYNAME}.exe"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend

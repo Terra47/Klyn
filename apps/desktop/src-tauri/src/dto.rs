@@ -1496,3 +1496,69 @@ pub struct DiskGrowthDto {
     pub bytes_per_day: Option<f64>,
     pub days_until_full: Option<f64>,
 }
+
+/// Resultado da última limpeza automática.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoCleanLastDto {
+    pub at_ms: f64,
+    pub moved: f64,
+    pub failed: f64,
+    pub skipped_recent: f64,
+    pub bytes: f64,
+    pub error: Option<String>,
+}
+
+impl From<klyn_core::autoclean::LastRun> for AutoCleanLastDto {
+    fn from(r: klyn_core::autoclean::LastRun) -> Self {
+        Self {
+            at_ms: r.at_ms as f64,
+            moved: f64::from(r.moved),
+            failed: f64::from(r.failed),
+            skipped_recent: f64::from(r.skipped_recent),
+            bytes: r.bytes as f64,
+            error: r.error,
+        }
+    }
+}
+
+/// Configuração da limpeza automática e o estado real da tarefa no Agendador.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoCleanDto {
+    pub enabled: bool,
+    /// `daily`, `weekly` ou `monthly`.
+    pub every: String,
+    pub hour: f64,
+    pub min_age_days: f64,
+    pub categories: Vec<String>,
+    pub allowed_categories: Vec<String>,
+    pub age_choices: Vec<f64>,
+    /// A tarefa existe de fato no Agendador de Tarefas (pode divergir se alguém a apagou lá).
+    pub task_installed: bool,
+    /// Este sistema sabe agendar (hoje, só Windows).
+    pub supported: bool,
+    pub last: Option<AutoCleanLastDto>,
+}
+
+#[derive(Debug, Clone, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoCleanInputDto {
+    pub enabled: bool,
+    pub every: String,
+    pub hour: f64,
+    pub min_age_days: f64,
+    pub categories: Vec<String>,
+}
+
+/// O que a limpeza automática moveria agora, por categoria (sem mover nada).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoCleanPreviewDto {
+    pub category: String,
+    pub count: f64,
+    pub bytes: f64,
+    pub skipped_recent: f64,
+    /// Alguns exemplos de caminho (no máximo 10).
+    pub sample: Vec<String>,
+}

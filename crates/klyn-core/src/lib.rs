@@ -1,5 +1,6 @@
 //! Núcleo de domínio do Klyn. Não depende de nenhum SO nem de nenhum outro crate do projeto.
 
+pub mod autoclean;
 pub mod battery;
 pub mod cleanup;
 pub mod disk;

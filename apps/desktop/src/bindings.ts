@@ -72,6 +72,13 @@ export const commands = {
 	storageStatus: () => typedError<StorageStatusDto_Serialize, string>(__TAURI_INVOKE("storage_status")),
 	/**  Pesquisa arquivos por nome, tipo, tamanho e idade (somente leitura). Uma por vez. */
 	startFileSearch: (query: SearchQueryDto_Deserialize) => typedError<null, string>(__TAURI_INVOKE("start_file_search", { query })),
+	autoCleanGet: () => typedError<AutoCleanDto_Serialize, string>(__TAURI_INVOKE("auto_clean_get")),
+	/**  Salva a programação. Ligar cria a tarefa no Agendador; se ele recusar, nada fica ligado. */
+	autoCleanSet: (input: AutoCleanInputDto) => typedError<AutoCleanDto_Serialize, string>(__TAURI_INVOKE("auto_clean_set", { input })),
+	/**  O que seria movido agora com a configuração salva. Não altera nada. */
+	autoCleanPreview: () => typedError<AutoCleanPreviewDto[], string>(__TAURI_INVOKE("auto_clean_preview")),
+	/**  Roda a limpeza automática agora, com a configuração salva (mesmo que esteja desligada). */
+	autoCleanRunNow: () => typedError<AutoCleanLastDto_Serialize, string>(__TAURI_INVOKE("auto_clean_run_now")),
 	/**  Uso de um disco nos últimos 30 dias e quanto falta para encher, se a tendência for clara. */
 	diskGrowth: (mount: string) => typedError<DiskGrowthDto_Serialize, string>(__TAURI_INVOKE("disk_growth", { mount })),
 	/**  Varredura somente leitura: `quick`, `complete`, `disk` ou `custom`. Uma por vez. */
@@ -164,6 +171,84 @@ export type ActivityDto_Serialize = {
 	/**  `succeeded`, `skipped` ou `failed`. */
 	status: string,
 	failure: string | null,
+};
+
+/**  Configuração da limpeza automática e o estado real da tarefa no Agendador. */
+export type AutoCleanDto = AutoCleanDto_Serialize | AutoCleanDto_Deserialize;
+
+/**  Configuração da limpeza automática e o estado real da tarefa no Agendador. */
+export type AutoCleanDto_Deserialize = {
+	enabled: boolean,
+	/**  `daily`, `weekly` ou `monthly`. */
+	every: string,
+	hour: number | null,
+	minAgeDays: number | null,
+	categories: string[],
+	allowedCategories: string[],
+	ageChoices: (number | null)[],
+	/**  A tarefa existe de fato no Agendador de Tarefas (pode divergir se alguém a apagou lá). */
+	taskInstalled: boolean,
+	/**  Este sistema sabe agendar (hoje, só Windows). */
+	supported: boolean,
+	last?: AutoCleanLastDto_Deserialize | null,
+};
+
+/**  Configuração da limpeza automática e o estado real da tarefa no Agendador. */
+export type AutoCleanDto_Serialize = {
+	enabled: boolean,
+	/**  `daily`, `weekly` ou `monthly`. */
+	every: string,
+	hour: number | null,
+	minAgeDays: number | null,
+	categories: string[],
+	allowedCategories: string[],
+	ageChoices: (number | null)[],
+	/**  A tarefa existe de fato no Agendador de Tarefas (pode divergir se alguém a apagou lá). */
+	taskInstalled: boolean,
+	/**  Este sistema sabe agendar (hoje, só Windows). */
+	supported: boolean,
+	last: AutoCleanLastDto_Serialize | null,
+};
+
+export type AutoCleanInputDto = {
+	enabled: boolean,
+	every: string,
+	hour: number | null,
+	minAgeDays: number | null,
+	categories: string[],
+};
+
+/**  Resultado da última limpeza automática. */
+export type AutoCleanLastDto = AutoCleanLastDto_Serialize | AutoCleanLastDto_Deserialize;
+
+/**  Resultado da última limpeza automática. */
+export type AutoCleanLastDto_Deserialize = {
+	atMs: number | null,
+	moved: number | null,
+	failed: number | null,
+	skippedRecent: number | null,
+	bytes: number | null,
+	error?: string | null,
+};
+
+/**  Resultado da última limpeza automática. */
+export type AutoCleanLastDto_Serialize = {
+	atMs: number | null,
+	moved: number | null,
+	failed: number | null,
+	skippedRecent: number | null,
+	bytes: number | null,
+	error: string | null,
+};
+
+/**  O que a limpeza automática moveria agora, por categoria (sem mover nada). */
+export type AutoCleanPreviewDto = {
+	category: string,
+	count: number | null,
+	bytes: number | null,
+	skippedRecent: number | null,
+	/**  Alguns exemplos de caminho (no máximo 10). */
+	sample: string[],
 };
 
 /**  Bateria como o Windows informa, com o desgaste calculado pelo núcleo. */
