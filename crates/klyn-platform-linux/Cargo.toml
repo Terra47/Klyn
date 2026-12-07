@@ -1,0 +1,13 @@
+[package]
+name = "klyn-platform-linux"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+klyn-core = { path = "../klyn-core" }
+klyn-platform = { path = "../klyn-platform" }
+
+[lints]
+workspace = true

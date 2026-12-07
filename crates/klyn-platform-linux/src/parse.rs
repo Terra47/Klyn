@@ -1,0 +1,150 @@
+//! Leitores puros dos arquivos de `/proc`. Recebem texto e devolvem números; nada aqui
+//! toca o sistema, então são testados em qualquer plataforma. Entrada estranha vira `None`.
+
+/// Tempos acumulados de CPU em "jiffies" (linha `cpu` de `/proc/stat`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CpuTimes {
+    pub busy: u64,
+    pub total: u64,
+}
+
+/// Lê a primeira linha `cpu ...` de `/proc/stat`. Ocioso = idle + iowait.
+pub fn cpu_times(stat: &str) -> Option<CpuTimes> {
+    let line = stat.lines().find(|l| l.starts_with("cpu "))?;
+    let v: Vec<u64> = line
+        .split_whitespace()
+        .skip(1)
+        .map(|x| x.parse::<u64>().ok())
+        .collect::<Option<_>>()?;
+    if v.len() < 4 {
+        return None;
+    }
+    let idle = v[3].checked_add(v.get(4).copied().unwrap_or(0))?;
+    let total = v.iter().try_fold(0u64, |a, b| a.checked_add(*b))?;
+    Some(CpuTimes {
+        busy: total.checked_sub(idle)?,
+        total,
+    })
+}
+
+/// Uso entre duas amostras, de 0 a 100. `None` se não houve avanço do relógio.
+pub fn cpu_percent(prev: CpuTimes, now: CpuTimes) -> Option<f64> {
+    let total = now.total.checked_sub(prev.total)?;
+    let busy = now.busy.checked_sub(prev.busy)?;
+    if total == 0 {
+        return None;
+    }
+    Some((busy as f64 / total as f64 * 100.0).clamp(0.0, 100.0))
+}
+
+/// (total, em uso) em bytes. Em uso = total - MemAvailable, como `free` e o kernel calculam.
+pub fn memory(meminfo: &str) -> Option<(u64, u64)> {
+    let kb = |key: &str| -> Option<u64> {
+        let line = meminfo.lines().find(|l| l.starts_with(key))?;
+        line.split_whitespace().nth(1)?.parse::<u64>().ok()
+    };
+    let total = kb("MemTotal:")?.checked_mul(1024)?;
+    let avail = kb("MemAvailable:")?.checked_mul(1024)?;
+    if total == 0 || avail > total {
+        return None;
+    }
+    Some((total, total - avail))
+}
+
+/// Segundos ligado, do primeiro campo de `/proc/uptime`.
+pub fn uptime_seconds(uptime: &str) -> Option<u64> {
+    let s: f64 = uptime.split_whitespace().next()?.parse().ok()?;
+    if s.is_finite() && s >= 0.0 {
+        Some(s as u64)
+    } else {
+        None
+    }
+}
+
+/// Campos que usamos de `/proc/<pid>/stat`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcStat {
+    pub name: String,
+    pub parent_pid: u32,
+    pub threads: u32,
+    /// utime + stime em jiffies.
+    pub cpu_jiffies: u64,
+    pub rss_pages: u64,
+}
+
+/// O nome fica entre parênteses e pode conter espaços e parênteses; o resto vem depois do último `)`.
+pub fn proc_stat(stat: &str) -> Option<ProcStat> {
+    let open = stat.find('(')?;
+    let close = stat.rfind(')')?;
+    if close < open {
+        return None;
+    }
+    let name = stat[open + 1..close].to_string();
+    let rest: Vec<&str> = stat[close + 1..].split_whitespace().collect();
+    // rest[0] = state (campo 3); ppid = campo 4 -> rest[1]; utime = 14 -> rest[11];
+    // stime = 15 -> rest[12]; num_threads = 20 -> rest[17]; rss = 24 -> rest[21].
+    let get = |i: usize| rest.get(i)?.parse::<u64>().ok();
+    Some(ProcStat {
+        name,
+        parent_pid: u32::try_from(get(1)?).ok()?,
+        threads: u32::try_from(get(17)?).ok()?,
+        cpu_jiffies: get(11)?.checked_add(get(12)?)?,
+        rss_pages: get(21)?,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cpu_times_and_percent() {
+        let a = cpu_times("cpu  100 0 100 700 100 0 0 0 0 0\ncpu0 1 1 1 1 1 1 1 1 1 1\n");
+        let b = cpu_times("cpu  200 0 200 750 100 0 0 0 0 0\n");
+        let (a, b) = (a.expect("a"), b.expect("b"));
+        assert_eq!(a.total, 1000);
+        assert_eq!(a.busy, 200);
+        // delta total 250, delta busy 200 -> 80%
+        let p = cpu_percent(a, b).expect("p");
+        assert!((p - 80.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn cpu_rejects_garbage_and_no_progress() {
+        assert!(cpu_times("").is_none());
+        assert!(cpu_times("cpu  1 2\n").is_none());
+        assert!(cpu_times("cpu  a b c d\n").is_none());
+        let t = CpuTimes { busy: 5, total: 10 };
+        assert!(cpu_percent(t, t).is_none());
+        // contador que voltou para trás
+        assert!(cpu_percent(CpuTimes { busy: 9, total: 20 }, t).is_none());
+    }
+
+    #[test]
+    fn memory_uses_available() {
+        let m = "MemTotal:       16000000 kB\nMemFree: 1 kB\nMemAvailable:    4000000 kB\n";
+        assert_eq!(memory(m), Some((16_000_000 * 1024, 12_000_000 * 1024)));
+        assert!(memory("MemTotal: 1 kB\n").is_none());
+        assert!(memory("MemTotal: 1 kB\nMemAvailable: 2 kB\n").is_none());
+    }
+
+    #[test]
+    fn uptime() {
+        assert_eq!(uptime_seconds("12345.67 999.0\n"), Some(12345));
+        assert_eq!(uptime_seconds("x"), None);
+        assert_eq!(uptime_seconds("-1 0"), None);
+    }
+
+    #[test]
+    fn proc_stat_handles_tricky_names() {
+        let s = "42 (my (weird) app) S 1 42 42 0 -1 4194560 100 0 0 0 7 3 0 0 20 0 5 0 100 1000 250 18446744073709551615";
+        let p = proc_stat(s).expect("stat");
+        assert_eq!(p.name, "my (weird) app");
+        assert_eq!(p.parent_pid, 1);
+        assert_eq!(p.cpu_jiffies, 10);
+        assert_eq!(p.threads, 5);
+        assert_eq!(p.rss_pages, 250);
+        assert!(proc_stat("garbage").is_none());
+        assert!(proc_stat("1 (x) S 1").is_none());
+    }
+}

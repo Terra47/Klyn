@@ -14,8 +14,13 @@ pub fn system_metrics() -> Result<Box<dyn SystemMetrics>, PlatformError> {
     Ok(Box::new(klyn_platform_windows::WindowsMetrics::new()?))
 }
 
+#[cfg(target_os = "linux")]
+pub fn system_metrics() -> Result<Box<dyn SystemMetrics>, PlatformError> {
+    Ok(Box::new(klyn_platform_linux::LinuxMetrics::new()?))
+}
+
 /// Em plataformas ainda sem adaptador, a leitura falha de forma explícita, sem valores simulados.
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn system_metrics() -> Result<Box<dyn SystemMetrics>, PlatformError> {
     Ok(Box::new(Unsupported))
 }
@@ -170,7 +175,12 @@ pub fn process_source() -> Box<dyn ProcessSource> {
     Box::new(klyn_platform_windows::WindowsProcesses)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn process_source() -> Box<dyn ProcessSource> {
+    Box::new(klyn_platform_linux::LinuxProcesses)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn process_source() -> Box<dyn ProcessSource> {
     Box::new(Unsupported)
 }

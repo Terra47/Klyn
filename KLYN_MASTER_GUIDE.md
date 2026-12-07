@@ -886,8 +886,10 @@ Cliente:
 
 ### FASE 10 — Linux · G
 
+> **Modo autônomo (2026-12-07):** feito só o que dá para validar aqui com segurança (métricas e processos). systemd, PackageKit/Flatpak/Snap, polkit, journald, UI no WebKitGTK, pacotes AppImage/.deb/.rpm e testes em Ubuntu/Fedora exigem decisões, ambientes ou máquinas que não tenho: ficam pendentes e listados no relatório.
+
 - [ ] Revisão das portas antes de implementar
-- [ ] `klyn-platform-linux`: métricas, processos, temperaturas (hwmon)
+- [x] `klyn-platform-linux` (parcial): CPU, memória, tempo ligado e processos lidos de `/proc` (só leitura, sem dependências novas, parsers puros testados). **Faltam**: volumes (precisa de `statvfs`, ou seja, dependência fora do §12) e temperaturas (hwmon)
 - [ ] Inicialização (XDG autostart, systemd de usuário)
 - [ ] Serviços via systemd/D-Bus
 - [ ] Apps via PackageKit, Flatpak, Snap
@@ -1064,3 +1066,4 @@ Antes das fases seguintes:
 | 1.51 | 2026-12-07 | Fase 7 completa: assinatura verificada, consumo medido, sobras após desinstalar e ponto de restauração; pedido do portão | Claude |
 | 1.52 | 2026-12-07 | Fase 8 implementada (modo autônomo): hardware, discos, eventos, bateria, relatório, instruções SFC/DISM; Monitor de Confiabilidade parcial | Claude |
 | 1.53 | 2026-12-07 | Fase 9 (parte local): backup de preferências, plano e rascunho da API da nuvem; resto depende da Terra | Claude |
+| 1.54 | 2026-12-07 | Fase 10 (parcial): `klyn-platform-linux` com métricas e processos de /proc | Claude |

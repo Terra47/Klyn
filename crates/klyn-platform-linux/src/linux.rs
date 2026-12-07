@@ -1,0 +1,148 @@
+use crate::parse::{self, CpuTimes};
+use klyn_core::{Metric, MetricKind, SampleWindow, Unit};
+use klyn_platform::model::{Access, MemoryInfo, ProcessInfo, UptimeInfo, VolumeInfo};
+use klyn_platform::{PlatformError, ProcessSource, SystemMetrics};
+use std::fs;
+use std::sync::Mutex;
+use std::time::Instant;
+
+const CPU_SOURCE: &str = "/proc/stat";
+/// Jiffies por segundo no Linux (USER_HZ é 100 em todas as arquiteturas suportadas).
+const USER_HZ: u64 = 100;
+
+fn read(path: &str) -> Result<String, PlatformError> {
+    fs::read_to_string(path).map_err(|e| PlatformError::Os(format!("{path}: {e}")))
+}
+
+pub struct LinuxMetrics {
+    last: Mutex<Option<(Instant, CpuTimes)>>,
+}
+
+impl LinuxMetrics {
+    pub fn new() -> Result<Self, PlatformError> {
+        let first = parse::cpu_times(&read("/proc/stat")?);
+        Ok(Self {
+            last: Mutex::new(first.map(|t| (Instant::now(), t))),
+        })
+    }
+}
+
+impl SystemMetrics for LinuxMetrics {
+    fn cpu_usage(&self) -> Result<Metric, PlatformError> {
+        let now_t = parse::cpu_times(&read("/proc/stat")?)
+            .ok_or_else(|| PlatformError::Os("formato inesperado em /proc/stat".into()))?;
+        let now = Instant::now();
+        let mut last = self
+            .last
+            .lock()
+            .map_err(|_| PlatformError::Os("estado interno corrompido".into()))?;
+        let prev = last.replace((now, now_t));
+        let elapsed = prev
+            .map(|(t, _)| now.duration_since(t).as_millis())
+            .unwrap_or(0)
+            .clamp(1, u128::from(u32::MAX)) as u32;
+        let window =
+            SampleWindow::from_millis(elapsed).map_err(|e| PlatformError::Os(e.to_string()))?;
+        let pct = prev.and_then(|(_, p)| parse::cpu_percent(p, now_t));
+        Ok(match pct {
+            Some(v) => Metric::percent(MetricKind::CpuUsage, v, window, CPU_SOURCE)
+                .map_err(|e| PlatformError::Os(e.to_string()))?,
+            None => Metric::unavailable(
+                MetricKind::CpuUsage,
+                Unit::Percent,
+                window,
+                CPU_SOURCE,
+                "aguardando a segunda amostra",
+            ),
+        })
+    }
+
+    fn memory(&self) -> Result<MemoryInfo, PlatformError> {
+        let (total, used) = parse::memory(&read("/proc/meminfo")?)
+            .ok_or_else(|| PlatformError::Os("formato inesperado em /proc/meminfo".into()))?;
+        Ok(MemoryInfo {
+            total_bytes: total,
+            used_bytes: used,
+            source: "/proc/meminfo (MemTotal - MemAvailable)".into(),
+        })
+    }
+
+    fn uptime(&self) -> Result<UptimeInfo, PlatformError> {
+        let seconds = parse::uptime_seconds(&read("/proc/uptime")?)
+            .ok_or_else(|| PlatformError::Os("formato inesperado em /proc/uptime".into()))?;
+        Ok(UptimeInfo { seconds })
+    }
+
+    fn volumes(&self) -> Result<Vec<VolumeInfo>, PlatformError> {
+        Err(PlatformError::Unsupported("volumes no Linux (ainda)"))
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct LinuxProcesses;
+
+fn page_size() -> u64 {
+    4096
+}
+
+impl ProcessSource for LinuxProcesses {
+    fn processes(&self) -> Result<Vec<ProcessInfo>, PlatformError> {
+        let dir = fs::read_dir("/proc").map_err(|e| PlatformError::Os(format!("/proc: {e}")))?;
+        let mut out = Vec::new();
+        for entry in dir.flatten() {
+            let Some(pid) = entry
+                .file_name()
+                .to_str()
+                .and_then(|n| n.parse::<u32>().ok())
+            else {
+                continue;
+            };
+            // O processo pode ter terminado entre a listagem e a leitura: simplesmente some.
+            let Ok(stat) = fs::read_to_string(format!("/proc/{pid}/stat")) else {
+                continue;
+            };
+            let Some(p) = parse::proc_stat(&stat) else {
+                continue;
+            };
+            let path = match fs::read_link(format!("/proc/{pid}/exe")) {
+                Ok(p) => Access::Available(p.to_string_lossy().into_owned()),
+                Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Access::Denied,
+                Err(_) => Access::Unavailable {
+                    reason: "processo do sistema sem executável".into(),
+                },
+            };
+            out.push(ProcessInfo {
+                pid,
+                parent_pid: Access::Available(p.parent_pid),
+                image_name: p.name,
+                path,
+                working_set_bytes: Access::Available(p.rss_pages.saturating_mul(page_size())),
+                private_bytes: Access::Unavailable {
+                    reason: "o Linux não informa memória privada em /proc/<pid>/stat".into(),
+                },
+                threads: Access::Available(p.threads),
+                // 1 jiffy = 1/USER_HZ s; a unidade do modelo é 100 ns.
+                cpu_time_100ns: Access::Available(
+                    p.cpu_jiffies.saturating_mul(10_000_000 / USER_HZ),
+                ),
+            });
+        }
+        Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_this_machine() {
+        let m = LinuxMetrics::new().expect("metrics");
+        assert!(m.memory().expect("mem").total_bytes > 0);
+        assert!(m.uptime().is_ok());
+        assert!(m.cpu_usage().is_ok());
+        let procs = LinuxProcesses.processes().expect("procs");
+        let me = std::process::id();
+        assert!(procs.iter().any(|p| p.pid == me));
+    }
+}
