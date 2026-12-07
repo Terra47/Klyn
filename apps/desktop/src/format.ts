@@ -46,12 +46,18 @@ export function formatBytes(bytes: number, locale: string): string {
   }).format(value)} ${units[i]}`;
 }
 
-/** Divide segundos em dias, horas e minutos (o resto é descartado, não arredondado). */
-export function splitUptime(seconds: number): { days: number; hours: number; minutes: number } {
+/** Divide segundos em dias, horas, minutos e segundos. */
+export function splitUptime(seconds: number): {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+} {
   const total = Math.max(0, Math.floor(seconds));
   return {
     days: Math.floor(total / 86400),
     hours: Math.floor((total % 86400) / 3600),
     minutes: Math.floor((total % 3600) / 60),
+    seconds: total % 60,
   };
 }

@@ -18,6 +18,8 @@ import { useSnapshot } from "../lib/snapshot";
 
 /** Atualização da lista enquanto a janela está visível. */
 const REFRESH_MS = 3000;
+/** Janela dos gráficos de histórico. */
+const CHART_SECONDS = 120;
 
 export function PerformancePage() {
   const { t, i18n } = useTranslation();
@@ -27,7 +29,7 @@ export function PerformancePage() {
   const [query, setQuery] = useState("");
   const toast = useToast();
   const { history } = useSnapshot();
-  const seconds = history.times.length,
+  const seconds = CHART_SECONDS,
     charts = [
       ["chartsCpu", history.cpu],
       ["chartsMemory", history.memory],
@@ -168,16 +170,21 @@ export function PerformancePage() {
       id: "action",
       header: "",
       align: "right",
-      cell: (r) => (
-        <Button
-          variant="ghost"
-          className="px-2 py-1"
-          aria-label={t("performance.endAria", { name: r.name, pid: r.pid })}
-          onClick={() => void askToEnd(r)}
-        >
-          {t("performance.end")}
-        </Button>
-      ),
+      cell: (r) =>
+        r.protected ? (
+          <span className="px-2 text-xs text-muted" title={t("performance.protectedWhy")}>
+            {t("performance.protected")}
+          </span>
+        ) : (
+          <Button
+            variant="ghost"
+            className="px-2 py-1"
+            aria-label={t("performance.endAria", { name: r.name, pid: r.pid })}
+            onClick={() => void askToEnd(r)}
+          >
+            {t("performance.end")}
+          </Button>
+        ),
     },
     {
       id: "flag",
@@ -206,6 +213,7 @@ export function PerformancePage() {
               unit="%"
               yRange={[0, 100]}
               height={140}
+              windowSeconds={CHART_SECONDS}
             />
           </div>
         ))}

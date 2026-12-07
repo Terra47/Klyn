@@ -9,7 +9,7 @@ import {
   type Frame,
 } from "../brand/intro";
 import { effectiveIntroMode } from "../lib/introSetting";
-import { finishIntro, useIntroActive } from "../lib/introState";
+import { finishIntro, introLog, useIntroActive } from "../lib/introState";
 import { quadrantValues, useSnapshot } from "../lib/snapshot";
 
 /** Espera extra, só pela GPU (lida a cada ~3 s e, em alguns PCs, nunca disponível). */
@@ -43,6 +43,7 @@ export function Intro() {
     const startOffset = short ? SHORT_START : 0;
     const minShrink = short ? SHORT_MIN_SHRINK : MIN_SHRINK;
     const startedAt = performance.now();
+    introLog.started ??= startedAt;
     let shrinkAt: number | null = null;
     let raf = 0;
 

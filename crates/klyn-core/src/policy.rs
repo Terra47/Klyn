@@ -166,7 +166,53 @@ const CRITICAL_PROCESSES: &[&str] = &[
     "klyn-helper.exe",
 ];
 
+/// Programas de usuário que moram dentro da pasta do Windows e podem ser encerrados sem risco.
+const USER_APPS_IN_WINDOWS_DIR: &[&str] = &[
+    "notepad.exe",
+    "mspaint.exe",
+    "wordpad.exe",
+    "cmd.exe",
+    "powershell.exe",
+    "calculatorapp.exe",
+];
+
+/// Executável protegido pelo CAMINHO (não só pelo nome): tudo que vive na pasta do Windows
+/// (System32, SysWOW64, WinSxS, SystemApps, o próprio explorer.exe...) e o Microsoft Defender.
+/// Aceita `/` e `\` e ignora maiúsculas; qualquer letra de unidade.
+pub fn is_protected_image_path(path: &str) -> bool {
+    let norm = path.trim().replace('/', "\\").to_lowercase();
+    let norm = norm.trim_start_matches("\\\\?\\");
+    let rest = match norm.split_once(":\\") {
+        Some((drive, rest)) if drive.len() == 1 => rest,
+        _ => return true, // caminho que não parece de unidade local: na dúvida, protege
+    };
+    let base = rest.rsplit('\\').next().unwrap_or(rest);
+    if rest.starts_with("windows\\") {
+        return !USER_APPS_IN_WINDOWS_DIR.contains(&base);
+    }
+    rest.starts_with("program files\\windows defender\\")
+        || rest.starts_with("programdata\\microsoft\\windows defender\\")
+        || rest.starts_with("program files\\windowsapps\\microsoft.windows")
+}
+
 impl Policy {
+    /// O processo NÃO deve ser oferecido para encerrar: crítico pelo nome, o próprio Klyn, o shell,
+    /// qualquer executável da pasta do Windows ou do Defender, e todo processo cujo caminho o
+    /// sistema não revela (quase sempre é serviço, protegido ou elevado).
+    pub fn is_protected_process(&self, pid: u32, image_name: &str, path: Option<&str>) -> bool {
+        if matches!(self.check_process(pid, image_name), Verdict::Deny(_)) {
+            return true;
+        }
+        let name = image_name.rsplit(['\\', '/']).next().unwrap_or(image_name);
+        if name.eq_ignore_ascii_case("explorer.exe") {
+            return true;
+        }
+        match path {
+            Some(p) => is_protected_image_path(p),
+            None => true,
+        }
+    }
+
     pub fn new(ctx: PolicyContext) -> Self {
         Self { ctx }
     }
@@ -498,6 +544,39 @@ mod tests {
             service("ServicoDeTerceiros"),
             Verdict::RequireStrongConfirmation(ConfirmReason::UnknownService)
         );
+    }
+
+    #[test]
+    fn protects_by_path_not_only_by_name() {
+        let p = policy();
+        for path in [
+            r"C:\Windows\System32\RuntimeBroker.exe",
+            r"c:/windows/syswow64/foo.exe",
+            r"D:\WINDOWS\SystemApps\X\x.exe",
+            r"C:\Windows\explorer.exe",
+            r"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18\MsMpEng.exe",
+            r"\\?\C:\Windows\System32\svchost.exe",
+            "sem-unidade.exe",
+        ] {
+            assert!(is_protected_image_path(path), "{path}");
+        }
+        for path in [
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Users\Ana\AppData\Local\Discord\app.exe",
+            r"C:\Windows\System32\notepad.exe",
+        ] {
+            assert!(!is_protected_image_path(path), "{path}");
+        }
+        assert!(
+            p.is_protected_process(900, "foo.exe", None),
+            "sem caminho = protegido"
+        );
+        assert!(p.is_protected_process(900, "explorer.exe", Some(r"C:\Apps\explorer.exe")));
+        assert!(
+            p.is_protected_process(4242, "x.exe", Some(r"C:\Apps\x.exe")),
+            "o próprio Klyn"
+        );
+        assert!(!p.is_protected_process(900, "chrome.exe", Some(r"C:\Apps\chrome.exe")));
     }
 
     fn end(pid: u32, name: &str) -> Verdict {

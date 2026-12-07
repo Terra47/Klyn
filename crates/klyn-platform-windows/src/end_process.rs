@@ -90,6 +90,14 @@ pub fn end_process_safely(pid: u32, image_name: &str, policy: &Policy) -> ItemSt
         );
     }
 
+    // Revalida pelo caminho REAL no momento de encerrar: a lista da tela pode estar velha.
+    if klyn_core::policy::is_protected_image_path(&actual) {
+        return failed(
+            FailureKind::PolicyDenied,
+            "processo protegido do sistema; nada foi encerrado",
+        );
+    }
+
     // SAFETY: `handle` tem PROCESS_TERMINATE e é válido.
     match unsafe { TerminateProcess(handle.0, 1) } {
         Ok(()) => ItemStatus::Succeeded,

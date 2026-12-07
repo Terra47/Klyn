@@ -165,8 +165,20 @@ fn protected_locations_are_refused() {
     }
 }
 
+/// Uma cópia do ping.exe fora da pasta do Windows (o original é protegido pela política e nunca
+/// seria encerrado). A cópia roda de uma pasta temporária, como um programa comum do usuário.
 fn spawn_sleeper() -> std::process::Child {
-    Command::new("ping.exe")
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "klyn-sleeper-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let windir = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+    let exe = dir.join("ping.exe");
+    std::fs::copy(format!(r"{windir}\System32\PING.EXE"), &exe).unwrap();
+    Command::new(exe)
         .args(["-n", "120", "127.0.0.1"])
         .stdout(std::process::Stdio::null())
         .spawn()

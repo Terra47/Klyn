@@ -24,16 +24,15 @@ describe("introSetting", () => {
     localStorage.setItem("klyn.intro", "xyz");
     expect(savedIntroMode()).toBe("full");
   });
-  it("sem escolha, reduzir movimento desliga a intro", () => {
+  it("sem escolha, a intro roda completa mesmo com animações do Windows desligadas", () => {
     mockMotion(true);
+    expect(effectiveIntroMode()).toBe("full");
+  });
+  it("escolha explícita vale sempre", () => {
+    mockMotion(true);
+    setIntroMode("off");
     expect(effectiveIntroMode()).toBe("off");
-  });
-  it("sem escolha e sem reduzir movimento, a intro roda completa", () => {
-    expect(effectiveIntroMode()).toBe("full");
-  });
-  it("escolha explícita vale mesmo com reduzir movimento", () => {
-    setIntroMode("full");
-    mockMotion(true);
-    expect(effectiveIntroMode()).toBe("full");
+    setIntroMode("short");
+    expect(effectiveIntroMode()).toBe("short");
   });
 });

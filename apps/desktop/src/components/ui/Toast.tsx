@@ -46,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={id}
               role={kind === "failure" ? "alert" : "status"}
-              className="flex items-start gap-3 rounded-md border border-border bg-surface p-3 text-sm shadow-[var(--shadow-md)]"
+              className="klyn-rise flex items-start gap-3 rounded-md border border-border bg-surface p-3 text-sm shadow-[var(--shadow-md)]"
             >
               <Icon aria-hidden="true" size={18} className={`mt-0.5 shrink-0 ${color}`} />
               <p className="flex-1">{message}</p>

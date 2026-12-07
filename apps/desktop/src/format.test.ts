@@ -37,8 +37,8 @@ describe("formatBytes", () => {
 
 describe("splitUptime", () => {
   it("separa dias, horas e minutos sem arredondar para cima", () => {
-    expect(splitUptime(90061)).toEqual({ days: 1, hours: 1, minutes: 1 });
-    expect(splitUptime(59)).toEqual({ days: 0, hours: 0, minutes: 0 });
-    expect(splitUptime(-5)).toEqual({ days: 0, hours: 0, minutes: 0 });
+    expect(splitUptime(90061)).toEqual({ days: 1, hours: 1, minutes: 1, seconds: 1 });
+    expect(splitUptime(59)).toEqual({ days: 0, hours: 0, minutes: 0, seconds: 59 });
+    expect(splitUptime(-5)).toEqual({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   });
 });

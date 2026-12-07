@@ -9,6 +9,7 @@ const p = (over: Partial<Process>): Process => ({
   workingSetBytes: 10,
   threads: 1,
   partlyDenied: false,
+  protected: false,
   ...over,
 });
 

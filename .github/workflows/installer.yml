@@ -49,6 +49,22 @@ jobs:
         timeout-minutes: 5
         shell: pwsh
         run: ./scripts/measure-budget.ps1 -Exe target/release/klyn-desktop.exe -Enforce
+      - name: Compilar a versão de teste (igual ao app, só com a porta de depuração do WebView2 aberta)
+        working-directory: apps/desktop
+        run: pnpm tauri build --no-bundle --config src-tauri/tauri.e2e.conf.json
+      - name: Abertura (intro) no app real, com as animações do Windows ligadas
+        shell: pwsh
+        run: ./scripts/e2e-intro.ps1 -Exe target/release/klyn-desktop.exe -Out e2e-intro/ligadas
+      - name: Abertura (intro) no app real, com as animações do Windows DESLIGADAS
+        shell: pwsh
+        run: ./scripts/e2e-intro.ps1 -Exe target/release/klyn-desktop.exe -Out e2e-intro/desligadas -AnimationsOff
+      - name: Quadros da abertura (prova)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: klyn-intro-quadros
+          path: e2e-intro
+          if-no-files-found: ignore
       - name: SHA-256 do instalador
         shell: pwsh
         run: |

@@ -4,7 +4,7 @@ import { commands, type Snapshot_Deserialize as Snapshot } from "../bindings";
 import type { QuadrantId } from "../brand/pieces";
 
 /** Pontos mantidos nos gráficos (1 por segundo com a janela visível). */
-const HISTORY_POINTS = 120;
+const HISTORY_POINTS = 130;
 
 export type History = {
   times: number[];

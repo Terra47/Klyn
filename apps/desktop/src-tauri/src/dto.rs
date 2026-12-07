@@ -189,6 +189,8 @@ pub struct ProcessDto {
     pub high_cpu_seconds: Option<u32>,
     /// Verdadeiro se o sistema negou o acesso a algum dado deste processo.
     pub partly_denied: bool,
+    /// Processo essencial do sistema: a interface não oferece encerrá-lo e o núcleo recusa mesmo assim.
+    pub protected: bool,
 }
 
 fn available<T>(a: Access<T>) -> (Option<T>, bool) {
@@ -219,6 +221,7 @@ impl From<ProcessInfo> for ProcessDto {
             cpu_percent: None,
             high_cpu_seconds: None,
             partly_denied: d1 || d2 || d3 || d4 || d5,
+            protected: true,
         }
     }
 }

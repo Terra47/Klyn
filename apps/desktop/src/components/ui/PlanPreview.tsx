@@ -15,7 +15,7 @@ type Props = {
 /** Pré-visualização do plano: nada é aplicado antes de o usuário ver a lista e confirmar. */
 export function PlanPreview(p: Props) {
   return (
-    <section className="rounded-lg border border-border bg-surface p-6">
+    <section className="klyn-rise rounded-lg border border-border bg-surface p-6">
       <h2 className="text-lg font-semibold">{p.title}</h2>
       {p.items.length === 0 ? (
         <p className="mt-3 text-sm text-muted">{p.emptyText}</p>

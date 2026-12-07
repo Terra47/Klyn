@@ -13,7 +13,7 @@ use klyn_core::plan::{
     ApprovalError, ApprovedPlan, ItemOutcome, ItemStatus, Operation, Plan, PlanError, PlanId,
     PlanItem, PlanResult, ResultError, ServiceStartMode,
 };
-use klyn_core::policy::{Policy, Verdict};
+use klyn_core::policy::{DenyReason, Policy, Verdict};
 use klyn_platform::model::{ProcessInfo, ServiceInfo};
 use klyn_platform::{PlatformError, ProcessSource, ServiceControl};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -27,6 +27,8 @@ pub enum ServiceError {
     Plan(#[from] PlanError),
     #[error("alvo não encontrado")]
     NotFound,
+    #[error("processo protegido do sistema: o Klyn não o encerra")]
+    Protected,
     #[error("plano não aprovado: {0}")]
     NotApproved(#[from] ApprovalError),
     #[error("resultado inválido: {0}")]
@@ -77,6 +79,21 @@ impl<'a> ProcessService<'a> {
         Ok(Plan::new(self.ids.next(), vec![item])?)
     }
 
+    /// O processo é protegido (nome, caminho do Windows/Defender, ou caminho desconhecido)?
+    fn is_protected(&self, pid: u32, policy: &Policy) -> Result<bool, ServiceError> {
+        let proc = self
+            .source
+            .processes()?
+            .into_iter()
+            .find(|p| p.pid == pid)
+            .ok_or(ServiceError::NotFound)?;
+        let path = match &proc.path {
+            klyn_platform::model::Access::Available(p) => Some(p.as_str()),
+            _ => None,
+        };
+        Ok(policy.is_protected_process(pid, &proc.image_name, path))
+    }
+
     /// Pré-visualização do encerramento: o que a política diz sobre este processo, agora.
     pub fn review_end_process(
         &self,
@@ -84,6 +101,13 @@ impl<'a> ProcessService<'a> {
         policy: &Policy,
     ) -> Result<(String, Verdict), ServiceError> {
         let plan = self.plan_end_process(pid)?;
+        if self.is_protected(pid, policy)? {
+            let name = match &plan.items()[0].operation {
+                Operation::EndProcess { image_name, .. } => image_name.clone(),
+                _ => String::new(),
+            };
+            return Ok((name, Verdict::Deny(DenyReason::CriticalProcess)));
+        }
         let verdict = plan
             .review(policy)
             .items
@@ -108,6 +132,9 @@ impl<'a> ProcessService<'a> {
         execute: &dyn Fn(&PlanItem) -> ItemStatus,
     ) -> Result<(ApprovedPlan, PlanResult), ServiceError> {
         let plan = self.plan_end_process(pid)?;
+        if self.is_protected(pid, policy)? {
+            return Err(ServiceError::Protected);
+        }
         let confirmed: Vec<u32> = if strongly_confirmed {
             plan.items().iter().map(|i| i.id).collect()
         } else {
@@ -176,20 +203,32 @@ mod tests {
     struct FakeProcs;
     impl ProcessSource for FakeProcs {
         fn processes(&self) -> klyn_platform::Result<Vec<ProcessInfo>> {
-            let mk = |pid, name: &str| ProcessInfo {
+            let mk = |pid, name: &str, path: Access<String>| ProcessInfo {
                 pid,
                 parent_pid: Access::Denied,
                 image_name: name.into(),
-                path: Access::Denied,
+                path,
                 working_set_bytes: Access::Denied,
                 private_bytes: Access::Denied,
                 threads: Access::Denied,
                 cpu_time_100ns: Access::Denied,
             };
             Ok(vec![
-                mk(4, "System"),
-                mk(200, "csrss.exe"),
-                mk(900, "notepad.exe"),
+                mk(4, "System", Access::Denied),
+                mk(200, "csrss.exe", Access::Denied),
+                mk(
+                    900,
+                    "notepad.exe",
+                    Access::Available(r"C:\Apps\notepad.exe".into()),
+                ),
+                // Caminho que o sistema não revela: protegido por precaução.
+                mk(901, "misterio.exe", Access::Denied),
+                // Fora da lista de nomes, mas dentro da pasta do Windows: protegido pelo caminho.
+                mk(
+                    902,
+                    "RuntimeBroker.exe",
+                    Access::Available(r"C:\Windows\System32\RuntimeBroker.exe".into()),
+                ),
             ])
         }
     }
@@ -221,7 +260,7 @@ mod tests {
                 ItemStatus::Succeeded
             })
             .unwrap_err();
-        assert!(matches!(err, ServiceError::NotApproved(_)), "{err:?}");
+        assert!(matches!(err, ServiceError::Protected), "{err:?}");
         assert!(!ran.get(), "executor não pode rodar para plano recusado");
     }
 
@@ -238,6 +277,25 @@ mod tests {
             svc.review_end_process(31337, &policy()),
             Err(ServiceError::NotFound)
         ));
+    }
+
+    #[test]
+    fn protected_by_path_or_unknown_path_never_executes() {
+        let ids = PlanIds::default();
+        let svc = ProcessService::new(&FakeProcs, &ids);
+        for pid in [901, 902] {
+            let ran = std::cell::Cell::new(false);
+            let err = svc
+                .end_process(pid, &policy(), true, &|_| {
+                    ran.set(true);
+                    ItemStatus::Succeeded
+                })
+                .unwrap_err();
+            assert!(matches!(err, ServiceError::Protected), "{pid}: {err:?}");
+            assert!(!ran.get());
+            let (_, verdict) = svc.review_end_process(pid, &policy()).unwrap();
+            assert!(matches!(verdict, Verdict::Deny(_)), "{pid}");
+        }
     }
 
     struct FakeServices;

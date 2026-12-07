@@ -83,7 +83,7 @@ export const en: Messages = {
     threads: "Threads",
     cpu: "CPU",
     cpuWarming: "Measuring… needs two readings",
-    highCpu: "High CPU for {{minutes}} min",
+    highCpu: "High CPU for {{minutes}} min {{seconds}} s",
     highCpuRule:
       "Rule: above 25% of total CPU, uninterrupted, for 5 minutes. Only counted while this page is open.",
     flag: "Flag",
@@ -101,6 +101,9 @@ export const en: Messages = {
     refused: "{{name}} cannot be ended by Klyn: {{reason}}",
     ended: "{{name}} was ended.",
     notEnded: "{{name}} was not ended.",
+    protected: "Protected",
+    protectedWhy:
+      "Essential Windows process. Ending it could crash the computer, so Klyn does not offer this.",
     endFailed: "Could not end the process",
     notJournaled: "The process was handled, but writing to the journal failed.",
     reasons: {
@@ -447,7 +450,7 @@ export const en: Messages = {
     colPrivate: "Private",
     colWorking: "In RAM",
     colGrowth: "Growth",
-    growing: "+{{rate}}/min for {{minutes}} min",
+    growing: "+{{rate}}/min for {{minutes}} min {{seconds}} s",
     growthRule:
       "Leak hint: private memory rose at least 50 MiB over 10 min or more, steadily (R² ≥ 0.9). It is a hint, not proof: a program may just be loading data. Klyn closes nothing on its own; if you decide to close one, use Performance, which shows what will be affected. Critical Windows processes are protected and can never be ended.",
     source: "Source: {{source}}",
@@ -610,7 +613,7 @@ export const en: Messages = {
     gpu: "GPU usage",
     gpuWindow: "busiest engine, refreshed every ~3 s",
     uptime: "Uptime",
-    uptimeValue: "{{days}} d {{hours}} h {{minutes}} min",
+    uptimeValue: "{{days}} d {{hours}} h {{minutes}} min {{seconds}} s",
     uptimeSource: "System clock",
     disks: "Drives",
     diskUsage: "{{free}} free of {{total}}",
@@ -638,15 +641,13 @@ export const en: Messages = {
   },
   window: { minimize: "Minimize", maximize: "Maximize", restore: "Restore", close: "Close" },
   settings: {
-    introReduced:
-      'Windows has animations off or "Reduce motion" on, so the opening does not run. Pick Full or Short to see it anyway.',
     version: "Klyn {{version}}",
     title: "Settings",
     language: "Language",
     theme: "Theme",
     intro: "Opening animation",
     introHelp:
-      'The opening shows the logo and the disc with the real usage of this computer. It does not run when Windows has "Reduce motion" turned on.',
+      "The opening shows the logo and the disc with the real usage of this computer. A click or a key skips it.",
     introModes: { full: "Full", short: "Short", off: "Off" },
     languages: { "pt-BR": "Português (Brasil)", en: "English" },
     quarantine: "Quarantine period",

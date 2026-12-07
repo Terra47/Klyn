@@ -639,6 +639,8 @@ export type ProcessDto_Deserialize = {
 	highCpuSeconds?: number | null,
 	/**  Verdadeiro se o sistema negou o acesso a algum dado deste processo. */
 	partlyDenied: boolean,
+	/**  Processo essencial do sistema: a interface não oferece encerrá-lo e o núcleo recusa mesmo assim. */
+	protected: boolean,
 };
 
 /**  Um processo da lista. Campos que o sistema negou ficam `None`, com o motivo em `denied`. */
@@ -664,6 +666,8 @@ export type ProcessDto_Serialize = {
 	highCpuSeconds: number | null,
 	/**  Verdadeiro se o sistema negou o acesso a algum dado deste processo. */
 	partlyDenied: boolean,
+	/**  Processo essencial do sistema: a interface não oferece encerrá-lo e o núcleo recusa mesmo assim. */
+	protected: boolean,
 };
 
 /**  Item guardado na quarentena. */

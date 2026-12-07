@@ -8,6 +8,7 @@ import { ErrorState, LoadingState } from "../components/ui/states";
 import { formatBytes, formatNumber, splitUptime } from "../format";
 import { useIntroActive } from "../lib/introState";
 import { quadrantValues, useSnapshot } from "../lib/snapshot";
+import { useLiveSeconds } from "../lib/liveSeconds";
 import { MODULES } from "../modules";
 
 function useRecentActivity() {
@@ -60,7 +61,7 @@ export function Dashboard() {
         : undefined;
 
   const mem = snapshot?.memory;
-  const upSeconds = snapshot?.uptimeSeconds.value ?? null;
+  const upSeconds = useLiveSeconds(snapshot?.uptimeSeconds.value ?? null);
   const up = upSeconds === null ? null : splitUptime(upSeconds);
   const systemVolume = snapshot?.volumes.find((v) => v.isSystem);
 

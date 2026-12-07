@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
+import { Collapse } from "./Collapse";
 
 /** Título de tela: uma frase grande e, no máximo, uma linha de apoio. */
 export function PageTitle({ title, lead }: { title: string; lead?: string }) {
@@ -106,14 +107,15 @@ export function Disclosure({ label, children }: { label: string; children: React
         <ChevronDown
           aria-hidden
           size={16}
-          className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          style={{
+            transform: open ? "rotate(180deg)" : "none",
+            transition: "transform 300ms cubic-bezier(0.65, 0, 0.35, 1)",
+          }}
         />
       </button>
-      {open && (
-        <div id={id} className="pb-4 text-sm text-muted">
-          {children}
-        </div>
-      )}
+      <Collapse open={open} id={id}>
+        <div className="pb-4 text-sm text-muted">{children}</div>
+      </Collapse>
     </div>
   );
 }

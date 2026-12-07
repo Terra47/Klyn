@@ -27,7 +27,7 @@ export function setIntroMode(mode: IntroMode): void {
   }
 }
 
-/** "Reduzir movimento" do Windows chega ao WebView como prefers-reduced-motion. */
+/** O Windows informa "Reduzir movimento" (ou animações desligadas) como prefers-reduced-motion. */
 export function prefersReducedMotion(): boolean {
   return (
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -35,11 +35,10 @@ export function prefersReducedMotion(): boolean {
 }
 
 /**
- * O modo que de fato roda. Sem escolha da pessoa, o app segue o Windows: com "Reduzir movimento"
- * (ou animações desligadas) a intro não roda. Uma escolha explícita nas Configurações vale sempre.
+ * O modo que roda: a escolha da pessoa ou, sem escolha, a intro completa. Não segue o Windows:
+ * muita gente deixa as animações do sistema desligadas por desempenho e a abertura é parte da identidade
+ * do app. Quem não quer a intro escolhe "Desligada" nas Configurações (e um clique ou tecla a pula).
  */
 export function effectiveIntroMode(): IntroMode {
-  const chosen = explicitIntroMode();
-  if (chosen) return chosen;
-  return prefersReducedMotion() ? "off" : "full";
+  return explicitIntroMode() ?? "full";
 }

@@ -5,14 +5,7 @@ import { commands } from "../bindings";
 import { PageTitle } from "../components/ui/Page";
 import { Select } from "../components/ui/Select";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
-import {
-  INTRO_MODES,
-  explicitIntroMode,
-  prefersReducedMotion,
-  savedIntroMode,
-  setIntroMode,
-  type IntroMode,
-} from "../lib/introSetting";
+import { INTRO_MODES, savedIntroMode, setIntroMode, type IntroMode } from "../lib/introSetting";
 import { BackupPanel } from "./BackupPanel";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -122,11 +115,6 @@ function IntroSetting() {
         }}
       />
       <span className="text-muted">{t("settings.introHelp")}</span>
-      {explicitIntroMode() === null && prefersReducedMotion() && (
-        <span role="note" className="border-l-2 border-text pl-3">
-          {t("settings.introReduced")}
-        </span>
-      )}
     </div>
   );
 }

@@ -6,12 +6,12 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-klyn-core = { version = "0.2.1", path = "../klyn-core" }
-klyn-platform = { version = "0.2.1", path = "../klyn-platform" }
+klyn-core = { version = "0.2.2", path = "../klyn-core" }
+klyn-platform = { version = "0.2.2", path = "../klyn-platform" }
 thiserror = "2"
 
 [dev-dependencies]
-klyn-platform-windows = { version = "0.2.1", path = "../klyn-platform-windows" }
+klyn-platform-windows = { version = "0.2.2", path = "../klyn-platform-windows" }
 tempfile = "3.27.0"
 
 [lints]

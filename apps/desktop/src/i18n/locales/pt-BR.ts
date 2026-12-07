@@ -79,7 +79,7 @@ export const ptBR = {
     threads: "Threads",
     cpu: "CPU",
     cpuWarming: "Medindo… precisa de duas leituras",
-    highCpu: "CPU alta há {{minutes}} min",
+    highCpu: "CPU alta há {{minutes}} min {{seconds}} s",
     highCpuRule:
       "Regra: acima de 25 % da CPU total, sem interrupção, por 5 minutos. Só conta enquanto esta página está aberta.",
     flag: "Destaque",
@@ -97,6 +97,9 @@ export const ptBR = {
     refused: "{{name}} não pode ser encerrado pelo Klyn: {{reason}}",
     ended: "{{name}} foi encerrado.",
     notEnded: "{{name}} não foi encerrado.",
+    protected: "Protegido",
+    protectedWhy:
+      "Processo essencial do Windows. Encerrá-lo poderia travar o computador, então o Klyn não oferece essa opção.",
     endFailed: "Não foi possível encerrar",
     notJournaled: "O processo foi tratado, mas o registro no diário falhou.",
     reasons: {
@@ -451,7 +454,7 @@ export const ptBR = {
     colPrivate: "Privada",
     colWorking: "Em RAM",
     colGrowth: "Crescimento",
-    growing: "+{{rate}}/min há {{minutes}} min",
+    growing: "+{{rate}}/min há {{minutes}} min {{seconds}} s",
     growthRule:
       "Indício de vazamento: a memória privada subiu pelo menos 50 MiB em 10 min ou mais, de forma estável (R² ≥ 0,9). É um indício, não prova: um programa pode estar só carregando dados. O Klyn não fecha nada sozinho; se decidir fechar, use a tela Desempenho, que mostra o que será afetado. Processos críticos do Windows são protegidos e nunca podem ser encerrados.",
     source: "Fonte: {{source}}",
@@ -618,7 +621,7 @@ export const ptBR = {
     gpu: "Uso de GPU",
     gpuWindow: "maior motor, atualizado a cada ~3 s",
     uptime: "Tempo ligado",
-    uptimeValue: "{{days}} d {{hours}} h {{minutes}} min",
+    uptimeValue: "{{days}} d {{hours}} h {{minutes}} min {{seconds}} s",
     uptimeSource: "Relógio do sistema",
     disks: "Discos",
     diskUsage: "{{free}} livres de {{total}}",
@@ -646,15 +649,13 @@ export const ptBR = {
   },
   window: { minimize: "Minimizar", maximize: "Maximizar", restore: "Restaurar", close: "Fechar" },
   settings: {
-    introReduced:
-      'O Windows está com animações desligadas ou "Reduzir movimento" ligado, por isso a abertura não roda. Escolha Completa ou Curta para ver mesmo assim.',
     version: "Klyn {{version}}",
     title: "Configurações",
     language: "Idioma",
     theme: "Tema",
     intro: "Animação de abertura",
     introHelp:
-      'A abertura mostra o logo e o disco com o uso real do computador. Se o Windows estiver com "Reduzir movimento" ligado, ela não roda.',
+      "A abertura mostra o logo e o disco com o uso real do computador. Um clique ou uma tecla a pula.",
     introModes: { full: "Completa", short: "Curta", off: "Desligada" },
     languages: { "pt-BR": "Português (Brasil)", en: "English" },
     quarantine: "Prazo da quarentena",

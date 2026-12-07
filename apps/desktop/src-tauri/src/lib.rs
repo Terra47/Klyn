@@ -710,7 +710,9 @@ async fn list_processes(cpu: State<'_, ProcessCpu>) -> Result<Vec<ProcessDto>, S
         growth,
     } = &mut *guard;
     let mut dtos: Vec<ProcessDto> = list.into_iter().map(ProcessDto::from).collect();
+    let policy = platform::policy();
     for p in &mut dtos {
+        p.protected = policy.is_protected_process(p.pid, &p.name, p.path.as_deref());
         if let Some(t) = p.cpu_time_100ns {
             p.cpu_percent = tracker.observe(p.pid, now_ms, t, cores);
         }
