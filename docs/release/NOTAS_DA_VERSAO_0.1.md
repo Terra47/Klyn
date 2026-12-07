@@ -19,4 +19,3 @@ Primeira versão do Klyn, um app gratuito para acompanhar e cuidar do seu PC com
 - O instalador **não é assinado digitalmente**: o Windows pode mostrar um aviso do SmartScreen ("Windows protegeu seu PC"). Clique em "Mais informações" e "Executar assim mesmo" se baixou do site oficial.
 - Windows 10 22H2 e Windows 11. Versão Linux ainda parcial (só leitura de métricas e processos).
 - Temperatura de GPU/CPU ainda não disponível.
-- Klyn Cloud (conta e sincronização) ainda não existe.

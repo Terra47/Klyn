@@ -205,7 +205,7 @@ Aprovadas pelo Terra em **2026-11-01**. Alterar qualquer uma exige pergunta e no
 | D7 | Idiomas | pt-BR e inglês desde o início |
 | D8 | Tipografia | Geist (UI) e Geist Mono (números) |
 | D9 | Licença | PolyForm Noncommercial 1.0.0 + CLA + TRADEMARKS.md |
-| D10 | Backend da nuvem | API própria (Rust/axum + Postgres gerenciado + provedor de identidade gerenciado); confirmar antes da Fase 9 |
+| D10 | Backend da nuvem | **Cancelado em 2026-12-07** (sem como hospedar). Antes: API própria (Rust/axum + Postgres gerenciado) |
 
 ---
 
@@ -452,6 +452,8 @@ Regras específicas:
 
 ## 11. Klyn Cloud
 
+> **Cancelado em 2026-12-07** (decisão da Terra: não há como hospedar). Esta seção fica só como registro histórico; nada dela será implementado.
+
 Construída na **Fase 9**; o cliente fica isolado atrás de feature flag. O app nunca bloqueia funções locais por falta de conta ou conexão.
 
 Escopo por ordem de valor:
@@ -568,10 +570,11 @@ Ordem aprovada (D3). Cada fase: objetivo, checklist, critério de aceite e port�
 - [ ] **Fase 7** · M — Inicialização e aplicativos instalados (implementada; aguardando o portão)
 - [ ] **Fase 8** · M — Ferramentas e diagnósticos
 - [ ] **Portão 2** — beta privado no Windows; métricas conferem com o Gerenciador de Tarefas
-- [ ] **Fase 9** · G — Conta e Klyn Cloud
+- [x] ~~**Fase 9** · G — Conta e Klyn Cloud~~ **REMOVIDA** (decisão da Terra em 2026-12-07: não há como hospedar; o Klyn é 100% local)
 - [ ] **Fase 10** · G — Linux
 - [ ] **Fase 11** · M — Auditoria, testes e otimização
 - [ ] **Fase 12** · M — Empacotamento, distribuição e lançamento
+- [ ] **Fase 12.5** · M — Estabilização (antes da Fase 13)
 - [ ] **Fase 13** · M — Redesenho da interface (com a Terra)
 - [ ] **Portão 3** — auditoria de segurança externa concluída antes do lançamento público
 
@@ -858,30 +861,13 @@ Aplicativos:
 
 ---
 
-### FASE 9 — Conta e Klyn Cloud · G
+### FASE 9 — Conta e Klyn Cloud · REMOVIDA
 
-> **Modo autônomo (2026-12-07):** o que depende de terceiros (hospedagem, identidade, preço, revisão jurídica, biblioteca de criptografia) NÃO foi feito; está preparado em `docs/cloud/PLANO.md` e `docs/cloud/openapi.yaml` (rascunhos) e listado no relatório.
+> **Decisão da Terra (2026-12-07):** a nuvem foi removida do produto: não há como hospedar. O Klyn é 100% local, sem conta e sem rede. Foram retirados o plano e o rascunho de API (`docs/cloud/`). Ficou o que é útil sem servidor: **backup e restauração de preferências em arquivo local** (Configurações), que valida o arquivo e nunca restaura "exclusão permanente".
 
-Pré-requisitos (perguntar):
-- [ ] Confirmar D10 (API própria) e provedores (hospedagem, identidade)
-- [ ] Modelo de recursos premium e preço
-- [ ] Política de privacidade e termos (revisão jurídica?)
-
-Backend:
-- [ ] API `/v1` com OpenAPI
-- [ ] Autenticação OIDC + PKCE
-- [ ] Contas, dispositivos, backup cifrado de configurações
-- [ ] Exclusão de conta e exportação de dados (LGPD)
-
-Cliente:
-- [ ] `klyn-cloud` atrás de feature flag
-- [ ] Login pelo navegador do sistema
-- [ ] Tokens no `keyring`
-- [x] Backup/restauração de configurações (local, arquivo JSON validado; exclusão permanente nunca é restaurada; sem rede)
-- [ ] Sincronização entre computadores
-- [ ] Relatórios salvos (cifrados) — relatório exportável local já existe (Fase 8); cifrar/nuvem depende de decisões da Terra
-- [x] App 100% funcional offline e sem conta (nada na Fase 9 exige rede nem conta; a nuvem não foi implementada)
-- [ ] **Portão da Fase 9 — aprovação do Terra**
+- [x] Backup/restauração de preferências (local)
+- [x] App 100% funcional offline e sem conta
+- Todos os demais itens da antiga Fase 9 (API, login, tokens, sincronização, relatórios na nuvem) foram **cancelados**.
 
 ---
 
@@ -931,6 +917,18 @@ Cliente:
 - [ ] Marca registrada (pedido feito ou concedido)
 - [x] Plano de suporte e canal de reporte de bugs/segurança (`SECURITY.md` + Issues; confirmar e-mail)
 - [ ] **Portão da Fase 12 — lançamento aprovado pelo Terra**
+
+---
+
+### FASE 12.5 — Estabilização (antes de qualquer redesenho ou lançamento) · M
+
+> Pedido da Terra em 2026-12-07, depois de testar o instalador: muita coisa aparecia como "Indisponível neste computador". Antes da Fase 13 e de qualquer release, tudo que não funciona de verdade é identificado e consertado. Motivo da regra: os testes do CI aceitavam "indisponível" como resultado válido e esconderam o problema.
+
+- [x] Memória: causa do erro `0xC0000BB8` (objeto `Memory` do PDH ausente) tratada com alternativa pelo kernel (`NtQuerySystemInformation`: listas de páginas e leituras de página); "Comprimida" (`0xC0000BC6`) agora vem do processo Memory Compression; o motivo exato aparece no cartão
+- [x] Teste estrito dos leitores de memória e teste de diagnóstico que roda cada leitor no Windows (CI) e falha se algum devolver erro
+- [ ] Varredura das demais telas com o diagnóstico (GPU, discos, bateria, eventos, hardware, serviços, inicialização, aplicativos) e correção do que falhar
+- [ ] Revisar todos os testes que aceitam "indisponível" como sucesso
+- [ ] **Portão da estabilização — aprovação da Terra** (com os testes manuais dela no Windows)
 
 ---
 
@@ -1021,7 +1019,7 @@ Antes das fases seguintes:
 - [ ] Retenção do histórico (Fase 4)
 - [ ] Categorias de limpeza e prazo da quarentena (Fase 6)
 - [ ] Lista final de serviços e processos protegidos (Fase 3/7)
-- [ ] Modelo premium, preço e provedores da nuvem (Fase 9)
+- [x] ~~Modelo premium, preço e provedores da nuvem (Fase 9)~~ cancelado: sem nuvem
 - [ ] Orçamento para auditoria externa (Fase 11)
 
 ---
@@ -1088,3 +1086,4 @@ Antes das fases seguintes:
 | 1.55 | 2026-12-07 | Fase 11 (revisão interna): unsafe, privacidade, licenças, testes de robustez | Claude |
 | 1.56 | 2026-12-07 | Fase 12 (preparação): notas da versão e plano de lançamento; nada publicado | Claude |
 | 1.57 | 2026-12-07 | Adicionada a Fase 13 (redesenho da interface, com a Terra), a pedido dela | Claude |
+| 1.58 | 2026-12-07 | Nuvem (Fase 9) removida a pedido da Terra; adicionada a Fase 12.5 (estabilização) | Claude |
