@@ -572,6 +572,7 @@ Ordem aprovada (D3). Cada fase: objetivo, checklist, critério de aceite e port�
 - [ ] **Fase 10** · G — Linux
 - [ ] **Fase 11** · M — Auditoria, testes e otimização
 - [ ] **Fase 12** · M — Empacotamento, distribuição e lançamento
+- [ ] **Fase 13** · M — Redesenho da interface (com a Terra)
 - [ ] **Portão 3** — auditoria de segurança externa concluída antes do lançamento público
 
 ---
@@ -920,14 +921,29 @@ Cliente:
 
 ### FASE 12 — Empacotamento, distribuição e lançamento · M
 
+> **Modo autônomo (2026-12-07):** nada foi publicado. O que depende de conta externa, dinheiro ou publicação está listado em `docs/release/PLANO_DE_LANCAMENTO.md`.
+
 - [ ] Instaladores finais assinados (Windows e Linux)
 - [ ] Updater assinado com canal estável e beta
 - [ ] Envio de amostras à Microsoft para análise de falso positivo
 - [ ] Site do Klyn com download, documentação e política de privacidade
-- [ ] Notas de versão
+- [x] Notas de versão (rascunho em `docs/release/NOTAS_DA_VERSAO_0.1.md`)
 - [ ] Marca registrada (pedido feito ou concedido)
-- [ ] Plano de suporte e canal de reporte de bugs/segurança
+- [x] Plano de suporte e canal de reporte de bugs/segurança (`SECURITY.md` + Issues; confirmar e-mail)
 - [ ] **Portão da Fase 12 — lançamento aprovado pelo Terra**
+
+---
+
+### FASE 13 — Redesenho da interface · M
+
+> Pedido da Terra em 2026-12-07. **Só começa quando as Fases 8 a 12 estiverem prontas**, e a Terra trabalha ativamente com o Claude nela: fora do modo autônomo, todas as decisões visuais passam por ela. As regras de design continuam: identidade estritamente preto e branco (sem azul nem cor de destaque), controles próprios (nunca nativos), só o nome "KLYN" na barra lateral, tema escuro como padrão.
+
+- [ ] Levantamento: a Terra aponta o que não gosta e o que quer manter, tela por tela
+- [ ] Referências visuais e direção de design aprovadas pela Terra
+- [ ] Atualizar tokens, componentes e a galeria
+- [ ] Redesenhar telas, uma a uma, com aprovação da Terra a cada tela
+- [ ] Revisão de acessibilidade (teclado, contraste, leitor de tela) nas telas novas
+- [ ] **Portão da Fase 13 — aprovação do Terra**
 
 ---
 
@@ -1070,3 +1086,5 @@ Antes das fases seguintes:
 | 1.53 | 2026-12-07 | Fase 9 (parte local): backup de preferências, plano e rascunho da API da nuvem; resto depende da Terra | Claude |
 | 1.54 | 2026-12-07 | Fase 10 (parcial): `klyn-platform-linux` com métricas e processos de /proc | Claude |
 | 1.55 | 2026-12-07 | Fase 11 (revisão interna): unsafe, privacidade, licenças, testes de robustez | Claude |
+| 1.56 | 2026-12-07 | Fase 12 (preparação): notas da versão e plano de lançamento; nada publicado | Claude |
+| 1.57 | 2026-12-07 | Adicionada a Fase 13 (redesenho da interface, com a Terra), a pedido dela | Claude |
