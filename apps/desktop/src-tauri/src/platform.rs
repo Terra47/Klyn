@@ -46,6 +46,29 @@ impl SystemMetrics for Unsupported {
     }
 }
 
+/// Descrição do equipamento. O adaptador guarda o resultado em cache (o WMI é lento), então
+/// existe uma única instância para o processo todo.
+#[cfg(windows)]
+pub fn hardware_source() -> &'static dyn klyn_platform::HardwareSource {
+    static SOURCE: std::sync::OnceLock<klyn_platform_windows::WindowsHardware> =
+        std::sync::OnceLock::new();
+    SOURCE.get_or_init(klyn_platform_windows::WindowsHardware::default)
+}
+
+#[cfg(not(windows))]
+pub fn hardware_source() -> &'static dyn klyn_platform::HardwareSource {
+    &Unsupported
+}
+
+#[cfg(not(windows))]
+impl klyn_platform::HardwareSource for Unsupported {
+    fn hardware(&self) -> Result<klyn_platform::model::HardwareInfo, PlatformError> {
+        Err(PlatformError::Unsupported(
+            "descrição do equipamento nesta plataforma",
+        ))
+    }
+}
+
 #[cfg(windows)]
 pub fn gpu_source() -> Box<dyn GpuSource> {
     Box::new(klyn_platform_windows::WindowsGpu)

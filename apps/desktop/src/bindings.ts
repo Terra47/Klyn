@@ -28,6 +28,11 @@ export const commands = {
 	/**  Ativa ou desativa um item de inicialização do usuário. Sem diário aberto, nada é feito. */
 	setStartupItemEnabled: (itemId: string, enabled: boolean) => typedError<CleanupItemResultDto_Serialize, string>(__TAURI_INVOKE("set_startup_item_enabled", { itemId, enabled })),
 	/**
+	 *  Descrição do equipamento (CPU, GPU, memória, discos, placa, BIOS, sistema). Só leitura.
+	 *  A consulta ao WMI é lenta na primeira vez, por isso roda fora da interface.
+	 */
+	getHardware: () => typedError<HardwareDto_Serialize, string>(__TAURI_INVOKE("get_hardware")),
+	/**
 	 *  Pede ao Windows um ponto de restauração (administrador, UAC). Só é chamado depois que o
 	 *  usuário aceita; sem diário aberto, nada é feito. O Windows limita a um ponto por 24 h.
 	 */
@@ -208,6 +213,22 @@ export type CleanupRunDto_Serialize = {
 	journaled: boolean,
 };
 
+export type CpuHardwareDto = CpuHardwareDto_Serialize | CpuHardwareDto_Deserialize;
+
+export type CpuHardwareDto_Deserialize = {
+	name: string,
+	physicalCores?: number | null,
+	logicalProcessors?: number | null,
+	maxClockMhz?: number | null,
+};
+
+export type CpuHardwareDto_Serialize = {
+	name: string,
+	physicalCores: number | null,
+	logicalProcessors: number | null,
+	maxClockMhz: number | null,
+};
+
 export type CpuSample = CpuSample_Serialize | CpuSample_Deserialize;
 
 export type CpuSample_Deserialize = {
@@ -232,6 +253,20 @@ export type CpuSample_Serialize = {
 	windowMs: number,
 	/**  API do sistema que originou o dado. */
 	source: string,
+};
+
+export type DiskHardwareDto = DiskHardwareDto_Serialize | DiskHardwareDto_Deserialize;
+
+export type DiskHardwareDto_Deserialize = {
+	model: string,
+	sizeBytes?: number | null,
+	mediaType?: string | null,
+};
+
+export type DiskHardwareDto_Serialize = {
+	model: string,
+	sizeBytes: number | null,
+	mediaType: string | null,
 };
 
 /**  Resultado de uma tentativa de encerrar um processo. */
@@ -323,6 +358,47 @@ export type GpuDto_Deserialize = {
 export type GpuDto_Serialize = {
 	utilization: Reading_Serialize,
 	source: string,
+};
+
+export type GpuHardwareDto = GpuHardwareDto_Serialize | GpuHardwareDto_Deserialize;
+
+export type GpuHardwareDto_Deserialize = {
+	name: string,
+	driverVersion?: string | null,
+};
+
+export type GpuHardwareDto_Serialize = {
+	name: string,
+	driverVersion: string | null,
+};
+
+/**  Descrição do equipamento como o Windows informa (WMI). Só leitura. */
+export type HardwareDto = HardwareDto_Serialize | HardwareDto_Deserialize;
+
+/**  Descrição do equipamento como o Windows informa (WMI). Só leitura. */
+export type HardwareDto_Deserialize = {
+	cpus: CpuHardwareDto_Deserialize[],
+	gpus: GpuHardwareDto_Deserialize[],
+	memoryModules: MemoryModuleDto_Deserialize[],
+	disks: DiskHardwareDto_Deserialize[],
+	boardManufacturer?: string | null,
+	boardProduct?: string | null,
+	biosVersion?: string | null,
+	osCaption?: string | null,
+	osVersion?: string | null,
+};
+
+/**  Descrição do equipamento como o Windows informa (WMI). Só leitura. */
+export type HardwareDto_Serialize = {
+	cpus: CpuHardwareDto_Serialize[],
+	gpus: GpuHardwareDto_Serialize[],
+	memoryModules: MemoryModuleDto_Serialize[],
+	disks: DiskHardwareDto_Serialize[],
+	boardManufacturer: string | null,
+	boardProduct: string | null,
+	biosVersion: string | null,
+	osCaption: string | null,
+	osVersion: string | null,
 };
 
 /**  Um aplicativo instalado (só leitura). O tamanho é a estimativa que o próprio instalador informa. */
@@ -419,6 +495,20 @@ export type MemoryDto_Serialize = {
 	usedBytes: number | null,
 	totalBytes: number | null,
 	source: string | null,
+};
+
+export type MemoryModuleDto = MemoryModuleDto_Serialize | MemoryModuleDto_Deserialize;
+
+export type MemoryModuleDto_Deserialize = {
+	capacityBytes: number | null,
+	speedMhz?: number | null,
+	manufacturer?: string | null,
+};
+
+export type MemoryModuleDto_Serialize = {
+	capacityBytes: number | null,
+	speedMhz: number | null,
+	manufacturer: string | null,
 };
 
 /**  Um motivo da avaliação de pressão. `code`: `commit_high`, `low_available` ou `heavy_paging`. */

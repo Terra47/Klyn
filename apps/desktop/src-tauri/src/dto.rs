@@ -722,6 +722,101 @@ impl From<klyn_services::residue_scan::Residue> for ResidueDto {
     }
 }
 
+/// Descrição do equipamento como o Windows informa (WMI). Só leitura.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct HardwareDto {
+    pub cpus: Vec<CpuHardwareDto>,
+    pub gpus: Vec<GpuHardwareDto>,
+    pub memory_modules: Vec<MemoryModuleDto>,
+    pub disks: Vec<DiskHardwareDto>,
+    pub board_manufacturer: Option<String>,
+    pub board_product: Option<String>,
+    pub bios_version: Option<String>,
+    pub os_caption: Option<String>,
+    pub os_version: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CpuHardwareDto {
+    pub name: String,
+    pub physical_cores: Option<u32>,
+    pub logical_processors: Option<u32>,
+    pub max_clock_mhz: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GpuHardwareDto {
+    pub name: String,
+    pub driver_version: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryModuleDto {
+    pub capacity_bytes: f64,
+    pub speed_mhz: Option<u32>,
+    pub manufacturer: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DiskHardwareDto {
+    pub model: String,
+    pub size_bytes: Option<f64>,
+    pub media_type: Option<String>,
+}
+
+impl From<klyn_platform::model::HardwareInfo> for HardwareDto {
+    fn from(h: klyn_platform::model::HardwareInfo) -> Self {
+        Self {
+            cpus: h
+                .cpus
+                .into_iter()
+                .map(|c| CpuHardwareDto {
+                    name: c.name,
+                    physical_cores: c.physical_cores,
+                    logical_processors: c.logical_processors,
+                    max_clock_mhz: c.max_clock_mhz,
+                })
+                .collect(),
+            gpus: h
+                .gpus
+                .into_iter()
+                .map(|g| GpuHardwareDto {
+                    name: g.name,
+                    driver_version: g.driver_version,
+                })
+                .collect(),
+            memory_modules: h
+                .memory_modules
+                .into_iter()
+                .map(|m| MemoryModuleDto {
+                    capacity_bytes: m.capacity_bytes as f64,
+                    speed_mhz: m.speed_mhz,
+                    manufacturer: m.manufacturer,
+                })
+                .collect(),
+            disks: h
+                .disks
+                .into_iter()
+                .map(|d| DiskHardwareDto {
+                    model: d.model,
+                    size_bytes: d.size_bytes.map(|b| b as f64),
+                    media_type: d.media_type,
+                })
+                .collect(),
+            board_manufacturer: h.board_manufacturer,
+            board_product: h.board_product,
+            bios_version: h.bios_version,
+            os_caption: h.os_caption,
+            os_version: h.os_version,
+        }
+    }
+}
+
 /// Um item que inicia com o Windows (só leitura).
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]

@@ -6,9 +6,9 @@ mod platform;
 use dto::{
     ActivityDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
     CleanupReviewItemDto, CleanupRunDto, CpuSample, EndOutcomeDto, EndReviewDto, FindingDto,
-    GpuDto, InstalledAppDto, MemoryDetailDto, MemoryDto, ProcessDto, QuarantineItemDto, Reading,
-    ResidueDto, ServiceDto, Snapshot, StartupImpactDto, StartupItemDto, StorageStatusDto,
-    UninstallReviewDto, UsageReportDto, VolumeDto,
+    GpuDto, HardwareDto, InstalledAppDto, MemoryDetailDto, MemoryDto, ProcessDto,
+    QuarantineItemDto, Reading, ResidueDto, ServiceDto, Snapshot, StartupImpactDto, StartupItemDto,
+    StorageStatusDto, UninstallReviewDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -300,6 +300,18 @@ async fn list_startup_items() -> Result<Vec<StartupItemDto>, String> {
             dto
         })
         .collect())
+}
+
+/// Descrição do equipamento (CPU, GPU, memória, discos, placa, BIOS, sistema). Só leitura.
+/// A consulta ao WMI é lenta na primeira vez, por isso roda fora da interface.
+#[tauri::command]
+#[specta::specta]
+async fn get_hardware() -> Result<HardwareDto, String> {
+    tauri::async_runtime::spawn_blocking(|| platform::hardware_source().hardware())
+        .await
+        .map_err(|e| e.to_string())?
+        .map(HardwareDto::from)
+        .map_err(|e| e.to_string())
 }
 
 /// Pede ao Windows um ponto de restauração (administrador, UAC). Só é chamado depois que o
@@ -1363,6 +1375,7 @@ fn builder() -> Builder<tauri::Wry> {
         set_service_start_mode,
         restore_service_start_mode,
         set_startup_item_enabled,
+        get_hardware,
         create_restore_point,
         review_uninstall_app,
         uninstall_app,

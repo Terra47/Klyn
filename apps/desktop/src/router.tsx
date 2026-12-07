@@ -16,6 +16,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Gallery } from "./pages/Gallery";
 import { MemoryPage } from "./pages/MemoryPage";
 import { ModulePage } from "./pages/ModulePage";
+import { ToolsPage } from "./pages/ToolsPage";
 import { PerformancePage } from "./pages/PerformancePage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StartupPage } from "./pages/StartupPage";
@@ -88,7 +89,9 @@ const moduleRoutes = MODULES.filter((m) => m.id !== "dashboard").map((m) =>
               ? StartupPage
               : m.id === "apps"
                 ? AppsPage
-                : () => <ModulePage id={m.id as ModuleId} />,
+                : m.id === "tools"
+                  ? ToolsPage
+                  : () => <ModulePage id={m.id as ModuleId} />,
   }),
 );
 
