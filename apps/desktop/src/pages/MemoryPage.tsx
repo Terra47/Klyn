@@ -40,6 +40,9 @@ function Stat({
         )}
       </p>
       <p className="mt-1 text-xs text-muted">{hint}</p>
+      {v == null && reading?.unavailableReason && (
+        <p className="mt-2 break-words text-xs text-muted">{reading.unavailableReason}</p>
+      )}
     </div>
   );
 }
@@ -223,6 +226,11 @@ export function MemoryPage() {
                 )}
               </p>
               <p className="mt-1 text-xs text-muted">{t("memory.pagingWhy")}</p>
+              {paging == null && detail.pagesInputPerSec.unavailableReason && (
+                <p className="mt-2 break-words text-xs text-muted">
+                  {detail.pagesInputPerSec.unavailableReason}
+                </p>
+              )}
             </div>
           </div>
 

@@ -52,6 +52,9 @@ jobs:
       - name: testes (sem o shell Tauri)
         if: runner.os == 'Windows'
         run: cargo test --workspace --exclude klyn-desktop
+      - name: Diagnóstico dos leitores no Windows (saída visível)
+        if: runner.os == 'Windows'
+        run: cargo test -p klyn-platform-windows --test windows_smoke --test windows_readonly -- --nocapture --test-threads=1
       - name: Tipos TypeScript gerados estão atualizados
         if: runner.os == 'Linux'
         run: git diff --exit-code -- apps/desktop/src/bindings.ts

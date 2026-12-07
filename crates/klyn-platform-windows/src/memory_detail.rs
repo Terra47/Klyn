@@ -4,8 +4,9 @@
 //! de paginação só existe entre duas coletas.
 
 use klyn_platform::model::{Access, MemoryDetail};
-use klyn_platform::{MemoryDetailSource, PlatformError};
+use klyn_platform::{MemoryDetailSource, PlatformError, ProcessSource};
 use std::time::Duration;
+use std::time::Instant;
 use windows::core::{w, PCWSTR};
 use windows::Win32::System::Performance::{
     PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterValue,
@@ -109,6 +110,8 @@ impl MemoryDetailSource for WindowsMemoryDetail {
         let page = info.PageSize as u64;
         let pages = |n: usize| (n as u64).saturating_mul(page);
 
+        let reads_before = crate::ntmem::page_reads_total();
+        let started = Instant::now();
         let counters = open_query().map(|q| {
             let standby = [
                 add_counter(&q, w!("\\Memory\\Standby Cache Reserve Bytes")),
@@ -152,6 +155,68 @@ impl MemoryDetailSource for WindowsMemoryDetail {
             ),
         };
 
+        // Alternativas quando os contadores do PDH não existem ou não respondem
+        // (ex.: 0xC0000BB8 com contadores desativados). Cada uma vem do kernel ou da lista de
+        // processos e o motivo das duas falhas fica junto, nunca escondido.
+        let both = |pdh: &Access<u64>, other: String| match pdh {
+            Access::Unavailable { reason } => format!("PDH: {reason}; alternativa: {other}"),
+            _ => other,
+        };
+        let lists = if [&standby, &modified, &free]
+            .iter()
+            .any(|a| !matches!(a, Access::Available(_)))
+        {
+            Some(crate::ntmem::memory_lists())
+        } else {
+            None
+        };
+        let from_lists = |pdh: Access<u64>, pick: fn(&crate::ntmem::MemoryLists) -> u64| {
+            if matches!(pdh, Access::Available(_)) {
+                return pdh;
+            }
+            match &lists {
+                Some(Ok(l)) => Access::Available(pick(l).saturating_mul(page)),
+                Some(Err(e)) => Access::Unavailable {
+                    reason: both(&pdh, e.clone()),
+                },
+                None => pdh,
+            }
+        };
+        let standby = from_lists(standby, |l| l.standby_pages);
+        let modified = from_lists(modified, |l| l.modified_pages);
+        let free = from_lists(free, |l| l.free_and_zero_pages);
+
+        let compressed = if matches!(compressed, Access::Available(_)) {
+            compressed
+        } else {
+            match compressed_from_processes() {
+                Ok(v) => Access::Available(v),
+                Err(e) => Access::Unavailable {
+                    reason: both(&compressed, e),
+                },
+            }
+        };
+
+        let paging = if matches!(paging, Access::Available(_)) {
+            paging
+        } else {
+            let secs = started.elapsed().as_secs_f64();
+            match (reads_before, crate::ntmem::page_reads_total()) {
+                (Ok(a), Ok(b)) if secs > 0.0 && b >= a => Access::Available((b - a) as f64 / secs),
+                (Err(e), _) | (_, Err(e)) => Access::Unavailable {
+                    reason: match &paging {
+                        Access::Unavailable { reason } => {
+                            format!("PDH: {reason}; alternativa: {e}")
+                        }
+                        _ => e,
+                    },
+                },
+                _ => Access::Unavailable {
+                    reason: "leituras de paginação sem variação válida".into(),
+                },
+            }
+        };
+
         Ok(MemoryDetail {
             physical_total_bytes: pages(info.PhysicalTotal),
             available_bytes: pages(info.PhysicalAvailable),
@@ -166,7 +231,40 @@ impl MemoryDetailSource for WindowsMemoryDetail {
             free_bytes: free,
             compressed_bytes: compressed,
             pages_input_per_sec: paging,
-            source: "GetPerformanceInfo + PDH \\Memory".into(),
+            source: "GetPerformanceInfo + PDH \\Memory (alternativa: kernel)".into(),
         })
+    }
+}
+
+/// Tamanho do armazenamento comprimido = conjunto de trabalho do processo "Memory Compression".
+fn compressed_from_processes() -> Result<u64, String> {
+    let procs = crate::processes::WindowsProcesses
+        .processes()
+        .map_err(|e| e.to_string())?;
+    // A lista foi lida com sucesso e não tem o processo: a compressão de memória não está
+    // ativa neste Windows (ex.: Windows Server), então não há nada comprimido.
+    let Some(p) = procs
+        .iter()
+        .find(|p| p.image_name.eq_ignore_ascii_case("Memory Compression"))
+    else {
+        return Ok(0);
+    };
+    match &p.working_set_bytes {
+        Access::Available(v) => Ok(*v),
+        Access::Denied => Err("acesso negado ao processo Memory Compression".into()),
+        Access::Unavailable { reason } => Err(reason.clone()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[allow(clippy::unwrap_used, clippy::expect_used)]
+    fn compressed_size_comes_from_the_process_list() {
+        // Em Windows sem compressão de memória (Server) o resultado é 0; com ela, é maior que 0.
+        let v = compressed_from_processes().expect("lista de processos");
+        eprintln!("memória comprimida (alternativa): {v} bytes");
     }
 }

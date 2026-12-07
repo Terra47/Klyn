@@ -108,12 +108,23 @@ fn memory_detail_is_coherent() {
     assert!(d.available_bytes <= d.physical_total_bytes);
     assert!(d.commit_limit_bytes >= d.commit_total_bytes);
     assert!(d.commit_peak_bytes >= d.commit_total_bytes);
-    // Contadores podem faltar (runner, idioma), mas nunca viram zero inventado.
-    if let Access::Available(standby) = d.standby_bytes {
-        assert!(standby <= d.physical_total_bytes);
+    // Estrito: contadores que não funcionam aqui também não funcionam para a pessoa.
+    // A mensagem mostra o motivo exato devolvido pelo Windows.
+    eprintln!("detalhe de memória: {d:#?}");
+    for (name, v) in [
+        ("standby", &d.standby_bytes),
+        ("modificada", &d.modified_bytes),
+        ("livre", &d.free_bytes),
+        ("comprimida", &d.compressed_bytes),
+    ] {
+        match v {
+            Access::Available(b) => assert!(*b <= d.physical_total_bytes, "{name} maior que a RAM"),
+            other => panic!("{name} indisponível: {other:?}"),
+        }
     }
-    if let Access::Available(rate) = d.pages_input_per_sec {
-        assert!(rate >= 0.0);
+    match &d.pages_input_per_sec {
+        Access::Available(rate) => assert!(*rate >= 0.0),
+        other => panic!("leituras da paginação indisponíveis: {other:?}"),
     }
 }
 
