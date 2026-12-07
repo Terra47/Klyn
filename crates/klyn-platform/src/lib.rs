@@ -225,4 +225,27 @@ mod command_line_tests {
         assert_eq!(split_command_line(r#""" /x"#), None);
         assert_eq!(split_command_line("foo.exebar /x"), None);
     }
+
+    /// Entradas aleatórias (determinísticas) nunca podem causar pânico.
+    #[test]
+    fn random_command_lines_never_panic() {
+        let mut seed: u64 = 0x1234_5678_9ABC_DEF1;
+        let alphabet: Vec<char> = "\"' %\\:/.exeABC$~()\u{e9}".chars().collect();
+        for _ in 0..3000 {
+            let mut s = String::new();
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let len = (seed >> 40) as usize % 120;
+            for _ in 0..len {
+                seed = seed
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                s.push(alphabet[(seed >> 33) as usize % alphabet.len()]);
+            }
+            let _ = split_command_line(&s);
+            let _ = expand_env_vars(&s);
+            let _ = exe_of_command(&s);
+        }
+    }
 }

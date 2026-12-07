@@ -147,4 +147,31 @@ mod tests {
         assert!(proc_stat("garbage").is_none());
         assert!(proc_stat("1 (x) S 1").is_none());
     }
+
+    /// Entradas aleatórias (determinísticas) nunca podem causar pânico.
+    #[test]
+    fn random_input_never_panics() {
+        let mut seed: u64 = 0x9E37_79B9_7F4A_7C15;
+        let alphabet: Vec<char> = "() 0123456789abcS\n-.:\u{e9}".chars().collect();
+        for _ in 0..3000 {
+            let mut s = String::new();
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let len = (seed >> 40) as usize % 200;
+            for _ in 0..len {
+                seed = seed
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                s.push(alphabet[(seed >> 33) as usize % alphabet.len()]);
+            }
+            let _ = cpu_times(&s);
+            let _ = memory(&s);
+            let _ = uptime_seconds(&s);
+            let _ = proc_stat(&s);
+            let _ = proc_stat(&format!(
+                "1 ({s}) S 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
+            ));
+        }
+    }
 }

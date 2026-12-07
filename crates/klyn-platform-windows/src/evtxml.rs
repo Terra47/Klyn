@@ -116,4 +116,28 @@ mod tests {
         let x = "<Event x><System><Provider Name='A &amp; B'/><EventID>1</EventID><Level>2</Level><TimeCreated SystemTime='t'/></System></Event>";
         assert_eq!(parse_events("Application", x)[0].provider, "A & B");
     }
+
+    /// Entradas aleatórias (determinísticas) nunca podem causar pânico.
+    #[test]
+    fn random_input_never_panics() {
+        let mut seed: u64 = 0x9E37_79B9_7F4A_7C15;
+        let alphabet: Vec<char> = "<>/='\" ()0123456789abcZ&;-\n\t\u{e9}\u{1F600}"
+            .chars()
+            .collect();
+        for _ in 0..2000 {
+            let mut s = String::new();
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let len = (seed >> 40) as usize % 200;
+            for _ in 0..len {
+                seed = seed
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                s.push(alphabet[(seed >> 33) as usize % alphabet.len()]);
+            }
+            let _ = parse_events("System", &s);
+            let _ = parse_events("System", &format!("<Event {s}</System>"));
+        }
+    }
 }

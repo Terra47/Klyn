@@ -904,13 +904,15 @@ Cliente:
 
 ### FASE 11 — Auditoria, testes e otimização · M
 
+> **Modo autônomo (2026-12-07):** feito só o que posso fazer sozinho: revisão interna (não substitui a auditoria externa), testes de robustez e licenças. Auditoria externa, testes de carga e acessibilidade em Windows real dependem da Terra.
+
 - [ ] Auditoria de segurança externa (contratar — **perguntar** orçamento)
 - [ ] Correção de todos os achados críticos e altos
 - [ ] Testes de carga (discos grandes, muitos processos)
 - [ ] Perfil de consumo e otimização
 - [ ] Revisão de acessibilidade
-- [ ] Revisão de privacidade (nenhum dado sai sem consentimento)
-- [ ] Revisão de licenças de todas as dependências
+- [x] Revisão de privacidade (nenhum dado sai sem consentimento): revisão interna em `docs/security/auditoria-interna.md` (sem rede no código, CSP restrita, sem telemetria)
+- [x] Revisão de licenças de todas as dependências Rust (`docs/security/licencas-dependencias.md`; sem GPL/AGPL; MPL-2.0 só como biblioteca). Dependências npm: conferência por `cargo-deny` não cobre; pendente conferir `package.json` (Radix, TanStack, i18next, React, uPlot, lucide: MIT/ISC; Geist: OFL)
 - [ ] **Portão da Fase 11 — aprovação do Terra**
 - [ ] **PORTÃO 3 — auditoria externa concluída**
 
@@ -1067,3 +1069,4 @@ Antes das fases seguintes:
 | 1.52 | 2026-12-07 | Fase 8 implementada (modo autônomo): hardware, discos, eventos, bateria, relatório, instruções SFC/DISM; Monitor de Confiabilidade parcial | Claude |
 | 1.53 | 2026-12-07 | Fase 9 (parte local): backup de preferências, plano e rascunho da API da nuvem; resto depende da Terra | Claude |
 | 1.54 | 2026-12-07 | Fase 10 (parcial): `klyn-platform-linux` com métricas e processos de /proc | Claude |
+| 1.55 | 2026-12-07 | Fase 11 (revisão interna): unsafe, privacidade, licenças, testes de robustez | Claude |
