@@ -104,6 +104,10 @@ export const commands = {
 	residueCandidates: () => typedError<ResidueDto_Serialize[], string>(__TAURI_INVOKE("residue_candidates")),
 	/**  Pastas que provavelmente sobraram de um app recém-desinstalado. Só leitura; nada é apagado. */
 	appResidues: (appName: string, installLocation: string | null) => typedError<ResidueDto_Serialize[], string>(__TAURI_INVOKE("app_residues", { appName, installLocation })),
+	/**  O Klyn está configurado para abrir sempre como administrador (neste usuário)? */
+	getRunAsAdmin: () => typedError<boolean, string>(__TAURI_INVOKE("get_run_as_admin")),
+	/**  Liga ou desliga "executar sempre como administrador". Vale na próxima abertura. */
+	setRunAsAdmin: (enabled: boolean) => typedError<null, string>(__TAURI_INVOKE("set_run_as_admin", { enabled })),
 };
 
 /* Types */

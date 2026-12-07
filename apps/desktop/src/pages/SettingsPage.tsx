@@ -119,6 +119,50 @@ function IntroSetting() {
   );
 }
 
+function AdminSetting() {
+  const { t } = useTranslation();
+  const [mode, setMode] = useState<"normal" | "admin">("normal");
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    void commands.getRunAsAdmin().then((r) => {
+      if (r.status === "ok") setMode(r.data ? "admin" : "normal");
+    });
+  }, []);
+
+  const change = async (next: "normal" | "admin") => {
+    const previous = mode;
+    setMode(next);
+    setError(false);
+    const r = await commands.setRunAsAdmin(next === "admin");
+    if (r.status === "error") {
+      setMode(previous);
+      setError(true);
+    }
+  };
+
+  return (
+    <div className="flex max-w-md flex-col gap-2 text-sm">
+      <span className="text-muted">{t("settings.admin")}</span>
+      <SegmentedControl
+        label={t("settings.admin")}
+        options={[
+          { value: "normal", label: t("settings.adminModes.normal") },
+          { value: "admin", label: t("settings.adminModes.admin") },
+        ]}
+        value={mode}
+        onValueChange={(m) => void change(m)}
+      />
+      <span className="text-muted">{t("settings.adminHelp")}</span>
+      {error && (
+        <p role="alert" className="text-text">
+          {t("settings.adminError")}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function SettingsPage() {
   const { t } = useTranslation();
   return (
@@ -135,6 +179,8 @@ export function SettingsPage() {
       </div>
 
       <IntroSetting />
+
+      <AdminSetting />
 
       <DestinationSelect />
       <QuarantineSelect />

@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 function motion(reduce: boolean) {
@@ -37,6 +37,23 @@ describe("Intro", () => {
     });
     expect(state.isIntroActive()).toBe(false);
     expect(container.firstChild).toBeNull();
+  });
+
+  it("clique e teclas não pulam a intro", async () => {
+    motion(false);
+    const { Intro, state } = await load();
+    const { container } = render(<Intro />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    fireEvent.pointerDown(container.firstChild as Element);
+    fireEvent.click(container.firstChild as Element);
+    for (const key of ["Escape", " ", "Enter", "a"]) fireEvent.keyDown(window, { key });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(state.isIntroActive()).toBe(true);
+    expect(container.firstChild).not.toBeNull();
   });
 
   it("com Desligada escolhida, não cobre a tela", async () => {

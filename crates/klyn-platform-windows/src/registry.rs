@@ -1,12 +1,13 @@
-//! Acesso mínimo ao registro: leitura em geral; escrita só de um valor binário em HKCU
-//! (`set_binary_hkcu`), usada para ativar/desativar itens de inicialização.
+//! Acesso mínimo ao registro: leitura em geral; escrita só em HKCU: valor binário
+//! (`set_binary_hkcu`, itens de inicialização) e valor de texto (`set_string_hkcu`/`delete_value_hkcu`,
+//! sinalizador "executar como administrador" do próprio Klyn).
 
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{ERROR_MORE_DATA, ERROR_SUCCESS};
 use windows::Win32::System::Registry::{
-    RegCloseKey, RegCreateKeyExW, RegEnumKeyExW, RegEnumValueW, RegOpenKeyExW, RegQueryValueExW,
-    RegSetValueExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE,
-    KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_BINARY, REG_DWORD, REG_EXPAND_SZ,
+    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegEnumKeyExW, RegEnumValueW, RegOpenKeyExW,
+    RegQueryValueExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ,
+    KEY_SET_VALUE, KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_BINARY, REG_DWORD, REG_EXPAND_SZ,
     REG_OPTION_NON_VOLATILE, REG_SZ, REG_VALUE_TYPE,
 };
 
@@ -219,5 +220,74 @@ fn set_binary(root: HKEY, path: &str, name: &str, data: &[u8]) -> Result<(), Str
         Ok(())
     } else {
         Err(format!("não foi possível gravar o valor ({})", set.0))
+    }
+}
+
+/// Grava um valor de texto (REG_SZ) em HKEY_CURRENT_USER, criando a chave se faltar.
+pub fn set_string_hkcu(path: &str, name: &str, value: &str) -> Result<(), String> {
+    let path_w = wide(path);
+    let mut key = HKEY::default();
+    // SAFETY: `path_w` terminada em zero; `key` recebe a chave aberta/criada.
+    let status = unsafe {
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            PCWSTR(path_w.as_ptr()),
+            None,
+            PCWSTR::null(),
+            REG_OPTION_NON_VOLATILE,
+            KEY_SET_VALUE,
+            None,
+            &mut key,
+            None,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return Err(format!("não foi possível abrir a chave ({})", status.0));
+    }
+    let name_w = wide(name);
+    let value_w = wide(value);
+    let bytes: Vec<u8> = value_w.iter().flat_map(|c| c.to_le_bytes()).collect();
+    // SAFETY: `key` válido; `name_w` terminada em zero; `bytes` vive durante a chamada.
+    let set = unsafe { RegSetValueExW(key, PCWSTR(name_w.as_ptr()), None, REG_SZ, Some(&bytes)) };
+    // SAFETY: `key` foi aberta acima e só é fechada aqui.
+    let _ = unsafe { RegCloseKey(key) };
+    if set == ERROR_SUCCESS {
+        Ok(())
+    } else {
+        Err(format!("não foi possível gravar o valor ({})", set.0))
+    }
+}
+
+/// Apaga um valor de HKEY_CURRENT_USER. Valor que não existe conta como sucesso.
+pub fn delete_value_hkcu(path: &str, name: &str) -> Result<(), String> {
+    let Some(key) = Key::open_for_write(path) else {
+        return Ok(());
+    };
+    let name_w = wide(name);
+    // SAFETY: `key.0` é uma chave aberta com KEY_SET_VALUE; `name_w` terminada em zero.
+    let status = unsafe { RegDeleteValueW(key.0, PCWSTR(name_w.as_ptr())) };
+    if status == ERROR_SUCCESS || status == windows::Win32::Foundation::ERROR_FILE_NOT_FOUND {
+        Ok(())
+    } else {
+        Err(format!("não foi possível apagar o valor ({})", status.0))
+    }
+}
+
+impl Key {
+    /// Abre uma chave de HKEY_CURRENT_USER para gravar/apagar valores (None se ela não existe).
+    fn open_for_write(path: &str) -> Option<Key> {
+        let path_w = wide(path);
+        let mut out = HKEY::default();
+        // SAFETY: `path_w` terminada em zero; `out` recebe a chave aberta.
+        let status = unsafe {
+            RegOpenKeyExW(
+                HKEY_CURRENT_USER,
+                PCWSTR(path_w.as_ptr()),
+                None,
+                KEY_SET_VALUE,
+                &mut out,
+            )
+        };
+        (status == ERROR_SUCCESS).then_some(Key(out))
     }
 }

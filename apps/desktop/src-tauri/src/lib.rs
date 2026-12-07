@@ -997,6 +997,37 @@ async fn set_cleanup_destination(
         .map_err(|e| e.to_string())
 }
 
+/// O Klyn está configurado para abrir sempre como administrador (neste usuário)?
+#[tauri::command]
+#[specta::specta]
+async fn get_run_as_admin() -> Result<bool, String> {
+    #[cfg(windows)]
+    {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        Ok(klyn_platform_windows::run_as_admin_enabled(
+            &exe.to_string_lossy(),
+        ))
+    }
+    #[cfg(not(windows))]
+    Ok(false)
+}
+
+/// Liga ou desliga "executar sempre como administrador". Vale na próxima abertura.
+#[tauri::command]
+#[specta::specta]
+async fn set_run_as_admin(enabled: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        klyn_platform_windows::set_run_as_admin(&exe.to_string_lossy(), enabled)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = enabled;
+        Err("disponível só no Windows".to_owned())
+    }
+}
+
 /// Mede as categorias de limpeza documentadas (só leitura; nada é apagado).
 #[tauri::command]
 #[specta::specta]
@@ -1437,7 +1468,9 @@ fn builder() -> Builder<tauri::Wry> {
         quarantine_list,
         quarantine_restore,
         residue_candidates,
-        app_residues
+        app_residues,
+        get_run_as_admin,
+        set_run_as_admin
     ])
 }
 

@@ -647,7 +647,12 @@ export const en: Messages = {
     theme: "Theme",
     intro: "Opening animation",
     introHelp:
-      "The opening shows the logo and the disc with the real usage of this computer. A click or a key skips it.",
+      "The opening shows the logo and the disc with the real usage of this computer. It is mandatory and cannot be skipped.",
+    admin: "Run mode",
+    adminModes: { normal: "Normal", admin: "Always as administrator" },
+    adminHelp:
+      "In normal mode Klyn asks for permission only when it needs it. As administrator, more readings and adjustments that Windows protects work (temperatures, disk health, services), but Klyn starts with high permissions and Windows asks for confirmation every time it opens. Applies the next time Klyn opens.",
+    adminError: "Could not save this option. The previous one was kept.",
     introModes: { full: "Full", short: "Short", off: "Off" },
     languages: { "pt-BR": "Português (Brasil)", en: "English" },
     quarantine: "Quarantine period",

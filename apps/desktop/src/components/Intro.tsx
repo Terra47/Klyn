@@ -47,9 +47,13 @@ export function Intro() {
     let shrinkAt: number | null = null;
     let raf = 0;
 
-    const skip = () => finishIntro();
-    window.addEventListener("keydown", skip);
-    window.addEventListener("pointerdown", skip);
+    // A intro é obrigatória: não há como pular. Teclas não chegam ao app que está por baixo
+    // (a janela continua podendo ser fechada pelo sistema, com Alt+F4 ou pelo botão de fechar).
+    const block = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener("keydown", block, true);
 
     const tick = (now: number) => {
       const t = (now - startedAt) / 1000 + startOffset;
@@ -77,8 +81,7 @@ export function Intro() {
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("keydown", skip);
-      window.removeEventListener("pointerdown", skip);
+      window.removeEventListener("keydown", block, true);
     };
   }, [active, short]);
 

@@ -655,7 +655,12 @@ export const ptBR = {
     theme: "Tema",
     intro: "Animação de abertura",
     introHelp:
-      "A abertura mostra o logo e o disco com o uso real do computador. Um clique ou uma tecla a pula.",
+      "A abertura mostra o logo e o disco com o uso real do computador. Ela é obrigatória e não pode ser pulada.",
+    admin: "Modo de execução",
+    adminModes: { normal: "Normal", admin: "Sempre como administrador" },
+    adminHelp:
+      "Em modo normal, o Klyn pede permissão só quando precisa. Como administrador, mais leituras e ajustes protegidos pelo Windows funcionam (temperaturas, saúde dos discos, serviços), mas o Klyn abre com permissões altas e o Windows pede confirmação a cada abertura. Vale na próxima vez que o Klyn abrir.",
+    adminError: "Não foi possível salvar esta opção. A anterior foi mantida.",
     introModes: { full: "Completa", short: "Curta", off: "Desligada" },
     languages: { "pt-BR": "Português (Brasil)", en: "English" },
     quarantine: "Prazo da quarentena",

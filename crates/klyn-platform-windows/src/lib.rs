@@ -31,6 +31,10 @@ mod publisher;
 mod registry;
 
 #[cfg(windows)]
+mod run_as_admin;
+#[cfg(windows)]
+pub use run_as_admin::{run_as_admin_enabled, set_run_as_admin};
+#[cfg(windows)]
 mod startup;
 #[cfg(windows)]
 pub use apps::{uninstall_app_safely, WindowsApps};
