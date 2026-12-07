@@ -837,6 +837,33 @@ pub struct DiskHealthDto {
     pub write_errors: Option<f64>,
     /// Códigos de aviso (`HighWear`, `IoErrors`...), traduzidos pela interface.
     pub notes: Vec<String>,
+    /// `good`, `caution`, `bad` ou `unknown` (Bom, Atenção, Ruim, sem dados).
+    pub verdict: String,
+    /// Por que o veredito não é "Bom" (códigos como `reallocated`, `wearHigh`).
+    pub reasons: Vec<String>,
+    /// O disco prevê falha (SMART), quando o Windows deixa ler.
+    pub predict_failure: Option<bool>,
+    pub reallocated_sectors: Option<f64>,
+    pub pending_sectors: Option<f64>,
+    pub uncorrectable_sectors: Option<f64>,
+    /// Tabela SMART completa (discos ATA/SATA), quando o Windows deixa ler.
+    pub smart: Vec<SmartAttrDto>,
+    /// Por que não há SMART: `needsAdmin`, `notAta` ou `unreadable`.
+    pub smart_note: Option<String>,
+}
+
+/// Um atributo SMART. Os valores vêm do disco, sem nenhuma conversão.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SmartAttrDto {
+    pub id: u32,
+    pub current: u32,
+    pub worst: u32,
+    /// Limite do fabricante; 0 = sem limite informado.
+    pub threshold: u32,
+    pub raw: f64,
+    /// O valor atual chegou ao limite: o disco diz que está no fim.
+    pub failing: bool,
 }
 
 impl From<klyn_platform::model::DiskHealthInfo> for DiskHealthDto {
@@ -861,15 +888,66 @@ impl From<klyn_platform::model::DiskHealthInfo> for DiskHealthDto {
         .into_iter()
         .map(|n| format!("{n:?}"))
         .collect();
+        use klyn_core::smart::{self, Facts};
+        // O SMART completa o que os contadores do Windows não trazem (temperatura, horas).
+        let temperature_c = d.temperature_c.or_else(|| {
+            smart::raw_of(&d.smart, smart::ID_TEMPERATURE)
+                .map(|r| (r & 0xFF) as u32)
+                .filter(|t| *t > 0 && *t < 125)
+        });
+        let power_on_hours = d
+            .power_on_hours
+            .or_else(|| smart::raw_of(&d.smart, smart::ID_POWER_ON_HOURS));
+        let (verdict, reasons) = smart::verdict(&Facts {
+            windows_status: match d.health {
+                S::Healthy => Some(0),
+                S::Warning => Some(1),
+                S::Unhealthy => Some(2),
+                S::Unknown => None,
+            },
+            predict_failure: d.predict_failure,
+            is_hdd: d.media_type.as_deref() == Some("HDD"),
+            wear_percent: d.wear_percent,
+            temperature_c,
+            read_errors: d.read_errors,
+            write_errors: d.write_errors,
+            attrs: d.smart.clone(),
+        });
         Self {
+            verdict: match verdict {
+                smart::Verdict::Good => "good",
+                smart::Verdict::Caution => "caution",
+                smart::Verdict::Bad => "bad",
+                smart::Verdict::Unknown => "unknown",
+            }
+            .to_owned(),
+            reasons: reasons.into_iter().map(|r| r.code().to_owned()).collect(),
+            predict_failure: d.predict_failure,
+            reallocated_sectors: smart::raw_of(&d.smart, smart::ID_REALLOCATED).map(|v| v as f64),
+            pending_sectors: smart::raw_of(&d.smart, smart::ID_PENDING).map(|v| v as f64),
+            uncorrectable_sectors: smart::raw_of(&d.smart, smart::ID_UNCORRECTABLE)
+                .map(|v| v as f64),
+            smart_note: d.smart_note.clone(),
+            smart: d
+                .smart
+                .iter()
+                .map(|a| SmartAttrDto {
+                    id: u32::from(a.id),
+                    current: u32::from(a.current),
+                    worst: u32::from(a.worst),
+                    threshold: u32::from(a.threshold),
+                    raw: a.raw as f64,
+                    failing: a.failing(),
+                })
+                .collect(),
             name: d.name,
             media_type: d.media_type,
             bus_type: d.bus_type,
             size_bytes: d.size_bytes.map(|b| b as f64),
             health: format!("{:?}", d.health),
-            temperature_c: d.temperature_c,
+            temperature_c,
             wear_percent: d.wear_percent,
-            power_on_hours: d.power_on_hours.map(|h| h as f64),
+            power_on_hours: power_on_hours.map(|h| h as f64),
             read_errors: d.read_errors.map(|e| e as f64),
             write_errors: d.write_errors.map(|e| e as f64),
             notes,

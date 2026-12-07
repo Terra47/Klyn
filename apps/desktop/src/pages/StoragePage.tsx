@@ -1,3 +1,4 @@
+import { DiskHealthPanel } from "./DiskHealthPanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -218,6 +219,8 @@ export function StoragePage() {
         )}
         <p className="mt-3 text-xs text-muted">{t("storage.readOnly")}</p>
       </section>
+
+      <DiskHealthPanel />
 
       <section aria-labelledby="limpeza" className="border-t border-border pt-6">
         <h2 id="limpeza" className="text-xs font-medium uppercase tracking-widest text-muted">

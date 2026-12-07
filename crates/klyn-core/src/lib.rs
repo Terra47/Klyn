@@ -17,6 +17,7 @@ pub mod process_cpu;
 pub mod quarantine;
 pub mod relief;
 pub mod residue;
+pub mod smart;
 pub mod temperature;
 
 pub use error::{CoreError, Result};

@@ -1,5 +1,4 @@
 import { BatteryPanel } from "./BatteryPanel";
-import { DiskHealthPanel } from "./DiskHealthPanel";
 import { EventsPanel } from "./EventsPanel";
 import { HardwarePanel } from "./HardwarePanel";
 import { RepairPanel } from "./RepairPanel";
@@ -14,7 +13,6 @@ export function ToolsPage() {
     <section className="flex flex-col gap-10">
       <PageTitle title={t("modules.tools.name")} lead={t("tools.intro")} />
       <HardwarePanel />
-      <DiskHealthPanel />
       <BatteryPanel />
       <EventsPanel />
       <RepairPanel />

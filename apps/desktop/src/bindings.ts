@@ -338,6 +338,19 @@ export type DiskHealthDto_Deserialize = {
 	writeErrors?: number | null,
 	/**  Códigos de aviso (`HighWear`, `IoErrors`...), traduzidos pela interface. */
 	notes: string[],
+	/**  `good`, `caution`, `bad` ou `unknown` (Bom, Atenção, Ruim, sem dados). */
+	verdict: string,
+	/**  Por que o veredito não é "Bom" (códigos como `reallocated`, `wearHigh`). */
+	reasons: string[],
+	/**  O disco prevê falha (SMART), quando o Windows deixa ler. */
+	predictFailure?: boolean | null,
+	reallocatedSectors?: number | null,
+	pendingSectors?: number | null,
+	uncorrectableSectors?: number | null,
+	/**  Tabela SMART completa (discos ATA/SATA), quando o Windows deixa ler. */
+	smart: SmartAttrDto[],
+	/**  Por que não há SMART: `needsAdmin`, `notAta` ou `unreadable`. */
+	smartNote?: string | null,
 };
 
 /**  Saúde de um disco como o Windows informa, com os avisos calculados pelo núcleo. */
@@ -355,6 +368,19 @@ export type DiskHealthDto_Serialize = {
 	writeErrors: number | null,
 	/**  Códigos de aviso (`HighWear`, `IoErrors`...), traduzidos pela interface. */
 	notes: string[],
+	/**  `good`, `caution`, `bad` ou `unknown` (Bom, Atenção, Ruim, sem dados). */
+	verdict: string,
+	/**  Por que o veredito não é "Bom" (códigos como `reallocated`, `wearHigh`). */
+	reasons: string[],
+	/**  O disco prevê falha (SMART), quando o Windows deixa ler. */
+	predictFailure: boolean | null,
+	reallocatedSectors: number | null,
+	pendingSectors: number | null,
+	uncorrectableSectors: number | null,
+	/**  Tabela SMART completa (discos ATA/SATA), quando o Windows deixa ler. */
+	smart: SmartAttrDto[],
+	/**  Por que não há SMART: `needsAdmin`, `notAta` ou `unreadable`. */
+	smartNote: string | null,
 };
 
 /**  Resultado de uma tentativa de encerrar um processo. */
@@ -822,6 +848,18 @@ export type ServiceDto_Serialize = {
 	reason: string | null,
 	/**  Estado que o serviço tinha antes de o Klyn mexer, se o Klyn já mexeu. */
 	savedMode: string | null,
+};
+
+/**  Um atributo SMART. Os valores vêm do disco, sem nenhuma conversão. */
+export type SmartAttrDto = {
+	id: number,
+	current: number,
+	worst: number,
+	/**  Limite do fabricante; 0 = sem limite informado. */
+	threshold: number,
+	raw: number | null,
+	/**  O valor atual chegou ao limite: o disco diz que está no fim. */
+	failing: boolean,
 };
 
 /**  Tudo o que o Painel mostra, num único pacote por amostra. */

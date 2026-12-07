@@ -225,6 +225,12 @@ pub struct DiskHealthInfo {
     pub power_on_hours: Option<u64>,
     pub read_errors: Option<u64>,
     pub write_errors: Option<u64>,
+    /// O disco prevê falha (SMART "PredictFailure"), quando o Windows deixa ler.
+    pub predict_failure: Option<bool>,
+    /// Tabela SMART completa (discos ATA/SATA), quando o Windows deixa ler.
+    pub smart: Vec<klyn_core::smart::SmartAttr>,
+    /// Por que não há tabela SMART: `needsAdmin`, `notAta` ou `unreadable`.
+    pub smart_note: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
