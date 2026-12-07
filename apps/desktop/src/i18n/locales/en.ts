@@ -260,6 +260,16 @@ export const en: Messages = {
     footnote:
       "Do not turn the computer off while it runs. These commands only fix Windows files; they do not delete your files.",
   },
+  backup: {
+    title: "Preferences backup",
+    help: "Saves language, theme and cleanup options to a file on your computer and restores them later. Does not include history or files. Permanent deletion is never restored: it must be turned on again by hand.",
+    export: "Save backup",
+    import: "Restore backup",
+    saved: "Backup saved (klyn-preferencias.json).",
+    restored: "Preferences restored.",
+    partial: "Some preferences could not be restored.",
+    invalid: "This file is not a valid Klyn backup.",
+  },
   diskHealth: {
     title: "Disk health",
     intro:

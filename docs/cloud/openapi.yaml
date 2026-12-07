@@ -1,0 +1,27 @@
+# RASCUNHO. Não implementado, não publicado. Serve só para discutir o contrato.
+openapi: 3.0.3
+info:
+  title: Klyn Cloud API (rascunho)
+  version: 0.0.0
+servers:
+  - url: https://api.exemplo.invalid/v1
+security:
+  - oidc: []
+paths:
+  /me:
+    get: { summary: Dados mínimos da conta, responses: { "200": { description: ok } } }
+    delete: { summary: Excluir a conta e todos os dados (LGPD), responses: { "204": { description: excluída } } }
+  /me/export:
+    get: { summary: Exportar todos os dados da conta, responses: { "200": { description: arquivo } } }
+  /devices:
+    get: { summary: Listar computadores vinculados, responses: { "200": { description: ok } } }
+  /devices/{id}:
+    delete: { summary: Desvincular computador, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { "204": { description: ok } } }
+  /backup:
+    get: { summary: Baixar backup cifrado de preferências, responses: { "200": { description: blob cifrado no cliente } } }
+    put: { summary: Enviar backup cifrado de preferências, responses: { "204": { description: ok } } }
+components:
+  securitySchemes:
+    oidc:
+      type: openIdConnect
+      openIdConnectUrl: https://id.exemplo.invalid/.well-known/openid-configuration

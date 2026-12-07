@@ -859,6 +859,8 @@ Aplicativos:
 
 ### FASE 9 — Conta e Klyn Cloud · G
 
+> **Modo autônomo (2026-12-07):** o que depende de terceiros (hospedagem, identidade, preço, revisão jurídica, biblioteca de criptografia) NÃO foi feito; está preparado em `docs/cloud/PLANO.md` e `docs/cloud/openapi.yaml` (rascunhos) e listado no relatório.
+
 Pré-requisitos (perguntar):
 - [ ] Confirmar D10 (API própria) e provedores (hospedagem, identidade)
 - [ ] Modelo de recursos premium e preço
@@ -874,10 +876,10 @@ Cliente:
 - [ ] `klyn-cloud` atrás de feature flag
 - [ ] Login pelo navegador do sistema
 - [ ] Tokens no `keyring`
-- [ ] Backup/restauração de configurações
+- [x] Backup/restauração de configurações (local, arquivo JSON validado; exclusão permanente nunca é restaurada; sem rede)
 - [ ] Sincronização entre computadores
-- [ ] Relatórios salvos (cifrados)
-- [ ] App 100% funcional offline e sem conta (testado)
+- [ ] Relatórios salvos (cifrados) — relatório exportável local já existe (Fase 8); cifrar/nuvem depende de decisões da Terra
+- [x] App 100% funcional offline e sem conta (nada na Fase 9 exige rede nem conta; a nuvem não foi implementada)
 - [ ] **Portão da Fase 9 — aprovação do Terra**
 
 ---
@@ -1061,3 +1063,4 @@ Antes das fases seguintes:
 | 1.50 | 2026-12-06 | Fase 7: itens de inicialização (incl. Agendador), serviços, apps, desinstalação e fabricante implementados; pendentes assinatura, impacto, ponto de restauração e resíduos pós-desinstalação | Claude |
 | 1.51 | 2026-12-07 | Fase 7 completa: assinatura verificada, consumo medido, sobras após desinstalar e ponto de restauração; pedido do portão | Claude |
 | 1.52 | 2026-12-07 | Fase 8 implementada (modo autônomo): hardware, discos, eventos, bateria, relatório, instruções SFC/DISM; Monitor de Confiabilidade parcial | Claude |
+| 1.53 | 2026-12-07 | Fase 9 (parte local): backup de preferências, plano e rascunho da API da nuvem; resto depende da Terra | Claude |

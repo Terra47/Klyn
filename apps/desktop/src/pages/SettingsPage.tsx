@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "../bindings";
 import { Select } from "../components/ui/Select";
+import { BackupPanel } from "./BackupPanel";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { ThemeToggle } from "../components/ThemeToggle";
 
@@ -112,6 +113,7 @@ export function SettingsPage() {
 
       <DestinationSelect />
       <QuarantineSelect />
+      <BackupPanel />
 
       <div className="flex flex-col gap-1 text-sm">
         <Link to="/componentes" className="w-fit text-text underline underline-offset-4">

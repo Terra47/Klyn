@@ -261,6 +261,16 @@ export const ptBR = {
     footnote:
       "Não desligue o computador durante a execução. Esses comandos só consertam arquivos do Windows; não apagam seus arquivos.",
   },
+  backup: {
+    title: "Backup das preferências",
+    help: "Salva idioma, tema e opções de limpeza num arquivo no seu computador e restaura depois. Não inclui histórico nem arquivos. A exclusão permanente nunca é restaurada: precisa ser ligada de novo à mão.",
+    export: "Salvar backup",
+    import: "Restaurar backup",
+    saved: "Backup salvo (klyn-preferencias.json).",
+    restored: "Preferências restauradas.",
+    partial: "Algumas preferências não puderam ser restauradas.",
+    invalid: "Este arquivo não é um backup válido do Klyn.",
+  },
   diskHealth: {
     title: "Saúde dos discos",
     intro:
