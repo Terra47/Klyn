@@ -1,4 +1,6 @@
 import { DiskHealthPanel } from "./DiskHealthPanel";
+import { SearchPanel } from "./SearchPanel";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -79,6 +81,7 @@ export function StoragePage() {
   const [destination, setDestination] = useState("quarantine");
   const permanent = destination === "permanent";
   const toast = useToast();
+  const [tab, setTab] = useState<"overview" | "search" | "clean">("overview");
 
   useEffect(() => {
     void commands.listVolumes().then((r) => {
@@ -193,124 +196,145 @@ export function StoragePage() {
     <section className="flex flex-col gap-10">
       <PageTitle title={t("modules.storage.name")} lead={t("storage.intro")} />
 
+      <SegmentedControl
+        label={t("storage.tabs.label")}
+        options={[
+          { value: "overview", label: t("storage.tabs.overview") },
+          { value: "search", label: t("storage.tabs.search") },
+          { value: "clean", label: t("storage.tabs.clean") },
+        ]}
+        value={tab}
+        onValueChange={setTab}
+      />
+
       {error && (
         <p role="alert" className="border-l-2 border-text pl-4 text-sm">
           {t("storage.error", { reason: error })}
         </p>
       )}
 
-      <section aria-labelledby="volumes" className="border-t border-border pt-6">
-        <h2 id="volumes" className="text-xs font-medium uppercase tracking-widest text-muted">
-          {t("storage.volumes")}
-        </h2>
-        {volumes === null ? (
-          <p className="mt-3 text-sm text-muted">{t("cpu.waiting")}</p>
-        ) : (
-          <ul className="mt-3 flex flex-wrap gap-3">
-            {volumes.map((v) => (
-              <li key={v.mount}>
-                <Button variant="secondary" disabled={running} onClick={() => void start(v.mount)}>
-                  {v.mount} · {formatBytes((v.totalBytes ?? 0) - (v.freeBytes ?? 0), locale)}{" "}
-                  {t("storage.used")}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-3 text-xs text-muted">{t("storage.readOnly")}</p>
-      </section>
-
-      <DiskHealthPanel />
-
-      <section aria-labelledby="limpeza" className="border-t border-border pt-6">
-        <h2 id="limpeza" className="text-xs font-medium uppercase tracking-widest text-muted">
-          {t("storage.cleanup.title")}
-        </h2>
-        <p className="mt-2 text-xs text-muted">{t("storage.cleanup.intro")}</p>
-        {categories === null ? (
-          <p className="mt-3 text-sm text-muted">{t("cpu.waiting")}</p>
-        ) : (
-          <ul className="mt-3 flex flex-col gap-3">
-            {categories.map((c) => (
-              <li key={c.id}>
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span>{t(`storage.cleanup.cat.${c.id}.name`)}</span>
-                  <span className="shrink-0 tabular-nums text-muted">
-                    {c.path === null
-                      ? t("cpu.unavailable")
-                      : `${formatBytes(c.bytes ?? 0, locale)} · ${t("storage.fileCount", { count: formatNumber(c.files ?? 0, locale) })}`}
-                  </span>
-                </div>
-                <p className="text-xs text-muted">{t(`storage.cleanup.cat.${c.id}.what`)}</p>
-                {c.path !== null && (
+      {tab === "overview" && (
+        <section aria-labelledby="volumes" className="border-t border-border pt-6">
+          <h2 id="volumes" className="text-xs font-medium uppercase tracking-widest text-muted">
+            {t("storage.volumes")}
+          </h2>
+          {volumes === null ? (
+            <p className="mt-3 text-sm text-muted">{t("cpu.waiting")}</p>
+          ) : (
+            <ul className="mt-3 flex flex-wrap gap-3">
+              {volumes.map((v) => (
+                <li key={v.mount}>
                   <Button
-                    variant="ghost"
-                    className="mt-1 px-2 py-1 text-xs"
-                    aria-expanded={open === c.id}
-                    onClick={() => void toggle(c.id)}
+                    variant="secondary"
+                    disabled={running}
+                    onClick={() => void start(v.mount)}
                   >
-                    {open === c.id
-                      ? t("storage.cleanup.hideItems")
-                      : t("storage.cleanup.showItems")}
+                    {v.mount} · {formatBytes((v.totalBytes ?? 0) - (v.freeBytes ?? 0), locale)}{" "}
+                    {t("storage.used")}
                   </Button>
-                )}
-                {open === c.id && (
-                  <div className="mt-1 border-l border-border pl-4">
-                    {items === null ? (
-                      <p className="text-xs text-muted">{t("cpu.waiting")}</p>
-                    ) : items.length === 0 ? (
-                      <p className="text-xs text-muted">{t("storage.cleanup.noItems")}</p>
-                    ) : (
-                      <>
-                        <ul className="flex flex-col gap-2">
-                          {items.map((i) => (
-                            <li key={i.path} className="flex items-center justify-between gap-3">
-                              <Checkbox
-                                label={`${i.name}${i.isDir ? " \\" : ""} · ${formatBytes(i.bytes ?? 0, locale)}`}
-                                checked={selected.has(i.path)}
-                                onCheckedChange={(v) =>
-                                  setSelected((prev) => {
-                                    const next = new Set(prev);
-                                    if (v) next.add(i.path);
-                                    else next.delete(i.path);
-                                    return next;
-                                  })
-                                }
-                                disabled={c.needsElevation && !permanent}
-                              />
-                            </li>
-                          ))}
-                        </ul>
-                        {c.needsElevation && !permanent ? (
-                          <p className="mt-2 text-xs text-muted">
-                            {t("storage.cleanup.needsPermanent")}
-                          </p>
-                        ) : (
-                          <Button
-                            className="mt-3"
-                            disabled={selected.size === 0}
-                            onClick={() => void startReview(c.id)}
-                          >
-                            {t("storage.cleanup.review", { count: selected.size })}
-                          </Button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
-                {(c.needsElevation || c.partial) && (
-                  <p className="text-xs text-muted">
-                    {c.needsElevation ? t("storage.cleanup.elevation") : ""}{" "}
-                    {c.partial ? t("storage.cleanup.partial") : ""}
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-xs text-muted">{t("storage.readOnly")}</p>
+        </section>
+      )}
 
-      {review && (
+      {tab === "overview" && <DiskHealthPanel />}
+
+      {tab === "search" && <SearchPanel />}
+
+      {tab === "clean" && (
+        <section aria-labelledby="limpeza" className="border-t border-border pt-6">
+          <h2 id="limpeza" className="text-xs font-medium uppercase tracking-widest text-muted">
+            {t("storage.cleanup.title")}
+          </h2>
+          <p className="mt-2 text-xs text-muted">{t("storage.cleanup.intro")}</p>
+          {categories === null ? (
+            <p className="mt-3 text-sm text-muted">{t("cpu.waiting")}</p>
+          ) : (
+            <ul className="mt-3 flex flex-col gap-3">
+              {categories.map((c) => (
+                <li key={c.id}>
+                  <div className="flex items-baseline justify-between gap-3 text-sm">
+                    <span>{t(`storage.cleanup.cat.${c.id}.name`)}</span>
+                    <span className="shrink-0 tabular-nums text-muted">
+                      {c.path === null
+                        ? t("cpu.unavailable")
+                        : `${formatBytes(c.bytes ?? 0, locale)} · ${t("storage.fileCount", { count: formatNumber(c.files ?? 0, locale) })}`}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted">{t(`storage.cleanup.cat.${c.id}.what`)}</p>
+                  {c.path !== null && (
+                    <Button
+                      variant="ghost"
+                      className="mt-1 px-2 py-1 text-xs"
+                      aria-expanded={open === c.id}
+                      onClick={() => void toggle(c.id)}
+                    >
+                      {open === c.id
+                        ? t("storage.cleanup.hideItems")
+                        : t("storage.cleanup.showItems")}
+                    </Button>
+                  )}
+                  {open === c.id && (
+                    <div className="mt-1 border-l border-border pl-4">
+                      {items === null ? (
+                        <p className="text-xs text-muted">{t("cpu.waiting")}</p>
+                      ) : items.length === 0 ? (
+                        <p className="text-xs text-muted">{t("storage.cleanup.noItems")}</p>
+                      ) : (
+                        <>
+                          <ul className="flex flex-col gap-2">
+                            {items.map((i) => (
+                              <li key={i.path} className="flex items-center justify-between gap-3">
+                                <Checkbox
+                                  label={`${i.name}${i.isDir ? " \\" : ""} · ${formatBytes(i.bytes ?? 0, locale)}`}
+                                  checked={selected.has(i.path)}
+                                  onCheckedChange={(v) =>
+                                    setSelected((prev) => {
+                                      const next = new Set(prev);
+                                      if (v) next.add(i.path);
+                                      else next.delete(i.path);
+                                      return next;
+                                    })
+                                  }
+                                  disabled={c.needsElevation && !permanent}
+                                />
+                              </li>
+                            ))}
+                          </ul>
+                          {c.needsElevation && !permanent ? (
+                            <p className="mt-2 text-xs text-muted">
+                              {t("storage.cleanup.needsPermanent")}
+                            </p>
+                          ) : (
+                            <Button
+                              className="mt-3"
+                              disabled={selected.size === 0}
+                              onClick={() => void startReview(c.id)}
+                            >
+                              {t("storage.cleanup.review", { count: selected.size })}
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                  {(c.needsElevation || c.partial) && (
+                    <p className="text-xs text-muted">
+                      {c.needsElevation ? t("storage.cleanup.elevation") : ""}{" "}
+                      {c.partial ? t("storage.cleanup.partial") : ""}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {tab === "clean" && review && (
         <PlanPreview
           title={t(`storage.cleanup.planTitle.${destination}`)}
           items={review.rows.map((r) => ({
@@ -330,11 +354,13 @@ export function StoragePage() {
         />
       )}
 
-      <ResiduesPanel />
+      {tab === "clean" && <ResiduesPanel />}
 
-      <QuarantineList refreshKey={refreshKey} onChanged={() => setRefreshKey((k) => k + 1)} />
+      {tab === "clean" && (
+        <QuarantineList refreshKey={refreshKey} onChanged={() => setRefreshKey((k) => k + 1)} />
+      )}
 
-      {running && status && (
+      {tab === "overview" && running && status && (
         <section className="border-t border-border pt-6" aria-live="polite">
           <p className="text-sm">
             {t("storage.scanning", {
@@ -353,7 +379,7 @@ export function StoragePage() {
         </section>
       )}
 
-      {report && node && !running && (
+      {tab === "overview" && report && node && !running && (
         <section aria-labelledby="mapa" className="border-t border-border pt-6">
           <h2 id="mapa" className="text-xs font-medium uppercase tracking-widest text-muted">
             {t("storage.map")}

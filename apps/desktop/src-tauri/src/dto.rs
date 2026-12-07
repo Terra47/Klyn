@@ -6,7 +6,7 @@ use klyn_core::plan::{FailureKind, ItemStatus};
 use klyn_core::policy::Verdict;
 use klyn_core::{Availability, Metric, Unit};
 use klyn_platform::model::{Access, GpuUsage, MemoryDetail, MemoryInfo, ProcessInfo, VolumeInfo};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -1337,5 +1337,58 @@ impl TemperatureDto {
                 })
                 .collect(),
         }
+    }
+}
+
+/// Pedido de pesquisa de arquivos.
+#[derive(Debug, Clone, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchQueryDto {
+    /// Pastas onde procurar (caminhos absolutos).
+    pub roots: Vec<String>,
+    pub name: Option<String>,
+    /// Códigos de tipo (`image`, `video`...); vazio = qualquer.
+    pub kinds: Vec<String>,
+    pub min_size_bytes: f64,
+    /// Só arquivos sem modificação há mais de tantos dias.
+    pub older_than_days: Option<f64>,
+}
+
+/// Um arquivo encontrado. `blocked` diz por que o Klyn não o apaga (`protected` ou `personal`).
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FileHitDto {
+    pub path: String,
+    pub size_bytes: f64,
+    pub modified_ms: Option<f64>,
+    pub kind: String,
+    pub blocked: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResultDto {
+    pub hits: Vec<FileHitDto>,
+    pub truncated: bool,
+    pub matched: f64,
+    pub unreadable_dirs: f64,
+    pub cancelled: bool,
+}
+
+/// Andamento da pesquisa e, quando termina, o resultado.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchStatusDto {
+    pub running: bool,
+    pub files_seen: f64,
+    pub result: Option<SearchResultDto>,
+}
+
+/// Por que o Klyn não apaga este caminho (`None` = pode, depois da pré-visualização).
+pub fn blocked_reason(policy: &klyn_core::policy::Policy, path: &str) -> Option<String> {
+    match policy.check_path(path) {
+        Verdict::Allow => None,
+        Verdict::RequireStrongConfirmation(_) => Some("personal".to_owned()),
+        Verdict::Deny(_) => Some("protected".to_owned()),
     }
 }

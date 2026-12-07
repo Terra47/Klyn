@@ -7,9 +7,11 @@ type Props = {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** Oculta o texto (continua anunciado a leitores de tela). */
+  hideLabel?: boolean;
 };
 
-export function Checkbox({ label, checked, onCheckedChange, disabled }: Props) {
+export function Checkbox({ label, checked, onCheckedChange, disabled, hideLabel }: Props) {
   const id = useId();
   return (
     <div className="flex items-center gap-3 text-sm">
@@ -24,7 +26,9 @@ export function Checkbox({ label, checked, onCheckedChange, disabled }: Props) {
           <Check aria-hidden="true" size={14} strokeWidth={3} />
         </RadixCheckbox.Indicator>
       </RadixCheckbox.Root>
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id} className={hideLabel ? "sr-only" : undefined}>
+        {label}
+      </label>
     </div>
   );
 }

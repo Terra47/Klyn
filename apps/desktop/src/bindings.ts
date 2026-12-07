@@ -70,6 +70,10 @@ export const commands = {
 	startStorageScan: (root: string) => typedError<null, string>(__TAURI_INVOKE("start_storage_scan", { root })),
 	/**  Progresso da análise e, quando termina, o relatório. */
 	storageStatus: () => typedError<StorageStatusDto_Serialize, string>(__TAURI_INVOKE("storage_status")),
+	/**  Pesquisa arquivos por nome, tipo, tamanho e idade (somente leitura). Uma por vez. */
+	startFileSearch: (query: SearchQueryDto_Deserialize) => typedError<null, string>(__TAURI_INVOKE("start_file_search", { query })),
+	fileSearchStatus: () => typedError<SearchStatusDto_Serialize, string>(__TAURI_INVOKE("file_search_status")),
+	cancelFileSearch: () => typedError<null, string>(__TAURI_INVOKE("cancel_file_search")),
 	/**  Pede o cancelamento da análise em andamento; o resultado parcial fica disponível. */
 	cancelStorageScan: () => typedError<null, string>(__TAURI_INVOKE("cancel_storage_scan")),
 	/**  Prazo da quarentena escolhido pelo usuário (padrão: 7 dias). */
@@ -458,6 +462,27 @@ export type EventGroupDto_Serialize = {
 	hint: string | null,
 };
 
+/**  Um arquivo encontrado. `blocked` diz por que o Klyn não o apaga (`protected` ou `personal`). */
+export type FileHitDto = FileHitDto_Serialize | FileHitDto_Deserialize;
+
+/**  Um arquivo encontrado. `blocked` diz por que o Klyn não o apaga (`protected` ou `personal`). */
+export type FileHitDto_Deserialize = {
+	path: string,
+	sizeBytes: number | null,
+	modifiedMs?: number | null,
+	kind: string,
+	blocked?: string | null,
+};
+
+/**  Um arquivo encontrado. `blocked` diz por que o Klyn não o apaga (`protected` ou `personal`). */
+export type FileHitDto_Serialize = {
+	path: string,
+	sizeBytes: number | null,
+	modifiedMs: number | null,
+	kind: string,
+	blocked: string | null,
+};
+
 /**  Um achado do Painel, sempre com a regra que o gerou (valor, limite e duração). */
 export type FindingDto = FindingDto_Serialize | FindingDto_Deserialize;
 
@@ -815,6 +840,68 @@ export type ResidueDto_Serialize = {
 	ageDays: number | null,
 	/**  `low` ou `medium`. */
 	confidence: string,
+};
+
+/**  Pedido de pesquisa de arquivos. */
+export type SearchQueryDto = SearchQueryDto_Serialize | SearchQueryDto_Deserialize;
+
+/**  Pedido de pesquisa de arquivos. */
+export type SearchQueryDto_Deserialize = {
+	/**  Pastas onde procurar (caminhos absolutos). */
+	roots: string[],
+	name?: string | null,
+	/**  Códigos de tipo (`image`, `video`...); vazio = qualquer. */
+	kinds: string[],
+	minSizeBytes: number | null,
+	/**  Só arquivos sem modificação há mais de tantos dias. */
+	olderThanDays?: number | null,
+};
+
+/**  Pedido de pesquisa de arquivos. */
+export type SearchQueryDto_Serialize = {
+	/**  Pastas onde procurar (caminhos absolutos). */
+	roots: string[],
+	name: string | null,
+	/**  Códigos de tipo (`image`, `video`...); vazio = qualquer. */
+	kinds: string[],
+	minSizeBytes: number | null,
+	/**  Só arquivos sem modificação há mais de tantos dias. */
+	olderThanDays: number | null,
+};
+
+export type SearchResultDto = SearchResultDto_Serialize | SearchResultDto_Deserialize;
+
+export type SearchResultDto_Deserialize = {
+	hits: FileHitDto_Deserialize[],
+	truncated: boolean,
+	matched: number | null,
+	unreadableDirs: number | null,
+	cancelled: boolean,
+};
+
+export type SearchResultDto_Serialize = {
+	hits: FileHitDto_Serialize[],
+	truncated: boolean,
+	matched: number | null,
+	unreadableDirs: number | null,
+	cancelled: boolean,
+};
+
+/**  Andamento da pesquisa e, quando termina, o resultado. */
+export type SearchStatusDto = SearchStatusDto_Serialize | SearchStatusDto_Deserialize;
+
+/**  Andamento da pesquisa e, quando termina, o resultado. */
+export type SearchStatusDto_Deserialize = {
+	running: boolean,
+	filesSeen: number | null,
+	result?: SearchResultDto_Deserialize | null,
+};
+
+/**  Andamento da pesquisa e, quando termina, o resultado. */
+export type SearchStatusDto_Serialize = {
+	running: boolean,
+	filesSeen: number | null,
+	result: SearchResultDto_Serialize | null,
 };
 
 /**  Um serviço do sistema com o que o Klyn pode fazer com ele. */

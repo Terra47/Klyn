@@ -72,6 +72,10 @@ pub const CATEGORIES: &[CleanupCategory] = &[
     },
 ];
 
+/// Código da limpeza de arquivos escolhidos pela pessoa (pesquisa e varredura). Não é uma pasta
+/// fixa: cada item é validado pela política de caminhos (sistema e pastas pessoais ficam de fora).
+pub const USER_FILES: &str = "user_files";
+
 /// Para onde vai o que a limpeza remove. O padrão é sempre a quarentena (restaurável).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CleanupDestination {

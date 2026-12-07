@@ -277,6 +277,50 @@ export const en: Messages = {
     partial: "Some preferences could not be restored.",
     invalid: "This file is not a valid Klyn backup.",
   },
+  fileCleanup: {
+    nothingAllowed:
+      "Klyn will not delete any of the marked items: they are system files or in personal folders.",
+  },
+  search: {
+    title: "Search files",
+    intro:
+      "Searches by name, type, size and age. Searching only reads. To delete, you tick the files, see the list and confirm; the destination (quarantine, Recycle Bin or delete for good) comes from Settings.",
+    where: "Where to look",
+    folder: "Other folder…",
+    folderPath: "Folder path",
+    name: "Part of the name",
+    minSize: "Minimum size",
+    anySize: "Any size",
+    age: "Not modified for",
+    anyAge: "Any date",
+    olderThan: "more than {{days}} days",
+    kinds: "Types (none ticked = all)",
+    kind: {
+      image: "Image",
+      video: "Video",
+      audio: "Audio",
+      document: "Document",
+      archive: "Archive",
+      installer: "Installer",
+      diskImage: "Disk image",
+      log: "Log",
+      other: "Other",
+    },
+    run: "Search",
+    running: "Searching…",
+    seen: "{{count}} files seen",
+    none: "No file found with these filters.",
+    found: "{{count}} file(s) found.",
+    truncated: "Showing only the {{max}} largest.",
+    unreadable: "{{count}} folder(s) could not be read (no permission).",
+    selectAll: "Tick the deletable ones",
+    clear: "Untick all",
+    review: "Review ({{count}} · {{size}})",
+    blocked: {
+      protected: "Klyn does not delete system files",
+      personal: "personal folder: delete it from File Explorer",
+    },
+  },
   diskHealth: {
     title: "Disk health",
     intro:
@@ -533,6 +577,7 @@ export const en: Messages = {
     source: "Source: {{source}}",
   },
   storage: {
+    tabs: { label: "Section", overview: "Overview", search: "Search", clean: "Cleanup" },
     intro:
       "Where disk space is being used. The analysis only reads: nothing is deleted or changed.",
     error: "Could not analyze: {{reason}}",
@@ -553,7 +598,7 @@ export const en: Messages = {
     cleanup: {
       title: "Cleanup candidates",
       intro:
-        "Only these documented categories can be cleaned, and only after you review each item and approve. For now Klyn only measures: nothing is deleted.",
+        "Only these documented categories can be cleaned, and only after you review each item and approve.",
       showItems: "View items",
       hideItems: "Hide items",
       noItems: "Nothing found in this category.",

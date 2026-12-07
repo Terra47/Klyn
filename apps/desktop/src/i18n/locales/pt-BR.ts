@@ -278,6 +278,50 @@ export const ptBR = {
     partial: "Algumas preferências não puderam ser restauradas.",
     invalid: "Este arquivo não é um backup válido do Klyn.",
   },
+  fileCleanup: {
+    nothingAllowed:
+      "O Klyn não apaga nenhum dos itens marcados: são arquivos do sistema ou de pastas pessoais.",
+  },
+  search: {
+    title: "Pesquisar arquivos",
+    intro:
+      "Procura por nome, tipo, tamanho e idade. Pesquisar só lê. Para apagar, você marca os arquivos, vê a lista e confirma; o destino (quarentena, Lixeira ou apagar de vez) é o das Configurações.",
+    where: "Onde procurar",
+    folder: "Outra pasta…",
+    folderPath: "Caminho da pasta",
+    name: "Parte do nome",
+    minSize: "Tamanho mínimo",
+    anySize: "Qualquer tamanho",
+    age: "Sem modificar há",
+    anyAge: "Qualquer data",
+    olderThan: "mais de {{days}} dias",
+    kinds: "Tipos (nenhum marcado = todos)",
+    kind: {
+      image: "Imagem",
+      video: "Vídeo",
+      audio: "Áudio",
+      document: "Documento",
+      archive: "Compactado",
+      installer: "Instalador",
+      diskImage: "Imagem de disco",
+      log: "Registro",
+      other: "Outro",
+    },
+    run: "Pesquisar",
+    running: "Pesquisando…",
+    seen: "{{count}} arquivos vistos",
+    none: "Nenhum arquivo encontrado com esses filtros.",
+    found: "{{count}} arquivo(s) encontrado(s).",
+    truncated: "Mostrando só os {{max}} maiores.",
+    unreadable: "{{count}} pasta(s) não puderam ser lidas (sem permissão).",
+    selectAll: "Marcar os apagáveis",
+    clear: "Desmarcar",
+    review: "Revisar ({{count}} · {{size}})",
+    blocked: {
+      protected: "o Klyn não apaga arquivos do sistema",
+      personal: "pasta pessoal: apague pelo Explorador de Arquivos",
+    },
+  },
   diskHealth: {
     title: "Saúde dos discos",
     intro:
@@ -537,6 +581,7 @@ export const ptBR = {
     source: "Fonte: {{source}}",
   },
   storage: {
+    tabs: { label: "Seção", overview: "Visão geral", search: "Pesquisar", clean: "Limpeza" },
     intro: "Onde o espaço do disco está sendo usado. A análise só lê: nada é apagado ou alterado.",
     error: "Não foi possível analisar: {{reason}}",
     volumes: "Escolha o que analisar",
@@ -556,7 +601,7 @@ export const ptBR = {
     cleanup: {
       title: "Candidatos à limpeza",
       intro:
-        "Só estas categorias documentadas podem ser limpas, e só depois de você ver cada item e aprovar. Por enquanto o Klyn apenas mede: nada é apagado.",
+        "Só estas categorias documentadas podem ser limpas, e só depois de você ver cada item e aprovar.",
       showItems: "Ver itens",
       hideItems: "Ocultar itens",
       noItems: "Nada encontrado nesta categoria.",

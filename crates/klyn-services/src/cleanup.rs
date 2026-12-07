@@ -63,6 +63,9 @@ fn build_plan(
     env: &dyn Fn(&str) -> Option<String>,
     elevated: bool,
 ) -> Result<Plan, CleanupError> {
+    if category_id == klyn_core::cleanup::USER_FILES {
+        return build_user_files_plan(ids, paths, elevated);
+    }
     let cat =
         category(category_id).ok_or_else(|| CleanupError::UnknownCategory(category_id.into()))?;
     if cat.needs_elevation != elevated {
@@ -78,6 +81,33 @@ fn build_plan(
                 path: path.clone(),
                 reason,
             })?;
+        items.push(PlanItem {
+            id: u32::try_from(i + 1).unwrap_or(u32::MAX),
+            operation: Operation::DeletePath { path: path.clone() },
+        });
+    }
+    Ok(Plan::new(ids.next(), items).map_err(ServiceError::from)?)
+}
+
+/// Arquivos que a pessoa escolheu (pesquisa/varredura): só caminhos absolutos bem formados; o resto
+/// é a política (sistema, Arquivos de Programas, pastas pessoais...) na revisão e na execução.
+fn build_user_files_plan(
+    ids: &PlanIds,
+    paths: &[String],
+    elevated: bool,
+) -> Result<Plan, CleanupError> {
+    if elevated {
+        return Err(CleanupError::NeedsElevation);
+    }
+    if paths.is_empty() {
+        return Err(CleanupError::NothingSelected);
+    }
+    let mut items = Vec::with_capacity(paths.len());
+    for (i, path) in paths.iter().enumerate() {
+        klyn_core::path::NormalizedPath::parse(path).map_err(|_| CleanupError::NotInCategory {
+            path: path.clone(),
+            reason: NotInCategory::InvalidPath,
+        })?;
         items.push(PlanItem {
             id: u32::try_from(i + 1).unwrap_or(u32::MAX),
             operation: Operation::DeletePath { path: path.clone() },
@@ -473,5 +503,36 @@ mod tests {
         let fs = FakeFs::default();
         assert!(restore(&fs, &policy(), "C:\\Q\\1\\a", &format!("{T}\\a")).is_ok());
         assert!(restore(&fs, &policy(), "C:\\Q\\1\\a", "C:\\Windows\\System32\\a").is_err());
+    }
+
+    #[test]
+    fn user_files_plan_accepts_any_absolute_path_but_the_policy_still_decides() {
+        let ids = PlanIds::default();
+        let ok = "D:\\Jogos\\velho.iso".to_owned();
+        let plan = plan_cleanup(&ids, klyn_core::cleanup::USER_FILES, &[ok], &env).unwrap();
+        assert!(plan.approve(&policy(), &[]).is_ok());
+        for bad in [
+            "C:\\Windows\\System32\\x.dll",
+            "C:\\Program Files\\App\\a.exe",
+            "C:\\Users\\Ana\\Documents\\tese.docx",
+            "C:\\Users\\Bia\\foto.jpg",
+        ] {
+            let plan =
+                plan_cleanup(&ids, klyn_core::cleanup::USER_FILES, &[bad.into()], &env).unwrap();
+            assert!(plan.approve(&policy(), &[]).is_err(), "{bad}");
+        }
+        assert!(matches!(
+            plan_cleanup(
+                &ids,
+                klyn_core::cleanup::USER_FILES,
+                &["relativo\\a".into()],
+                &env
+            ),
+            Err(CleanupError::NotInCategory { .. })
+        ));
+        assert!(matches!(
+            plan_cleanup(&ids, klyn_core::cleanup::USER_FILES, &[], &env),
+            Err(CleanupError::NothingSelected)
+        ));
     }
 }

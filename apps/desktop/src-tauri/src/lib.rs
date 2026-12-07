@@ -6,10 +6,11 @@ mod platform;
 use dto::{
     ActivityDto, BatteryDto, CleanupCandidateDto, CleanupCategoryDto, CleanupItemResultDto,
     CleanupReviewItemDto, CleanupRunDto, CpuSample, DiskHealthDto, EndOutcomeDto, EndReviewDto,
-    EventGroupDto, FindingDto, GpuDto, HardwareDto, InstalledAppDto, MemoryDetailDto, MemoryDto,
-    ProcessDto, QuarantineItemDto, Reading, ReliefCandidateDto, ReliefItemDto, ReliefResultDto,
-    ResidueDto, ServiceDto, Snapshot, StartupImpactDto, StartupItemDto, StorageStatusDto,
-    TemperatureDto, UninstallReviewDto, UsageReportDto, VolumeDto,
+    EventGroupDto, FileHitDto, FindingDto, GpuDto, HardwareDto, InstalledAppDto, MemoryDetailDto,
+    MemoryDto, ProcessDto, QuarantineItemDto, Reading, ReliefCandidateDto, ReliefItemDto,
+    ReliefResultDto, ResidueDto, SearchQueryDto, SearchResultDto, SearchStatusDto, ServiceDto,
+    Snapshot, StartupImpactDto, StartupItemDto, StorageStatusDto, TemperatureDto,
+    UninstallReviewDto, UsageReportDto, VolumeDto,
 };
 use klyn_core::findings::{disk_almost_full, SustainedTracker, HIGH_USAGE_PERCENT, SUSTAINED_MS};
 use klyn_core::history::MinuteAggregator;
@@ -74,6 +75,18 @@ struct StorageScanState {
     cancel: Arc<AtomicBool>,
     progress: Arc<ScanProgress>,
     report: Option<UsageReportDto>,
+}
+
+/// Pesquisa de arquivos em andamento ou a última concluída. Uma por vez.
+#[derive(Default)]
+struct FileSearch(Mutex<FileSearchState>);
+
+#[derive(Default)]
+struct FileSearchState {
+    running: bool,
+    control: Arc<klyn_services::walk::Control>,
+    progress: Arc<ScanProgress>,
+    result: Option<SearchResultDto>,
 }
 
 fn open_journal(app: &tauri::AppHandle) -> Result<Store, String> {
@@ -1054,6 +1067,103 @@ fn cancel_storage_scan(scan: State<'_, StorageScan>) -> Result<(), String> {
     Ok(())
 }
 
+/// Pesquisa arquivos por nome, tipo, tamanho e idade (somente leitura). Uma por vez.
+#[tauri::command]
+#[specta::specta]
+async fn start_file_search(
+    query: SearchQueryDto,
+    search: State<'_, FileSearch>,
+) -> Result<(), String> {
+    for r in &query.roots {
+        klyn_core::path::NormalizedPath::parse(r).map_err(|e| format!("caminho inválido: {e}"))?;
+    }
+    if query.roots.is_empty() {
+        return Err("escolha onde procurar".to_owned());
+    }
+    let (control, progress) = {
+        let mut st = search
+            .0
+            .lock()
+            .map_err(|_| "estado indisponível".to_owned())?;
+        if st.running {
+            return Err("já existe uma pesquisa em andamento".to_owned());
+        }
+        st.running = true;
+        st.result = None;
+        st.control = Arc::new(klyn_services::walk::Control::default());
+        st.progress = Arc::new(ScanProgress::default());
+        (st.control.clone(), st.progress.clone())
+    };
+    let now = now_ms();
+    let q = klyn_services::search::SearchQuery {
+        roots: query.roots,
+        name: query.name,
+        kinds: query
+            .kinds
+            .iter()
+            .filter_map(|k| klyn_services::search::FileKind::from_code(k))
+            .collect(),
+        min_size: query.min_size_bytes.max(0.0) as u64,
+        modified_before_ms: query
+            .older_than_days
+            .map(|d| (now - d.max(0.0) * 86_400_000.0).max(0.0) as u64),
+    };
+    let handle = tauri::async_runtime::spawn_blocking(move || {
+        let scanner = platform::file_scanner();
+        klyn_services::search::search(scanner.as_ref(), &q, &control, &progress)
+    });
+    let outcome = handle.await.map_err(|e| e.to_string());
+    let policy = platform::policy();
+    let mut st = search
+        .0
+        .lock()
+        .map_err(|_| "estado indisponível".to_owned())?;
+    st.running = false;
+    st.result = outcome.ok().map(|o| SearchResultDto {
+        hits: o
+            .hits
+            .into_iter()
+            .map(|h| FileHitDto {
+                blocked: dto::blocked_reason(&policy, &h.path),
+                path: h.path,
+                size_bytes: h.size_bytes as f64,
+                modified_ms: h.modified_ms.map(|m| m as f64),
+                kind: h.kind.code().to_owned(),
+            })
+            .collect(),
+        truncated: o.truncated,
+        matched: o.matched as f64,
+        unreadable_dirs: o.unreadable_dirs as f64,
+        cancelled: o.cancelled,
+    });
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+fn file_search_status(search: State<'_, FileSearch>) -> Result<SearchStatusDto, String> {
+    let st = search
+        .0
+        .lock()
+        .map_err(|_| "estado indisponível".to_owned())?;
+    Ok(SearchStatusDto {
+        running: st.running,
+        files_seen: st.progress.files.load(Ordering::Relaxed) as f64,
+        result: st.result.clone(),
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+fn cancel_file_search(search: State<'_, FileSearch>) -> Result<(), String> {
+    let st = search
+        .0
+        .lock()
+        .map_err(|_| "estado indisponível".to_owned())?;
+    st.control.cancel.store(true, Ordering::Relaxed);
+    Ok(())
+}
+
 /// Prazo da quarentena escolhido pelo usuário (padrão: 7 dias).
 #[tauri::command]
 #[specta::specta]
@@ -1601,6 +1711,9 @@ fn builder() -> Builder<tauri::Wry> {
         list_volumes,
         start_storage_scan,
         storage_status,
+        start_file_search,
+        file_search_status,
+        cancel_file_search,
         cancel_storage_scan,
         get_quarantine_retention,
         get_cleanup_destination,
@@ -1644,6 +1757,7 @@ pub fn run() {
         .manage(Plans::default())
         .manage(ProcessCpu::default())
         .manage(StorageScan::default())
+        .manage(FileSearch::default())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             builder.mount_events(app);
