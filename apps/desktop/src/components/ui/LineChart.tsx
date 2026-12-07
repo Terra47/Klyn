@@ -70,10 +70,11 @@ export function LineChart({
             ? {
                 ...axis,
                 size: 36,
-                // Marcas fixas no relógio (a cada 30 s ou 60 s, conforme a largura): elas deslizam
-                // junto com o traço e nunca se sobrepõem.
+                // Marcas fixas no relógio (5/10 s na janela curta, 30/60 s na longa, conforme a
+                // largura): elas deslizam junto com o traço e nunca se sobrepõem.
                 splits: (u: uPlot, _i: number, min: number, max: number) => {
-                  const step = u.width < 320 ? 60 : 30;
+                  const narrow = u.width < 320;
+                  const step = windowSeconds <= 45 ? (narrow ? 10 : 5) : narrow ? 60 : 30;
                   const out: number[] = [];
                   for (let t = Math.ceil(min / step) * step; t <= max; t += step) out.push(t);
                   return out;

@@ -73,6 +73,8 @@ export const ptBR = {
   },
   common: { close: "Fechar" },
   performance: {
+    chartWindow: "Janela dos gráficos",
+    chartWindows: { live: "Tempo real", last: "Últimos 120 s" },
     name: "Processo",
     pid: "PID",
     memory: "Memória",

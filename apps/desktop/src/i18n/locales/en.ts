@@ -77,6 +77,8 @@ export const en: Messages = {
   },
   common: { close: "Close" },
   performance: {
+    chartWindow: "Chart window",
+    chartWindows: { live: "Real time", last: "Last 120 s" },
     name: "Process",
     pid: "PID",
     memory: "Memory",

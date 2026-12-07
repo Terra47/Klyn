@@ -9,6 +9,7 @@ import { Button } from "../components/ui/Button";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
 import { Column, DataTable } from "../components/ui/DataTable";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { SearchField } from "../components/ui/SearchField";
 import { formatBytes } from "../format";
 import { filterProcesses, HIGH_MEMORY_BYTES, isHighMemory } from "../lib/processes";
@@ -18,8 +19,19 @@ import { useSnapshot } from "../lib/snapshot";
 
 /** Atualização da lista enquanto a janela está visível. */
 const REFRESH_MS = 3000;
-/** Janela dos gráficos de histórico. */
-const CHART_SECONDS = 120;
+/** Janelas dos gráficos: "Tempo real" (fluxo curto e ágil) e "Últimos 120 s". */
+const CHART_WINDOWS = { live: 30, last: 120 } as const;
+type ChartWindow = keyof typeof CHART_WINDOWS;
+const WINDOW_KEY = "klyn.chartWindow";
+
+function savedWindow(): ChartWindow {
+  try {
+    const v = localStorage.getItem(WINDOW_KEY);
+    return v === "live" || v === "last" ? v : "last";
+  } catch {
+    return "last";
+  }
+}
 
 export function PerformancePage() {
   const { t, i18n } = useTranslation();
@@ -29,7 +41,8 @@ export function PerformancePage() {
   const [query, setQuery] = useState("");
   const toast = useToast();
   const { history } = useSnapshot();
-  const seconds = CHART_SECONDS,
+  const [win, setWin] = useState<ChartWindow>(() => savedWindow());
+  const seconds = CHART_WINDOWS[win],
     charts = [
       ["chartsCpu", history.cpu],
       ["chartsMemory", history.memory],
@@ -200,6 +213,25 @@ export function PerformancePage() {
         lead={t("modules.performance.description")}
       />
 
+      <div className="max-w-sm">
+        <SegmentedControl
+          label={t("performance.chartWindow")}
+          options={(["live", "last"] as const).map((w) => ({
+            value: w,
+            label: t(`performance.chartWindows.${w}`),
+          }))}
+          value={win}
+          onValueChange={(w) => {
+            setWin(w);
+            try {
+              localStorage.setItem(WINDOW_KEY, w);
+            } catch {
+              /* sem armazenamento: a escolha vale só nesta sessão */
+            }
+          }}
+        />
+      </div>
+
       <div className="grid gap-8 lg:grid-cols-3">
         {charts.map(([key, values]) => (
           <div key={key}>
@@ -213,7 +245,7 @@ export function PerformancePage() {
               unit="%"
               yRange={[0, 100]}
               height={140}
-              windowSeconds={CHART_SECONDS}
+              windowSeconds={seconds}
             />
           </div>
         ))}

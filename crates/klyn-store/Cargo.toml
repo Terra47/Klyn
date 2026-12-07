@@ -6,7 +6,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-klyn-core = { version = "0.2.3", path = "../klyn-core" }
+klyn-core = { version = "0.2.4", path = "../klyn-core" }
 rusqlite = { version = "0.41", features = ["bundled"] }
 rusqlite_migration = "2.6.0"
 serde = { version = "1.0.229", features = ["derive"] }
