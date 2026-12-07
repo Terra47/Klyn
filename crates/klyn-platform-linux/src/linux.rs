@@ -3,6 +3,7 @@ use klyn_core::{Metric, MetricKind, SampleWindow, Unit};
 use klyn_platform::model::{Access, MemoryInfo, ProcessInfo, UptimeInfo, VolumeInfo};
 use klyn_platform::{PlatformError, ProcessSource, SystemMetrics};
 use std::fs;
+use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::Instant;
 
@@ -74,7 +75,26 @@ impl SystemMetrics for LinuxMetrics {
     }
 
     fn volumes(&self) -> Result<Vec<VolumeInfo>, PlatformError> {
-        Err(PlatformError::Unsupported("volumes no Linux (ainda)"))
+        // `df` do próprio sistema, caminho fixo, argumentos fixos, sem shell e em idioma neutro.
+        let out = Command::new("/bin/df")
+            .args(["-P", "-B1", "-T"])
+            .env("LC_ALL", "C")
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .output()
+            .map_err(|e| PlatformError::Os(format!("df: {e}")))?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        Ok(parse::volumes(&text)
+            .into_iter()
+            .map(|v| VolumeInfo {
+                is_system: v.mount == "/",
+                mount: v.mount,
+                label: None,
+                file_system: Some(v.file_system),
+                total_bytes: v.total_bytes,
+                free_bytes: v.free_bytes,
+            })
+            .collect())
     }
 }
 
@@ -140,6 +160,7 @@ mod tests {
         let m = LinuxMetrics::new().expect("metrics");
         assert!(m.memory().expect("mem").total_bytes > 0);
         assert!(m.uptime().is_ok());
+        assert!(m.volumes().is_ok());
         assert!(m.cpu_usage().is_ok());
         let procs = LinuxProcesses.processes().expect("procs");
         let me = std::process::id();

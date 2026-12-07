@@ -11,7 +11,7 @@ Esta é uma **revisão interna feita por mim (Claude), não uma auditoria extern
 | Permissões do Tauri | Apenas `core:default` (sem acesso ao sistema de arquivos, shell ou HTTP pela interface). |
 | Programas externos executados | Um só: `wevtutil.exe` (System32, caminho montado de `%SystemRoot%`, argumentos fixos, sem shell, sem janela, tempo limite de 20 s, saída limitada a 8 MB). Desinstaladores de apps rodam o `UninstallString` do próprio programa, só com confirmação reforçada. |
 | Robustez de leitores | Testes com entradas aleatórias determinísticas (milhares de casos) para o leitor de XML do Log de Eventos e para o tratamento de linhas de comando: **nenhum pânico**. |
-| Licenças | 431 pacotes de terceiros, lista em `licencas-dependencias.md`. Nenhuma GPL/AGPL. 5 pacotes MPL-2.0 (cssparser, selectors e afins, vindos do Tauri; copyleft por arquivo, usados sem modificação). `r-efi` aceita MIT ou Apache (a opção LGPL é alternativa). A fonte Geist é OFL. O `cargo-deny` continua rodando no CI. |
+| Licenças | 431 pacotes de terceiros, lista em `licencas-dependencias.md`. Nenhuma GPL/AGPL. 5 pacotes MPL-2.0 (cssparser, selectors e afins, vindos do Tauri; copyleft por arquivo, usados sem modificação). `r-efi` aceita MIT ou Apache (a opção LGPL é alternativa). A fonte Geist é OFL. Dependências npm de produção (16 pacotes) conferidas: MIT, ISC, Apache-2.0 OR MIT e OFL-1.1. O `cargo-deny` continua rodando no CI. |
 | Vulnerabilidades conhecidas | `cargo-deny` no CI; hoje verde após atualizar `serde_json` (RUSTSEC-2026-0649/0650). |
 
 ## O que NÃO foi feito (precisa de pessoas ou da Terra)

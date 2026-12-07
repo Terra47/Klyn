@@ -873,10 +873,10 @@ Aplicativos:
 
 ### FASE 10 — Linux · G
 
-> **Modo autônomo (2026-12-07):** feito só o que dá para validar aqui com segurança (métricas e processos). systemd, PackageKit/Flatpak/Snap, polkit, journald, UI no WebKitGTK, pacotes AppImage/.deb/.rpm e testes em Ubuntu/Fedora exigem decisões, ambientes ou máquinas que não tenho: ficam pendentes e listados no relatório.
+> **Modo autônomo (2026-12-07):** feito só o que dá para validar aqui com segurança (métricas e processos). inicialização (XDG), serviços (systemd), apps (PackageKit/Flatpak/Snap), polkit e journald exigem ampliar os modelos de `klyn-platform` (hoje com nomes e opções do Windows), uma mudança de contrato que fica para decisão da Terra; UI no WebKitGTK, pacotes AppImage/.deb/.rpm e testes em Ubuntu/Fedora exigem ambientes que não tenho. Ficam pendentes e listados no relatório.
 
 - [ ] Revisão das portas antes de implementar
-- [x] `klyn-platform-linux` (parcial): CPU, memória, tempo ligado e processos lidos de `/proc` (só leitura, sem dependências novas, parsers puros testados). **Faltam**: volumes (precisa de `statvfs`, ou seja, dependência fora do §12) e temperaturas (hwmon)
+- [x] `klyn-platform-linux` (parcial): CPU, memória, tempo ligado e processos lidos de `/proc` (só leitura, sem dependências novas, parsers puros testados). Volumes agora vêm do `df` do sistema (sem dependência nova). **Falta** temperaturas (hwmon), que só faz sentido junto com uma porta de temperatura
 - [ ] Inicialização (XDG autostart, systemd de usuário)
 - [ ] Serviços via systemd/D-Bus
 - [ ] Apps via PackageKit, Flatpak, Snap
@@ -899,7 +899,7 @@ Aplicativos:
 - [ ] Perfil de consumo e otimização
 - [ ] Revisão de acessibilidade
 - [x] Revisão de privacidade (nenhum dado sai sem consentimento): revisão interna em `docs/security/auditoria-interna.md` (sem rede no código, CSP restrita, sem telemetria)
-- [x] Revisão de licenças de todas as dependências Rust (`docs/security/licencas-dependencias.md`; sem GPL/AGPL; MPL-2.0 só como biblioteca). Dependências npm: conferência por `cargo-deny` não cobre; pendente conferir `package.json` (Radix, TanStack, i18next, React, uPlot, lucide: MIT/ISC; Geist: OFL)
+- [x] Revisão de licenças de todas as dependências Rust (`docs/security/licencas-dependencias.md`; sem GPL/AGPL; MPL-2.0 só como biblioteca). Dependências npm de produção conferidas em 2026-12-07 (16 pacotes: 12 MIT, 1 ISC, 1 Apache-2.0 OR MIT, 2 OFL-1.1 das fontes Geist): todas permissivas
 - [ ] **Portão da Fase 11 — aprovação do Terra**
 - [ ] **PORTÃO 3 — auditoria externa concluída**
 
@@ -1087,3 +1087,4 @@ Antes das fases seguintes:
 | 1.56 | 2026-12-07 | Fase 12 (preparação): notas da versão e plano de lançamento; nada publicado | Claude |
 | 1.57 | 2026-12-07 | Adicionada a Fase 13 (redesenho da interface, com a Terra), a pedido dela | Claude |
 | 1.58 | 2026-12-07 | Nuvem (Fase 9) removida a pedido da Terra; adicionada a Fase 12.5 (estabilização) | Claude |
+| 1.59 | 2026-12-07 | Fase 10: volumes no Linux via df; Fase 11: licenças npm conferidas | Claude |

@@ -93,6 +93,59 @@ pub fn proc_stat(stat: &str) -> Option<ProcStat> {
     })
 }
 
+/// Um volume lido da saída de `df -P -B1 -T`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Volume {
+    pub mount: String,
+    pub file_system: String,
+    pub total_bytes: u64,
+    pub free_bytes: u64,
+}
+
+/// Sistemas de arquivos que representam armazenamento de verdade. Os virtuais (tmpfs, proc,
+/// overlay, squashfs de snaps...) ficam de fora para não poluir a lista.
+const REAL_FILE_SYSTEMS: &[&str] = &[
+    "ext2", "ext3", "ext4", "xfs", "btrfs", "f2fs", "zfs", "vfat", "exfat", "ntfs", "ntfs3",
+    "fuseblk", "jfs", "reiserfs", "hfsplus",
+];
+
+/// Lê a saída de `df -P -B1 -T`: `Filesystem Type 1-blocks Used Available Capacity Mounted on`.
+/// Pontos de montagem podem ter espaços, então tudo depois da 6ª coluna é o ponto de montagem.
+pub fn volumes(df: &str) -> Vec<Volume> {
+    let mut out = Vec::new();
+    for line in df.lines().skip(1) {
+        let cols: Vec<&str> = line.split_whitespace().collect();
+        if cols.len() < 7 {
+            continue;
+        }
+        let fs = cols[1];
+        if !REAL_FILE_SYSTEMS.contains(&fs) {
+            continue;
+        }
+        let (Ok(total), Ok(avail)) = (cols[2].parse::<u64>(), cols[4].parse::<u64>()) else {
+            continue;
+        };
+        if total == 0 || avail > total {
+            continue;
+        }
+        let mount = line
+            .split_whitespace()
+            .skip(6)
+            .collect::<Vec<_>>()
+            .join(" ");
+        if out.iter().any(|v: &Volume| v.mount == mount) {
+            continue;
+        }
+        out.push(Volume {
+            mount,
+            file_system: fs.to_string(),
+            total_bytes: total,
+            free_bytes: avail,
+        });
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -173,5 +226,22 @@ mod tests {
                 "1 ({s}) S 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"
             ));
         }
+    }
+
+    #[test]
+    fn volumes_keep_only_real_file_systems() {
+        let df = "Filesystem Type 1-blocks Used Available Capacity Mounted on\n\
+/dev/sda2 ext4 100000 40000 60000 40% /\n\
+tmpfs tmpfs 5000 0 5000 0% /run\n\
+/dev/sdb1 vfat 2000 500 1500 25% /media/my usb\n\
+/dev/loop0 squashfs 100 100 0 100% /snap/core\n\
+/dev/sda2 ext4 100000 40000 60000 40% /\n\
+bad ext4 x y z 1% /bad\n";
+        let v = volumes(df);
+        assert_eq!(v.len(), 2);
+        assert_eq!(v[0].mount, "/");
+        assert_eq!(v[0].free_bytes, 60000);
+        assert_eq!(v[1].mount, "/media/my usb");
+        assert!(volumes("").is_empty());
     }
 }
