@@ -131,6 +131,7 @@ mod tests {
             source,
             enabled,
             publisher: None,
+            signature: klyn_platform::model::SignatureStatus::Unknown,
         }
     }
     fn policy() -> Policy {

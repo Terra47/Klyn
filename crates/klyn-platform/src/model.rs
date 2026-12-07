@@ -104,6 +104,21 @@ pub struct StartupItem {
     /// Empresa informada nos metadados do executável. Não é verificação de assinatura:
     /// o próprio arquivo declara esse nome.
     pub publisher: Option<String>,
+    /// Resultado da verificação da assinatura digital do executável (WinVerifyTrust).
+    pub signature: SignatureStatus,
+}
+
+/// Situação da assinatura digital de um arquivo. `Unknown` quando não foi possível verificar
+/// (arquivo ausente, comando sem executável); nunca é apresentado como assinado.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SignatureStatus {
+    /// Assinatura válida e cadeia confiável pelo Windows.
+    Valid,
+    /// O arquivo não tem assinatura.
+    Unsigned,
+    /// Tem assinatura, mas ela é inválida, adulterada, expirada ou não confiável.
+    Invalid,
+    Unknown,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

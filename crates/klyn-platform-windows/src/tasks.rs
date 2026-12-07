@@ -115,6 +115,7 @@ fn walk(folder: &ITaskFolder, depth: u32, out: &mut Vec<StartupItem>) {
                     source: StartupSource::ScheduledTask,
                     enabled: task.Enabled().map(|b| b.as_bool()).unwrap_or(true),
                     publisher: None,
+                    signature: klyn_platform::model::SignatureStatus::Unknown,
                 });
             }
         }

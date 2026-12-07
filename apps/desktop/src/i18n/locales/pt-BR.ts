@@ -204,6 +204,14 @@ export const ptBR = {
     colPublisher: "Fabricante",
     publisherNote:
       "Nome declarado pelo próprio arquivo; não é uma verificação de assinatura digital.",
+    signatureNote:
+      "Verificação feita pelo Windows (WinVerifyTrust), sem acessar a internet. Assinado não quer dizer seguro: só mostra quem assinou e que o arquivo não foi alterado.",
+    signature: {
+      valid: "Assinatura válida",
+      unsigned: "Sem assinatura",
+      invalid: "Assinatura inválida",
+      unknown: "Não verificado",
+    },
     colSource: "Origem",
     colState: "Estado",
     colCommand: "Comando",

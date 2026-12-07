@@ -603,6 +603,8 @@ export type StartupItemDto_Deserialize = {
 	needsAdmin: boolean,
 	/**  Empresa declarada pelo próprio executável (não é verificação de assinatura). */
 	publisher?: string | null,
+	/**  `valid`, `unsigned`, `invalid` ou `unknown` (WinVerifyTrust; `unknown` = não verificado). */
+	signature: string,
 };
 
 /**  Um item que inicia com o Windows (só leitura). */
@@ -619,6 +621,8 @@ export type StartupItemDto_Serialize = {
 	needsAdmin: boolean,
 	/**  Empresa declarada pelo próprio executável (não é verificação de assinatura). */
 	publisher: string | null,
+	/**  `valid`, `unsigned`, `invalid` ou `unknown` (WinVerifyTrust; `unknown` = não verificado). */
+	signature: string,
 };
 
 /**  Estado da análise de espaço: em andamento (com progresso) ou concluída (com o relatório). */

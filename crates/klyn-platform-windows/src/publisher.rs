@@ -1,7 +1,14 @@
 //! Empresa declarada nos metadados (recurso de versão) do executável de um item de
 //! inicialização. É o que o próprio arquivo diz de si, não uma verificação de assinatura.
 
+use klyn_platform::model::SignatureStatus;
 use windows::core::{HSTRING, PCWSTR};
+use windows::Win32::Foundation::HWND;
+use windows::Win32::Security::WinTrust::{
+    WinVerifyTrust, WINTRUST_ACTION_GENERIC_VERIFY_V2, WINTRUST_DATA, WINTRUST_DATA_0,
+    WINTRUST_FILE_INFO, WTD_CACHE_ONLY_URL_RETRIEVAL, WTD_CHOICE_FILE, WTD_REVOKE_NONE,
+    WTD_STATEACTION_CLOSE, WTD_STATEACTION_VERIFY, WTD_UI_NONE,
+};
 use windows::Win32::Storage::FileSystem::{
     GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
@@ -37,10 +44,79 @@ fn expand_env(s: &str) -> String {
     out
 }
 
+/// Caminho do executável citado na linha de comando, com variáveis expandidas.
+fn exe_of_command(command: &str) -> Option<String> {
+    klyn_platform::split_command_line(&expand_env(command)).map(|(exe, _)| exe)
+}
+
 /// Empresa do executável citado na linha de comando, se o arquivo existir e informar uma.
 pub fn company_of_command(command: &str) -> Option<String> {
-    let (exe, _) = klyn_platform::split_command_line(&expand_env(command))?;
-    company_of_file(&exe)
+    company_of_file(&exe_of_command(command)?)
+}
+
+/// Verifica a assinatura digital (Authenticode) do executável com `WinVerifyTrust`, sem
+/// acessar a rede para revogação (cache apenas) e sem mostrar nenhuma janela.
+pub fn signature_of_command(command: &str) -> SignatureStatus {
+    let Some(exe) = exe_of_command(command) else {
+        return SignatureStatus::Unknown;
+    };
+    if !std::path::Path::new(&exe).is_file() {
+        return SignatureStatus::Unknown;
+    }
+    verify_file(&exe)
+}
+
+fn verify_file(path: &str) -> SignatureStatus {
+    let wide: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut file = WINTRUST_FILE_INFO {
+        cbStruct: std::mem::size_of::<WINTRUST_FILE_INFO>() as u32,
+        pcwszFilePath: PCWSTR(wide.as_ptr()),
+        ..Default::default()
+    };
+    let mut data = WINTRUST_DATA {
+        cbStruct: std::mem::size_of::<WINTRUST_DATA>() as u32,
+        dwUIChoice: WTD_UI_NONE,
+        fdwRevocationChecks: WTD_REVOKE_NONE,
+        dwUnionChoice: WTD_CHOICE_FILE,
+        dwStateAction: WTD_STATEACTION_VERIFY,
+        dwProvFlags: WTD_CACHE_ONLY_URL_RETRIEVAL,
+        Anonymous: WINTRUST_DATA_0 { pFile: &mut file },
+        ..Default::default()
+    };
+    let mut action = WINTRUST_ACTION_GENERIC_VERIFY_V2;
+    // SAFETY: `data` e `file` vivem durante as duas chamadas; `wide` é terminado em nulo.
+    // HWND de valor INVALID_HANDLE_VALUE desliga qualquer interface.
+    let status = unsafe {
+        WinVerifyTrust(
+            HWND(-1isize as *mut core::ffi::c_void),
+            &mut action,
+            std::ptr::addr_of_mut!(data).cast(),
+        )
+    };
+    data.dwStateAction = WTD_STATEACTION_CLOSE;
+    // SAFETY: libera o estado aberto pela chamada de verificação acima.
+    let _ = unsafe {
+        WinVerifyTrust(
+            HWND(-1isize as *mut core::ffi::c_void),
+            &mut action,
+            std::ptr::addr_of_mut!(data).cast(),
+        )
+    };
+    classify(status)
+}
+
+const TRUST_E_NOSIGNATURE: i32 = 0x800B_0100_u32 as i32;
+const TRUST_E_SUBJECT_FORM_UNKNOWN: i32 = 0x800B_0003_u32 as i32;
+const TRUST_E_PROVIDER_UNKNOWN: i32 = 0x800B_0001_u32 as i32;
+
+fn classify(status: i32) -> SignatureStatus {
+    match status {
+        0 => SignatureStatus::Valid,
+        TRUST_E_NOSIGNATURE | TRUST_E_SUBJECT_FORM_UNKNOWN | TRUST_E_PROVIDER_UNKNOWN => {
+            SignatureStatus::Unsigned
+        }
+        _ => SignatureStatus::Invalid,
+    }
 }
 
 fn company_of_file(path: &str) -> Option<String> {
@@ -102,7 +178,16 @@ fn company_of_file(path: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::expand_env;
+    use super::{classify, expand_env};
+    use klyn_platform::model::SignatureStatus;
+
+    #[test]
+    fn classifies_trust_results() {
+        assert_eq!(classify(0), SignatureStatus::Valid);
+        assert_eq!(classify(0x800B_0100_u32 as i32), SignatureStatus::Unsigned);
+        assert_eq!(classify(0x800B_0109_u32 as i32), SignatureStatus::Invalid);
+        assert_eq!(classify(0x8009_6010_u32 as i32), SignatureStatus::Invalid);
+    }
 
     #[test]
     fn expands_known_and_keeps_unknown() {

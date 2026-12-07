@@ -206,6 +206,14 @@ export const en: Messages = {
     colName: "Name",
     colPublisher: "Publisher",
     publisherNote: "Name declared by the file itself; it is not a digital signature check.",
+    signatureNote:
+      "Checked by Windows (WinVerifyTrust) without using the internet. Signed does not mean safe: it only shows who signed and that the file was not altered.",
+    signature: {
+      valid: "Valid signature",
+      unsigned: "Unsigned",
+      invalid: "Invalid signature",
+      unknown: "Not verified",
+    },
     colSource: "Source",
     colState: "State",
     colCommand: "Command",

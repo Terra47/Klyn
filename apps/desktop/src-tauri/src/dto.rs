@@ -738,6 +738,8 @@ pub struct StartupItemDto {
     pub needs_admin: bool,
     /// Empresa declarada pelo próprio executável (não é verificação de assinatura).
     pub publisher: Option<String>,
+    /// `valid`, `unsigned`, `invalid` ou `unknown` (WinVerifyTrust; `unknown` = não verificado).
+    pub signature: String,
 }
 
 impl From<klyn_platform::model::StartupItem> for StartupItemDto {
@@ -761,6 +763,13 @@ impl From<klyn_platform::model::StartupItem> for StartupItemDto {
             source: source.to_owned(),
             enabled: i.enabled,
             publisher: i.publisher,
+            signature: match i.signature {
+                klyn_platform::model::SignatureStatus::Valid => "valid",
+                klyn_platform::model::SignatureStatus::Unsigned => "unsigned",
+                klyn_platform::model::SignatureStatus::Invalid => "invalid",
+                klyn_platform::model::SignatureStatus::Unknown => "unknown",
+            }
+            .to_owned(),
         }
     }
 }

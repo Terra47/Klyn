@@ -2,7 +2,7 @@
 //! `StartupApproved`, o mesmo lugar que o Gerenciador de Tarefas usa.
 
 use crate::registry::{set_binary_hkcu, set_binary_hklm, Key, Root, View};
-use klyn_platform::model::{StartupItem, StartupSource};
+use klyn_platform::model::{SignatureStatus, StartupItem, StartupSource};
 use klyn_platform::StartupRegistry;
 use std::path::PathBuf;
 
@@ -41,6 +41,7 @@ fn run_keys(root: Root, source: StartupSource, out: &mut Vec<StartupItem>) {
             command,
             source,
             publisher: None,
+            signature: SignatureStatus::Unknown,
         });
     }
 }
@@ -78,6 +79,7 @@ fn folder_items(
             name,
             source,
             publisher: None,
+            signature: SignatureStatus::Unknown,
         });
     }
 }
@@ -109,6 +111,7 @@ impl StartupRegistry for WindowsStartup {
             if item.publisher.is_none() {
                 item.publisher = crate::publisher::company_of_command(&item.command);
             }
+            item.signature = crate::publisher::signature_of_command(&item.command);
         }
         Ok(items)
     }

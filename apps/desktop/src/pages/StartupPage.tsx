@@ -80,6 +80,9 @@ export function StartupPage() {
                     <td className="py-1.5 pr-3 text-muted">{t(`startup.source.${i.source}`)}</td>
                     <td className="py-1.5 pr-3 text-muted" title={t("startup.publisherNote")}>
                       {i.publisher ?? "—"}
+                      <span className="mt-0.5 block text-xs" title={t("startup.signatureNote")}>
+                        {t(`startup.signature.${i.signature}`, { defaultValue: i.signature })}
+                      </span>
                     </td>
                     <td className="py-1.5 pr-3">
                       {i.canToggle ? (
