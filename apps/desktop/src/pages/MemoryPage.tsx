@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
@@ -11,6 +11,8 @@ import { Disclosure, PageTitle, Row, Section, UnavailableNote } from "../compone
 import { ErrorState, LoadingState } from "../components/ui/states";
 import { useSnapshot } from "../lib/snapshot";
 import { useSmoothedValues } from "../lib/smooth";
+import { useEndProcess } from "../lib/useEndProcess";
+import { Button } from "../components/ui/Button";
 
 type Reading = Detail["standbyBytes"];
 
@@ -58,6 +60,9 @@ export function MemoryPage() {
   const [error, setError] = useState<string | null>(null);
   const [procs, setProcs] = useState<Proc[] | null>(null);
 
+  const reload = useRef<() => Promise<void>>(async () => {});
+  const { ask: askToEnd, dialog: endDialog } = useEndProcess(() => void reload.current());
+
   useEffect(() => {
     let alive = true;
     const load = async () => {
@@ -72,6 +77,7 @@ export function MemoryPage() {
       }
       if (list.status === "ok") setProcs(list.data);
     };
+    reload.current = load;
     void load();
     const timer = window.setInterval(() => void load(), 5000);
     return () => {
@@ -277,7 +283,10 @@ export function MemoryPage() {
                       <th className="py-1 pr-3 font-medium">{t("memory.colName")}</th>
                       <th className="py-1 pr-3 text-right font-medium">{t("memory.colPrivate")}</th>
                       <th className="py-1 pr-3 text-right font-medium">{t("memory.colWorking")}</th>
-                      <th className="py-1 font-medium">{t("memory.colGrowth")}</th>
+                      <th className="py-1 pr-3 font-medium">{t("memory.colGrowth")}</th>
+                      <th className="py-1 text-right font-medium">
+                        <span className="sr-only">{t("memory.colAction")}</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -292,7 +301,7 @@ export function MemoryPage() {
                         <td className="py-2 pr-3 text-right tabular-nums">
                           {p.workingSetBytes == null ? "—" : fmt(p.workingSetBytes, locale)}
                         </td>
-                        <td className="py-2">
+                        <td className="py-2 pr-3">
                           {p.growthBytesPerMinute != null && p.growthObservedMinutes != null ? (
                             <span className="border-b border-text text-xs">
                               {t("memory.growing", {
@@ -304,6 +313,25 @@ export function MemoryPage() {
                             <span className="text-xs text-muted">—</span>
                           )}
                         </td>
+                        <td className="py-2 text-right">
+                          {p.protected ? (
+                            <span
+                              className="px-2 text-xs text-muted"
+                              title={t("performance.protectedWhy")}
+                            >
+                              {t("performance.protected")}
+                            </span>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              className="px-2 py-1"
+                              aria-label={t("performance.endAria", { name: p.name, pid: p.pid })}
+                              onClick={() => void askToEnd(p.pid)}
+                            >
+                              {t("performance.end")}
+                            </Button>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -312,6 +340,8 @@ export function MemoryPage() {
             )}
             <p className="mt-3 text-xs text-muted">{t("memory.growthRule")}</p>
           </Section>
+
+          {endDialog}
 
           <Section title={t("memory.explainTitle")}>
             <p className="max-w-2xl text-sm">{t("memory.explainUsed")}</p>

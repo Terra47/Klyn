@@ -73,6 +73,8 @@ export const ptBR = {
   },
   common: { close: "Fechar" },
   performance: {
+    now: "agora",
+    liveTitle: { chartsCpu: "CPU", chartsMemory: "Memória", chartsGpu: "GPU" },
     chartWindow: "Janela dos gráficos",
     chartWindows: { live: "Tempo real", last: "Últimos 120 s" },
     name: "Processo",
@@ -451,10 +453,11 @@ export const ptBR = {
       'O Klyn não "limpa a RAM": isso não acelera nada e só força o Windows a recarregar dados do disco. Se faltar memória de verdade, a saída segura é fechar programas pesados (veja Desempenho) ou adicionar RAM.',
     processes: "Consumo por processo",
     processesWhy:
-      "Os 15 que mais usam memória privada (a que só o processo usa). Memória em uso por um programa aberto é normal; o que importa é se está crescendo sem parar.",
+      "Os 15 que mais usam memória privada (a que só o processo usa). Memória em uso por um programa aberto é normal; o que importa é se está crescendo sem parar. Encerrar um programa libera a memória dele, mas trabalho não salvo nele se perde. Processos essenciais do Windows aparecem como protegidos.",
     colName: "Processo",
     colPrivate: "Privada",
     colWorking: "Em RAM",
+    colAction: "Ação",
     colGrowth: "Crescimento",
     growing: "+{{rate}}/min há {{minutes}} min {{seconds}} s",
     growthRule:

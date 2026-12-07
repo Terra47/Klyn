@@ -1,7 +1,6 @@
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import { useEffect, useRef } from "react";
-import { useTranslation } from "react-i18next";
 
 type Props = {
   /** Descrição para leitores de tela (o gráfico em si é canvas). */
@@ -16,9 +15,16 @@ type Props = {
   height?: number;
   /**
    * Janela deslizante em segundos (ex.: 120). O traço avança de forma contínua para a esquerda, com
-   * o fim da janela andando junto com o relógio, e o rótulo do eixo é a hora local sem data.
+   * o fim da janela andando junto com o relógio,.
    */
   windowSeconds?: number;
+  /**
+   * Eixo do tempo (só com `windowSeconds`): "relative" mostra segundos atrás ("120 s … agora") e
+   * "none" não mostra eixo de tempo (tempo real: só a escala em %).
+   */
+  timeAxis?: "relative" | "none";
+  /** Rótulo da ponta direita do eixo relativo (ex.: "agora"). */
+  nowLabel?: string;
 };
 
 function cssVar(name: string): string {
@@ -34,9 +40,9 @@ export function LineChart({
   yRange,
   height = 200,
   windowSeconds,
+  timeAxis = "none",
+  nowLabel = "now",
 }: Props) {
-  const { i18n } = useTranslation();
-  const locale = i18n.language;
   /** Instante (do relógio da página) em que chegou a última amostra, e o tempo dela. */
   const latest = useRef<{ at: number; time: number } | null>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -49,16 +55,11 @@ export function LineChart({
     const grid = cssVar("--color-border");
     const accent = cssVar("--color-accent");
     const axis = { stroke: text, grid: { stroke: grid, width: 1 }, ticks: { stroke: grid } };
-    const clock = new Intl.DateTimeFormat(locale, {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-      hour12: false,
-    });
     const chart = new uPlot(
       {
         width: el.clientWidth || 600,
         height,
+        padding: [null, windowSeconds && timeAxis === "relative" ? 18 : null, null, null],
         legend: { show: false },
         cursor: { drag: { x: false, y: false } },
         scales: {
@@ -67,21 +68,27 @@ export function LineChart({
         },
         axes: [
           windowSeconds
-            ? {
-                ...axis,
-                size: 36,
-                // Marcas fixas no relógio (5/10 s na janela curta, 30/60 s na longa, conforme a
-                // largura): elas deslizam junto com o traço e nunca se sobrepõem.
-                splits: (u: uPlot, _i: number, min: number, max: number) => {
-                  const narrow = u.width < 320;
-                  const step = windowSeconds <= 45 ? (narrow ? 10 : 5) : narrow ? 60 : 30;
-                  const out: number[] = [];
-                  for (let t = Math.ceil(min / step) * step; t <= max; t += step) out.push(t);
-                  return out;
-                },
-                values: (_u: uPlot, ticks: number[]) =>
-                  ticks.map((t) => clock.format(new Date(t * 1000))),
-              }
+            ? timeAxis === "relative"
+              ? {
+                  ...axis,
+                  size: 30,
+                  // Marcas relativas ao fim da janela (120 s … 60 s … agora): ficam fixas na tela
+                  // enquanto o traço desliza por baixo, então nunca se sobrepõem nem piscam.
+                  splits: (u: uPlot, _i: number, _min: number, max: number) => {
+                    const parts = u.width < 320 ? 2 : 4;
+                    return Array.from(
+                      { length: parts + 1 },
+                      (_v, k) => max - (windowSeconds * (parts - k)) / parts,
+                    );
+                  },
+                  values: (_u: uPlot, ticks: number[]) =>
+                    ticks.map((t, k) =>
+                      k === ticks.length - 1
+                        ? nowLabel
+                        : `${Math.round((ticks[ticks.length - 1] ?? t) - t)} s`,
+                    ),
+                }
+              : { ...axis, show: false, size: 0 }
             : { ...axis },
           { ...axis, values: (_u, ticks) => ticks.map((v) => `${v}${unit}`), size: 56 },
         ],
@@ -114,7 +121,7 @@ export function LineChart({
     };
     // O gráfico é recriado só quando a forma muda; os dados entram pelo efeito abaixo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unit, height, yRange?.[0], yRange?.[1], windowSeconds, locale]);
+  }, [unit, height, yRange?.[0], yRange?.[1], windowSeconds, timeAxis, nowLabel]);
 
   useEffect(() => {
     const t = times[times.length - 1];

@@ -77,6 +77,8 @@ export const en: Messages = {
   },
   common: { close: "Close" },
   performance: {
+    now: "now",
+    liveTitle: { chartsCpu: "CPU", chartsMemory: "Memory", chartsGpu: "GPU" },
     chartWindow: "Chart window",
     chartWindows: { live: "Real time", last: "Last 120 s" },
     name: "Process",
@@ -447,10 +449,11 @@ export const en: Messages = {
       'Klyn does not "clean RAM": it does not speed anything up and only forces Windows to reload data from disk. If memory is truly short, the safe fix is closing heavy programs (see Performance) or adding RAM.',
     processes: "Per-process consumption",
     processesWhy:
-      "The 15 using the most private memory (the part only that process uses). A running program using memory is normal; what matters is whether it keeps growing.",
+      "The 15 using the most private memory (the part only that process uses). A running program using memory is normal; what matters is whether it keeps growing. Ending a program frees its memory, but unsaved work in it is lost. Essential Windows processes show as protected.",
     colName: "Process",
     colPrivate: "Private",
     colWorking: "In RAM",
+    colAction: "Action",
     colGrowth: "Growth",
     growing: "+{{rate}}/min for {{minutes}} min {{seconds}} s",
     growthRule:
