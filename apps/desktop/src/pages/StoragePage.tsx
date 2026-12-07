@@ -15,6 +15,7 @@ import { useToast } from "../components/ui/Toast";
 import { QuarantineList } from "./QuarantineList";
 import { ResiduesPanel } from "./ResiduesPanel";
 import { formatBytes, formatNumber } from "../format";
+import { PageTitle } from "../components/ui/Page";
 
 /** Nó com números sempre presentes (a ponte marca como anuláveis os tipos recursivos). */
 type ReviewRow = { path: string; allowed: boolean; reason: string | null };
@@ -188,19 +189,16 @@ export function StoragePage() {
     : [];
 
   return (
-    <section className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("modules.storage.name")}</h1>
-        <p className="mt-1 text-muted">{t("storage.intro")}</p>
-      </header>
+    <section className="flex flex-col gap-10">
+      <PageTitle title={t("modules.storage.name")} lead={t("storage.intro")} />
 
       {error && (
-        <p role="alert" className="rounded-lg border border-border bg-surface p-4 text-sm">
+        <p role="alert" className="border-l-2 border-text pl-4 text-sm">
           {t("storage.error", { reason: error })}
         </p>
       )}
 
-      <section aria-labelledby="volumes" className="rounded-lg border border-border bg-surface p-5">
+      <section aria-labelledby="volumes" className="border-t border-border pt-6">
         <h2 id="volumes" className="text-xs font-medium uppercase tracking-widest text-muted">
           {t("storage.volumes")}
         </h2>
@@ -221,7 +219,7 @@ export function StoragePage() {
         <p className="mt-3 text-xs text-muted">{t("storage.readOnly")}</p>
       </section>
 
-      <section aria-labelledby="limpeza" className="rounded-lg border border-border bg-surface p-5">
+      <section aria-labelledby="limpeza" className="border-t border-border pt-6">
         <h2 id="limpeza" className="text-xs font-medium uppercase tracking-widest text-muted">
           {t("storage.cleanup.title")}
         </h2>
@@ -254,7 +252,7 @@ export function StoragePage() {
                   </Button>
                 )}
                 {open === c.id && (
-                  <div className="mt-1 rounded-md border border-border p-3">
+                  <div className="mt-1 border-l border-border pl-4">
                     {items === null ? (
                       <p className="text-xs text-muted">{t("cpu.waiting")}</p>
                     ) : items.length === 0 ? (
@@ -334,7 +332,7 @@ export function StoragePage() {
       <QuarantineList refreshKey={refreshKey} onChanged={() => setRefreshKey((k) => k + 1)} />
 
       {running && status && (
-        <section className="rounded-lg border border-border bg-surface p-5" aria-live="polite">
+        <section className="border-t border-border pt-6" aria-live="polite">
           <p className="text-sm">
             {t("storage.scanning", {
               root: status.root ?? "",
@@ -353,7 +351,7 @@ export function StoragePage() {
       )}
 
       {report && node && !running && (
-        <section aria-labelledby="mapa" className="rounded-lg border border-border bg-surface p-5">
+        <section aria-labelledby="mapa" className="border-t border-border pt-6">
           <h2 id="mapa" className="text-xs font-medium uppercase tracking-widest text-muted">
             {t("storage.map")}
           </h2>

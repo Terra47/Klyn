@@ -936,10 +936,13 @@ Aplicativos:
 
 > Pedido da Terra em 2026-12-07. **Só começa quando as Fases 8 a 12 estiverem prontas**, e a Terra trabalha ativamente com o Claude nela: fora do modo autônomo, todas as decisões visuais passam por ela. As regras de design continuam: identidade estritamente preto e branco (sem azul nem cor de destaque), controles próprios (nunca nativos), só o nome "KLYN" na barra lateral, tema escuro como padrão.
 
-- [ ] Levantamento: a Terra aponta o que não gosta e o que quer manter, tela por tela
-- [ ] Referências visuais e direção de design aprovadas pela Terra
-- [ ] Atualizar tokens, componentes e a galeria
-- [ ] Redesenhar telas, uma a uma, com aprovação da Terra a cada tela
+- [x] Levantamento: a Terra aponta o que não gosta e o que quer manter, tela por tela
+- [x] Referências visuais e direção de design aprovadas pela Terra (direção A "Disco", logo "Setores", intro "J" com linhas)
+- [x] Atualizar tokens e componentes (menu superior no lugar da barra lateral, Page/Section/Row, anel de memória)
+- [x] Painel com o disco real e intro ligada às leituras medidas (sem valores de exemplo); opção Completa/Curta/Desligada nas Configurações; "Reduzir movimento" do Windows desliga a intro
+- [x] Nuvem removida do menu e do app; versão **0.2.0**
+- [x] Telas refeitas na nova linguagem (réguas no lugar de caixas): Desempenho (gráficos), Memória (anel de peças), Armazenamento, Inicialização, Aplicativos, Ferramentas, Configurações
+- [ ] Atualizar a galeria de componentes e revisar a Terra tela por tela no Windows
 - [ ] Revisão de acessibilidade (teclado, contraste, leitor de tela) nas telas novas
 - [ ] **Portão da Fase 13 — aprovação do Terra**
 
@@ -1088,3 +1091,4 @@ Antes das fases seguintes:
 | 1.57 | 2026-12-07 | Adicionada a Fase 13 (redesenho da interface, com a Terra), a pedido dela | Claude |
 | 1.58 | 2026-12-07 | Nuvem (Fase 9) removida a pedido da Terra; adicionada a Fase 12.5 (estabilização) | Claude |
 | 1.59 | 2026-12-07 | Fase 10: volumes no Linux via df; Fase 11: licenças npm conferidas | Claude |
+| 1.60 | 2026-12-07 | Fase 13: redesenho implementado (direção A, logo Setores, intro J), versão 0.2.0 | Claude |

@@ -22,7 +22,7 @@ export function ResiduesPanel() {
   };
 
   return (
-    <section aria-labelledby="residuos" className="rounded-lg border border-border bg-surface p-5">
+    <section aria-labelledby="residuos" className="border-t border-border pt-6">
       <h2 id="residuos" className="text-xs font-medium uppercase tracking-widest text-muted">
         {t("residues.title")}
       </h2>

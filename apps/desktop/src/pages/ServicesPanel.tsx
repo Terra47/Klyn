@@ -89,7 +89,7 @@ export function ServicesPanel() {
     code ? t(`services.reason.${code}`, { defaultValue: code }) : "";
 
   return (
-    <section aria-labelledby="servicos" className="rounded-lg border border-border bg-surface p-5">
+    <section aria-labelledby="servicos" className="border-t border-border pt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="servicos" className="text-xs font-medium uppercase tracking-widest text-muted">
           {t("services.title")}

@@ -11,6 +11,7 @@ import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
 import { SearchField } from "../components/ui/SearchField";
 import { formatBytes, formatNumber } from "../format";
+import { PageTitle } from "../components/ui/Page";
 
 export function AppsPage() {
   const { t, i18n } = useTranslation();
@@ -96,19 +97,16 @@ export function AppsPage() {
   }, [apps, query]);
 
   return (
-    <section className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("modules.apps.name")}</h1>
-        <p className="mt-1 text-muted">{t("apps.intro")}</p>
-      </header>
+    <section className="flex flex-col gap-10">
+      <PageTitle title={t("modules.apps.name")} lead={t("apps.intro")} />
 
       {error && (
-        <p role="alert" className="rounded-lg border border-border bg-surface p-4 text-sm">
+        <p role="alert" className="border-l-2 border-text pl-4 text-sm">
           {t("apps.error", { reason: error })}
         </p>
       )}
 
-      <section aria-labelledby="lista" className="rounded-lg border border-border bg-surface p-5">
+      <section aria-labelledby="lista" className="border-t border-border pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="lista" className="text-xs font-medium uppercase tracking-widest text-muted">
             {t("apps.list")}
@@ -183,10 +181,7 @@ export function AppsPage() {
       </section>
 
       {leftovers && (
-        <section
-          aria-labelledby="sobras"
-          className="rounded-lg border border-border bg-surface p-5"
-        >
+        <section aria-labelledby="sobras" className="border-t border-border pt-6">
           <h2 id="sobras" className="text-xs font-medium uppercase tracking-widest text-muted">
             {t("apps.leftoversTitle", { name: leftovers.name })}
           </h2>

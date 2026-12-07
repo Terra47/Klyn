@@ -56,7 +56,7 @@ export function ReportPanel() {
   };
 
   return (
-    <section aria-labelledby="relatorio" className="rounded-lg border border-border bg-surface p-5">
+    <section aria-labelledby="relatorio" className="border-t border-border pt-6">
       <h2 id="relatorio" className="text-xs font-medium uppercase tracking-widest text-muted">
         {t("report.title")}
       </h2>

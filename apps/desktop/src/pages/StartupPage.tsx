@@ -5,6 +5,7 @@ import { commands, type StartupItemDto as Item } from "../bindings";
 import { Switch } from "../components/ui/Switch";
 import { useToast } from "../components/ui/Toast";
 import { ServicesPanel } from "./ServicesPanel";
+import { PageTitle } from "../components/ui/Page";
 
 export function StartupPage() {
   const { t, i18n } = useTranslation();
@@ -43,19 +44,16 @@ export function StartupPage() {
   };
 
   return (
-    <section className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("modules.startup.name")}</h1>
-        <p className="mt-1 text-muted">{t("startup.intro")}</p>
-      </header>
+    <section className="flex flex-col gap-10">
+      <PageTitle title={t("modules.startup.name")} lead={t("startup.intro")} />
 
       {error && (
-        <p role="alert" className="rounded-lg border border-border bg-surface p-4 text-sm">
+        <p role="alert" className="border-l-2 border-text pl-4 text-sm">
           {t("startup.error", { reason: error })}
         </p>
       )}
 
-      <section aria-labelledby="inicio" className="rounded-lg border border-border bg-surface p-5">
+      <section aria-labelledby="inicio" className="border-t border-border pt-6">
         <h2 id="inicio" className="text-xs font-medium uppercase tracking-widest text-muted">
           {t("startup.list")}
         </h2>

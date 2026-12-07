@@ -1,7 +1,6 @@
 import {
   Activity,
   AppWindow,
-  Cloud,
   Cpu,
   HardDrive,
   LayoutDashboard,
@@ -12,7 +11,7 @@ import {
 } from "lucide-react";
 
 export type ModuleId =
-  "dashboard" | "performance" | "memory" | "storage" | "startup" | "apps" | "tools" | "cloud";
+  "dashboard" | "performance" | "memory" | "storage" | "startup" | "apps" | "tools";
 
 export type ModuleInfo = {
   id: ModuleId;
@@ -22,7 +21,7 @@ export type ModuleInfo = {
   phase: number;
 };
 
-/** Módulos A–H do guia (seção 9), na ordem da barra lateral. */
+/** Módulos A–H do guia (seção 9), na ordem do menu superior. */
 export const MODULES: readonly ModuleInfo[] = [
   { id: "dashboard", path: "/", icon: LayoutDashboard, phase: 4 },
   { id: "performance", path: "/performance", icon: Activity, phase: 4 },
@@ -31,7 +30,6 @@ export const MODULES: readonly ModuleInfo[] = [
   { id: "startup", path: "/startup", icon: Cpu, phase: 7 },
   { id: "apps", path: "/apps", icon: AppWindow, phase: 7 },
   { id: "tools", path: "/tools", icon: Wrench, phase: 8 },
-  { id: "cloud", path: "/cloud", icon: Cloud, phase: 9 },
 ];
 
 export const SETTINGS = { id: "settings", path: "/settings", icon: Settings } as const;

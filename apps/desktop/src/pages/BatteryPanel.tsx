@@ -37,7 +37,7 @@ export function BatteryPanel() {
     v == null ? null : `${formatNumber(v, locale)}${suffix}`;
 
   return (
-    <section aria-labelledby="bateria" className="rounded-lg border border-border bg-surface p-5">
+    <section aria-labelledby="bateria" className="border-t border-border pt-6">
       <h2 id="bateria" className="text-xs font-medium uppercase tracking-widest text-muted">
         {t("battery.title")}
       </h2>

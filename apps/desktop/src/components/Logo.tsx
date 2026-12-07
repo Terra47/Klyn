@@ -1,42 +1,37 @@
+import { PIECES } from "../brand/pieces";
+
 type LogoProps = {
-  /** "wordmark": só o nome (barra lateral); "full": K + nome; "mark": só o K, para espaços estreitos. */
+  /** "mark": só o símbolo; "full": símbolo + nome; "wordmark": só o nome. */
   variant?: "wordmark" | "full" | "mark";
   className?: string;
 };
 
-/** Símbolo do Klyn: um K geométrico. Monocromático: usa a cor do texto do tema. */
+/** Símbolo do Klyn: um disco partido em quatro peças. Monocromático: usa a cor do texto do tema. */
+export function Mark({ size = 22 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 64 64" width={size} height={size} role="img" aria-label="Klyn">
+      <g fill="currentColor">
+        {PIECES.map((p) => (
+          <path key={p.d} d={p.d} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 export function Logo({ variant = "full", className }: LogoProps) {
+  const word = (
+    <span aria-hidden={variant === "full"} className="text-sm font-semibold tracking-[0.22em]">
+      KLYN
+    </span>
+  );
   if (variant === "wordmark") {
-    return (
-      <span
-        className={`text-sm font-semibold uppercase tracking-[0.25em] text-text ${className ?? ""}`}
-      >
-        Klyn
-      </span>
-    );
+    return <span className={`text-text ${className ?? ""}`}>{word}</span>;
   }
   return (
-    <span className={`inline-flex items-center gap-2 text-text ${className ?? ""}`}>
-      <svg
-        viewBox="0 0 24 24"
-        width="22"
-        height="22"
-        role="img"
-        aria-label="Klyn"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M6 4v16" />
-        <path d="M18 4 8.5 12.5 18 20" />
-      </svg>
-      {variant === "full" && (
-        <span aria-hidden="true" className="text-sm font-semibold uppercase tracking-[0.25em]">
-          Klyn
-        </span>
-      )}
+    <span className={`inline-flex items-center gap-3 text-text ${className ?? ""}`}>
+      <Mark size={24} />
+      {variant === "full" && word}
     </span>
   );
 }

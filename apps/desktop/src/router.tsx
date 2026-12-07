@@ -4,63 +4,46 @@ import {
   createRouter,
   createMemoryHistory,
   Outlet,
-  useRouterState,
 } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Sidebar } from "./components/Sidebar";
-import { MODULES, type ModuleId } from "./modules";
+import { TopNav } from "./components/TopNav";
+import { MODULES } from "./modules";
+import { Intro } from "./components/Intro";
+import { SnapshotProvider } from "./lib/snapshot";
 import { ToastProvider } from "./components/ui/Toast";
 import { TooltipProvider } from "./components/ui/Tooltip";
 import { AppsPage } from "./pages/AppsPage";
 import { Dashboard } from "./pages/Dashboard";
 import { Gallery } from "./pages/Gallery";
 import { MemoryPage } from "./pages/MemoryPage";
-import { ModulePage } from "./pages/ModulePage";
 import { ToolsPage } from "./pages/ToolsPage";
 import { PerformancePage } from "./pages/PerformancePage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StartupPage } from "./pages/StartupPage";
 import { StoragePage } from "./pages/StoragePage";
 
-/** Barra superior com o nome da tela atual. */
-function PageHeader() {
-  const { t } = useTranslation();
-  const path = useRouterState({ select: (s) => s.location.pathname });
-  const module = MODULES.find((m) => m.path === path);
-  const title = module
-    ? t(`modules.${module.id}.name`)
-    : path === "/settings"
-      ? t("settings.title")
-      : t("gallery.title");
-  return (
-    <header className="flex h-14 shrink-0 items-center border-b border-border px-8 text-sm">
-      {title}
-    </header>
-  );
-}
-
 function Shell() {
   const { t } = useTranslation();
   return (
     <TooltipProvider delayDuration={300}>
       <ToastProvider>
-        <div className="flex h-full">
-          <a
-            href="#conteudo"
-            className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg"
-          >
-            {t("nav.skip")}
-          </a>
-          <Sidebar />
-          <div className="flex min-w-0 flex-1 flex-col">
-            <PageHeader />
-            <main id="conteudo" tabIndex={-1} className="flex-1 overflow-auto p-8 outline-none">
-              <div className="mx-auto max-w-5xl">
+        <SnapshotProvider>
+          <div className="flex h-full flex-col">
+            <a
+              href="#conteudo"
+              className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg"
+            >
+              {t("nav.skip")}
+            </a>
+            <TopNav />
+            <main id="conteudo" tabIndex={-1} className="min-h-0 flex-1 overflow-auto outline-none">
+              <div className="mx-auto max-w-6xl px-8 py-10">
                 <Outlet />
               </div>
             </main>
+            <Intro />
           </div>
-        </div>
+        </SnapshotProvider>
       </ToastProvider>
     </TooltipProvider>
   );
@@ -89,9 +72,7 @@ const moduleRoutes = MODULES.filter((m) => m.id !== "dashboard").map((m) =>
               ? StartupPage
               : m.id === "apps"
                 ? AppsPage
-                : m.id === "tools"
-                  ? ToolsPage
-                  : () => <ModulePage id={m.id as ModuleId} />,
+                : ToolsPage,
   }),
 );
 

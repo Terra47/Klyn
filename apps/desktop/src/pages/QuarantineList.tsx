@@ -46,10 +46,7 @@ export function QuarantineList({
     ms == null ? "—" : new Date(ms).toLocaleDateString(locale, { dateStyle: "medium" });
 
   return (
-    <section
-      aria-labelledby="quarentena"
-      className="rounded-lg border border-border bg-surface p-5"
-    >
+    <section aria-labelledby="quarentena" className="border-t border-border pt-6">
       <h2 id="quarentena" className="text-xs font-medium uppercase tracking-widest text-muted">
         {t("quarantine.title")}
       </h2>

@@ -34,7 +34,7 @@ export function DiskHealthPanel() {
     v == null ? null : `${formatNumber(v, locale)}${suffix}`;
 
   return (
-    <section aria-labelledby="discos" className="rounded-lg border border-border bg-surface p-5">
+    <section aria-labelledby="discos" className="border-t border-border pt-6">
       <h2 id="discos" className="text-xs font-medium uppercase tracking-widest text-muted">
         {t("diskHealth.title")}
       </h2>

@@ -35,7 +35,7 @@ export function HardwarePanel() {
     mhz == null ? null : `${formatNumber(mhz / 1000, locale)} GHz`;
 
   return (
-    <section aria-labelledby="hardware" className="rounded-lg border border-border bg-surface p-5">
+    <section aria-labelledby="hardware" className="border-t border-border pt-6">
       <h2 id="hardware" className="text-xs font-medium uppercase tracking-widest text-muted">
         {t("hardware.title")}
       </h2>

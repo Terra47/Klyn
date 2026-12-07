@@ -12,6 +12,9 @@ import { Column, DataTable } from "../components/ui/DataTable";
 import { SearchField } from "../components/ui/SearchField";
 import { formatBytes } from "../format";
 import { filterProcesses, HIGH_MEMORY_BYTES, isHighMemory } from "../lib/processes";
+import { PageTitle } from "../components/ui/Page";
+import { LineChart } from "../components/ui/LineChart";
+import { useSnapshot } from "../lib/snapshot";
 
 /** Atualização da lista enquanto a janela está visível. */
 const REFRESH_MS = 3000;
@@ -23,6 +26,13 @@ export function PerformancePage() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const toast = useToast();
+  const { history } = useSnapshot();
+  const seconds = history.times.length,
+    charts = [
+      ["chartsCpu", history.cpu],
+      ["chartsMemory", history.memory],
+      ["chartsGpu", history.gpu],
+    ] as const;
   const [pending, setPending] = useState<EndReview | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -177,11 +187,29 @@ export function PerformancePage() {
   ];
 
   return (
-    <section className="flex flex-col gap-4">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("modules.performance.name")}</h1>
-        <p className="mt-1 text-muted">{t("modules.performance.description")}</p>
-      </header>
+    <section className="flex flex-col gap-8">
+      <PageTitle
+        title={t("modules.performance.name")}
+        lead={t("modules.performance.description")}
+      />
+
+      <div className="grid gap-8 lg:grid-cols-3">
+        {charts.map(([key, values]) => (
+          <div key={key}>
+            <h2 className="mb-2 text-xs font-medium uppercase tracking-widest text-muted">
+              {t(`dashboard.${key}`, { seconds })}
+            </h2>
+            <LineChart
+              label={t(`dashboard.${key}`, { seconds })}
+              times={history.times}
+              values={values}
+              unit="%"
+              yRange={[0, 100]}
+              height={140}
+            />
+          </div>
+        ))}
+      </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchField
@@ -198,7 +226,7 @@ export function PerformancePage() {
       </div>
 
       {error ? (
-        <p className="rounded-lg border border-border p-4 text-sm">
+        <p className="border-l-2 border-text pl-4 text-sm">
           {t("performance.error")} · {error}
         </p>
       ) : (

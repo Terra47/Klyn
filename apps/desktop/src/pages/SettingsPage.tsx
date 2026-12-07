@@ -2,7 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "../bindings";
+import { PageTitle } from "../components/ui/Page";
 import { Select } from "../components/ui/Select";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
+import { INTRO_MODES, savedIntroMode, setIntroMode, type IntroMode } from "../lib/introSetting";
 import { BackupPanel } from "./BackupPanel";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -96,11 +99,31 @@ function DestinationSelect() {
   );
 }
 
+function IntroSetting() {
+  const { t } = useTranslation();
+  const [mode, setMode] = useState<IntroMode>(() => savedIntroMode());
+  return (
+    <div className="flex max-w-md flex-col gap-2 text-sm">
+      <span className="text-muted">{t("settings.intro")}</span>
+      <SegmentedControl
+        label={t("settings.intro")}
+        options={INTRO_MODES.map((m) => ({ value: m, label: t(`settings.introModes.${m}`) }))}
+        value={mode}
+        onValueChange={(m) => {
+          setMode(m);
+          setIntroMode(m);
+        }}
+      />
+      <span className="text-muted">{t("settings.introHelp")}</span>
+    </div>
+  );
+}
+
 export function SettingsPage() {
   const { t } = useTranslation();
   return (
-    <section className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("settings.title")}</h1>
+    <section className="flex flex-col gap-10">
+      <PageTitle title={t("settings.title")} />
 
       <div className="max-w-xs">
         <LanguageSelect />
@@ -110,6 +133,8 @@ export function SettingsPage() {
         <span className="text-muted">{t("settings.theme")}</span>
         <ThemeToggle iconOnly={false} />
       </div>
+
+      <IntroSetting />
 
       <DestinationSelect />
       <QuarantineSelect />

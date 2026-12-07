@@ -21,14 +21,14 @@
 
     /* Tema escuro (padrão). Identidade monocromática: preto e branco, sem cor de marca (D20).
        "accent" é a tinta de maior destaque (branco no escuro, preto no claro). */
-    --color-bg: #141415;
-    --color-surface: #19191b;
-    --color-surface-2: #232325;
-    --color-border: #2e2e31;
-    --color-text: #f4f4f5;
-    --color-text-muted: #a1a1a8;
-    --color-accent: #f4f4f5;
-    --color-accent-fg: #111112;
+    --color-bg: #0a0a0a;
+    --color-surface: #121212;
+    --color-surface-2: #1b1b1b;
+    --color-border: #262626;
+    --color-text: #f4f4f4;
+    --color-text-muted: #8f8f8f;
+    --color-accent: #f4f4f4;
+    --color-accent-fg: #0a0a0a;
     --color-danger: #f0716b;
     --color-danger-fg: #1a0605;
     --color-success: #4ec58a;

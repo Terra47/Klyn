@@ -25,7 +25,7 @@ export function EventsPanel() {
   };
 
   return (
-    <section aria-labelledby="eventos" className="rounded-lg border border-border bg-surface p-5">
+    <section aria-labelledby="eventos" className="border-t border-border pt-6">
       <h2 id="eventos" className="text-xs font-medium uppercase tracking-widest text-muted">
         {t("events.title")}
       </h2>
