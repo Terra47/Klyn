@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type ServiceDto as Service } from "../bindings";
 import { Button } from "../components/ui/Button";
+import { Checkbox } from "../components/ui/Checkbox";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { Select } from "../components/ui/Select";
 import { SearchField } from "../components/ui/SearchField";
@@ -19,6 +20,7 @@ export function ServicesPanel() {
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
+  const [withRestorePoint, setWithRestorePoint] = useState(false);
 
   const load = useCallback(async () => {
     const r = await commands.listServices();
@@ -65,7 +67,22 @@ export function ServicesPanel() {
   const confirm = () => {
     if (!pending) return;
     const { service, mode } = pending;
-    void run(() => commands.setServiceStartMode(service.name, mode, service.verdict === "confirm"));
+    const wantsPoint = withRestorePoint;
+    void run(async () => {
+      if (wantsPoint) {
+        // O usuário pediu a rede de segurança: se o ponto não for criado, nada é alterado.
+        const p = await commands.createRestorePoint();
+        if (p.status === "error" || p.data.status !== "succeeded") {
+          const why = p.status === "error" ? p.error : (p.data.detail ?? p.data.failure ?? "");
+          return {
+            status: "error" as const,
+            error: t("services.restorePointFailed", { reason: why }),
+          };
+        }
+        toast("success", t("services.restorePointDone"));
+      }
+      return commands.setServiceStartMode(service.name, mode, service.verdict === "confirm");
+    });
   };
 
   const reasonText = (code: string | null | undefined) =>
@@ -157,6 +174,7 @@ export function ServicesPanel() {
         open={pending !== null}
         onOpenChange={(o) => {
           if (!o) setPending(null);
+          else setWithRestorePoint(false);
         }}
         danger={pending?.service.verdict === "confirm"}
         title={t("services.confirmTitle", { name: pending?.service.displayName ?? "" })}
@@ -169,6 +187,14 @@ export function ServicesPanel() {
         cancelLabel={t("services.cancel")}
         onConfirm={confirm}
       >
+        <div className="mt-4">
+          <Checkbox
+            label={t("services.restorePointLabel")}
+            checked={withRestorePoint}
+            onCheckedChange={setWithRestorePoint}
+          />
+          <p className="mt-1 text-xs text-muted">{t("services.restorePointHelp")}</p>
+        </div>
         <p className="mt-3 text-xs text-muted">
           {t("services.confirmDetail", {
             from: t(`services.mode.${pending?.service.startMode ?? "manual"}`),

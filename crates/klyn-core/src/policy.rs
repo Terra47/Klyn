@@ -28,6 +28,7 @@ pub enum DenyReason {
     OwnProcess,
     ProtectedApp,
     InvalidAppId,
+    InvalidDescription,
 }
 
 /// Motivo de exigir confirmação reforçada (além da aprovação normal do plano).
@@ -181,6 +182,16 @@ impl Policy {
                 app_id,
                 display_name,
             } => self.check_uninstall(app_id, display_name),
+            // Não altera nada do usuário e o Windows apaga pontos antigos sozinho; a
+            // descrição só precisa ser um texto simples e curto.
+            Operation::CreateRestorePoint { description } => {
+                let d = description.trim();
+                if d.is_empty() || d.chars().count() > 200 || d.chars().any(char::is_control) {
+                    Verdict::Deny(DenyReason::InvalidDescription)
+                } else {
+                    Verdict::Allow
+                }
+            }
         }
     }
 
@@ -575,6 +586,22 @@ mod tests {
         assert_eq!(
             uninstall("win32:lm|Foo", "  "),
             Verdict::Deny(DenyReason::ProtectedApp)
+        );
+    }
+
+    #[test]
+    fn restore_point_needs_a_plain_short_description() {
+        let check = |d: &str| {
+            policy().check(&Operation::CreateRestorePoint {
+                description: d.into(),
+            })
+        };
+        assert_eq!(check("Klyn: antes de alterar serviço"), Verdict::Allow);
+        assert_eq!(check("  "), Verdict::Deny(DenyReason::InvalidDescription));
+        assert_eq!(check("a\nb"), Verdict::Deny(DenyReason::InvalidDescription));
+        assert_eq!(
+            check(&"x".repeat(201)),
+            Verdict::Deny(DenyReason::InvalidDescription)
         );
     }
 

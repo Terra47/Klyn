@@ -4,6 +4,7 @@
 pub mod cleanup;
 pub mod cleanup_scan;
 pub mod residue_scan;
+pub mod restore_point;
 pub mod startup;
 pub mod startup_impact;
 pub mod storage;

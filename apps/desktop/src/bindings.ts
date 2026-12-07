@@ -27,6 +27,11 @@ export const commands = {
 	restoreServiceStartMode: (name: string) => typedError<EndOutcomeDto_Serialize, string>(__TAURI_INVOKE("restore_service_start_mode", { name })),
 	/**  Ativa ou desativa um item de inicialização do usuário. Sem diário aberto, nada é feito. */
 	setStartupItemEnabled: (itemId: string, enabled: boolean) => typedError<CleanupItemResultDto_Serialize, string>(__TAURI_INVOKE("set_startup_item_enabled", { itemId, enabled })),
+	/**
+	 *  Pede ao Windows um ponto de restauração (administrador, UAC). Só é chamado depois que o
+	 *  usuário aceita; sem diário aberto, nada é feito. O Windows limita a um ponto por 24 h.
+	 */
+	createRestorePoint: () => typedError<EndOutcomeDto_Serialize, string>(__TAURI_INVOKE("create_restore_point")),
 	/**  Pergunta à política o que ela diz sobre desinstalar este app. Não altera nada. */
 	reviewUninstallApp: (appId: string) => typedError<UninstallReviewDto_Serialize, string>(__TAURI_INVOKE("review_uninstall_app", { appId })),
 	/**

@@ -148,6 +148,12 @@ export const ptBR = {
     changed: "Tipo de início alterado.",
     notJournaled: "Atenção: não foi possível gravar no diário.",
     failed: "Nada foi alterado: {{reason}}",
+    restorePointLabel: "Criar um ponto de restauração do Windows antes",
+    restorePointHelp:
+      "Pede administrador (UAC). O Windows normalmente cria no máximo um ponto a cada 24 horas e ignora pedidos extras sem avisar; se a Proteção do Sistema estiver desligada, nada é alterado e o Klyn avisa.",
+    restorePointDone: "Pedido de ponto de restauração aceito pelo Windows.",
+    restorePointFailed:
+      "Nada foi alterado: não foi possível criar o ponto de restauração ({{reason}}).",
     uac: "Alterar serviços exige administrador: o Windows mostra o pedido (UAC) a cada alteração. Serviços essenciais do Windows ficam bloqueados.",
     reason: {
       ProtectedService: "Serviço essencial do Windows: o Klyn não altera.",

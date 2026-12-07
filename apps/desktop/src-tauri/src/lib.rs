@@ -302,6 +302,51 @@ async fn list_startup_items() -> Result<Vec<StartupItemDto>, String> {
         .collect())
 }
 
+/// Pede ao Windows um ponto de restauração (administrador, UAC). Só é chamado depois que o
+/// usuário aceita; sem diário aberto, nada é feito. O Windows limita a um ponto por 24 h.
+#[tauri::command]
+#[specta::specta]
+async fn create_restore_point(
+    plans: State<'_, Plans>,
+    journal: State<'_, JournalState>,
+) -> Result<EndOutcomeDto, String> {
+    {
+        let guard = journal
+            .0
+            .lock()
+            .map_err(|_| "diário indisponível".to_owned())?;
+        if let Err(e) = guard.as_ref() {
+            return Err(format!("diário indisponível; nada foi criado ({e})"));
+        }
+    }
+    let plan = klyn_services::restore_point::plan_create(
+        &plans.0,
+        "Klyn: antes de alterar serviços do Windows",
+    )
+    .map_err(|e| e.to_string())?;
+    let (approved, result) = tauri::async_runtime::spawn_blocking(move || {
+        let elevation = platform::elevation();
+        klyn_services::restore_point::run_elevated(plan, &platform::policy(), elevation.as_ref())
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let status = result
+        .items()
+        .first()
+        .map(|o| o.status.clone())
+        .ok_or("resultado vazio")?;
+    let journaled = match journal.0.lock() {
+        Ok(mut guard) => guard.as_mut().is_ok_and(|store| {
+            store
+                .journal_record(&approved, &result, now_ms() as i64)
+                .is_ok()
+        }),
+        Err(_) => false,
+    };
+    Ok(EndOutcomeDto::new(&status, journaled))
+}
+
 /// Pergunta à política o que ela diz sobre desinstalar este app. Não altera nada.
 #[tauri::command]
 #[specta::specta]
@@ -1318,6 +1363,7 @@ fn builder() -> Builder<tauri::Wry> {
         set_service_start_mode,
         restore_service_start_mode,
         set_startup_item_enabled,
+        create_restore_point,
         review_uninstall_app,
         uninstall_app,
         review_end_process,

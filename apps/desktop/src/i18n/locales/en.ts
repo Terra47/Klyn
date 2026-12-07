@@ -152,6 +152,11 @@ export const en: Messages = {
     changed: "Start type changed.",
     notJournaled: "Warning: could not write to the journal.",
     failed: "Nothing was changed: {{reason}}",
+    restorePointLabel: "Create a Windows restore point first",
+    restorePointHelp:
+      "Asks for administrator (UAC). Windows normally creates at most one point every 24 hours and silently ignores extra requests; if System Protection is off, nothing is changed and Klyn tells you.",
+    restorePointDone: "Restore point request accepted by Windows.",
+    restorePointFailed: "Nothing was changed: could not create the restore point ({{reason}}).",
     uac: "Changing services needs administrator rights: Windows shows a prompt (UAC) for each change. Essential Windows services are blocked.",
     reason: {
       ProtectedService: "Essential Windows service: Klyn does not change it.",

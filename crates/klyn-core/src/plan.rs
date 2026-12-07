@@ -45,6 +45,10 @@ pub enum Operation {
         app_id: String,
         display_name: String,
     },
+    /// Pede ao Windows um ponto de restauração do sistema (precisa de administrador).
+    CreateRestorePoint {
+        description: String,
+    },
 }
 
 impl Operation {
@@ -56,6 +60,7 @@ impl Operation {
             Operation::EndProcess { .. } => "end_process",
             Operation::SetStartupItemEnabled { .. } => "set_startup_item_enabled",
             Operation::UninstallApp { .. } => "uninstall_app",
+            Operation::CreateRestorePoint { .. } => "create_restore_point",
         }
     }
 
@@ -64,6 +69,7 @@ impl Operation {
         match self {
             Operation::DeletePath { path } => path.clone(),
             Operation::UninstallApp { display_name, .. } => display_name.clone(),
+            Operation::CreateRestorePoint { description } => description.clone(),
             Operation::SetServiceStartMode { name, mode } => format!("{name} -> {mode:?}"),
             Operation::EndProcess { pid, image_name } => format!("{image_name} (pid {pid})"),
             Operation::SetStartupItemEnabled { item_id, enabled } => {

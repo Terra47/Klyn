@@ -55,9 +55,15 @@ mod service_config;
 #[cfg(windows)]
 pub use service_config::set_service_start_mode_safely;
 #[cfg(windows)]
+mod restore_point;
+
+#[cfg(windows)]
 mod recycle;
 #[cfg(windows)]
 pub use recycle::recycle_path_safely;
+
+#[cfg(windows)]
+pub use restore_point::create_restore_point_safely;
 #[cfg(windows)]
 mod safe_delete;
 #[cfg(windows)]
