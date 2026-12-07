@@ -2152,6 +2152,66 @@ async fn quarantine_restore(id: f64, journal: State<'_, JournalState>) -> Result
         .map_err(|e| e.to_string())
 }
 
+/// Apaga de vez itens da quarentena escolhidos (não dá para desfazer). Devolve quantos foram
+/// apagados e os motivos das falhas; um item que falha não impede os outros.
+#[tauri::command]
+#[specta::specta]
+async fn quarantine_purge(
+    ids: Vec<f64>,
+    journal: State<'_, JournalState>,
+    qdir: State<'_, QuarantineDir>,
+) -> Result<dto::PurgeResultDto, String> {
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "armazenamento indisponível".to_owned())?;
+    let store = guard
+        .as_ref()
+        .map_err(|e| format!("armazenamento indisponível ({e})"))?;
+    let fs = platform::quarantine_fs();
+    let now = now_ms() as i64;
+    let (mut purged, mut bytes, mut failures) = (0u32, 0u64, Vec::new());
+    for id in ids {
+        let id = id as i64;
+        let Some(rec) = store
+            .quarantine_get(id)
+            .map_err(|e| e.to_string())?
+            .filter(|r| r.state == "stored")
+        else {
+            continue;
+        };
+        match klyn_services::cleanup::purge(fs.as_ref(), &qdir.0, &rec.stored_path) {
+            Ok(()) => {
+                let _ = store.quarantine_set_state(id, "purged");
+                let _ = store.journal_event(
+                    now,
+                    "quarantine_purge",
+                    &rec.original_path,
+                    "succeeded",
+                    Some("pedido pelo usuário"),
+                );
+                purged += 1;
+                bytes += u64::try_from(rec.size_bytes).unwrap_or(0);
+            }
+            Err(e) => {
+                let _ = store.journal_event(
+                    now,
+                    "quarantine_purge",
+                    &rec.original_path,
+                    "failed",
+                    Some(&e),
+                );
+                failures.push(format!("{}: {e}", rec.original_path));
+            }
+        }
+    }
+    Ok(dto::PurgeResultDto {
+        purged: f64::from(purged),
+        bytes: bytes as f64,
+        failures,
+    })
+}
+
 /// Procura possíveis resíduos de aplicativos desinstalados. Só leitura; nada é apagado.
 #[tauri::command]
 #[specta::specta]
@@ -2226,6 +2286,7 @@ fn builder() -> Builder<tauri::Wry> {
         start_storage_scan,
         storage_status,
         start_file_search,
+        quarantine_purge,
         auto_clean_get,
         auto_clean_set,
         auto_clean_preview,

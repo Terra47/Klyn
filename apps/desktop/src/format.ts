@@ -30,6 +30,11 @@ export function formatNumber(value: number, locale: string): string {
   }).format(value);
 }
 
+/** Contagem inteira, com o separador de milhar do idioma. */
+export function formatCount(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value);
+}
+
 /** Tamanho em unidades binárias (KiB, MiB, GiB, TiB), uma casa decimal. */
 export function formatBytes(bytes: number, locale: string): string {
   const units = ["B", "KiB", "MiB", "GiB", "TiB"];

@@ -72,6 +72,11 @@ export const commands = {
 	storageStatus: () => typedError<StorageStatusDto_Serialize, string>(__TAURI_INVOKE("storage_status")),
 	/**  Pesquisa arquivos por nome, tipo, tamanho e idade (somente leitura). Uma por vez. */
 	startFileSearch: (query: SearchQueryDto_Deserialize) => typedError<null, string>(__TAURI_INVOKE("start_file_search", { query })),
+	/**
+	 *  Apaga de vez itens da quarentena escolhidos (não dá para desfazer). Devolve quantos foram
+	 *  apagados e os motivos das falhas; um item que falha não impede os outros.
+	 */
+	quarantinePurge: (ids: (number | null)[]) => typedError<PurgeResultDto, string>(__TAURI_INVOKE("quarantine_purge", { ids })),
 	autoCleanGet: () => typedError<AutoCleanDto_Serialize, string>(__TAURI_INVOKE("auto_clean_get")),
 	/**  Salva a programação. Ligar cria a tarefa no Agendador; se ele recusar, nada fica ligado. */
 	autoCleanSet: (input: AutoCleanInputDto) => typedError<AutoCleanDto_Serialize, string>(__TAURI_INVOKE("auto_clean_set", { input })),
@@ -867,6 +872,13 @@ export type ProcessDto_Serialize = {
 	partlyDenied: boolean,
 	/**  Processo essencial do sistema: a interface não oferece encerrá-lo e o núcleo recusa mesmo assim. */
 	protected: boolean,
+};
+
+/**  Resultado de apagar de vez itens da quarentena. */
+export type PurgeResultDto = {
+	purged: number | null,
+	bytes: number | null,
+	failures: string[],
 };
 
 /**  Item guardado na quarentena. */

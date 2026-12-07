@@ -20,7 +20,7 @@ import { PlanPreview } from "../components/ui/PlanPreview";
 import { useToast } from "../components/ui/Toast";
 import { QuarantineList } from "./QuarantineList";
 import { ResiduesPanel } from "./ResiduesPanel";
-import { formatBytes, formatNumber } from "../format";
+import { formatBytes, formatNumber, formatCount } from "../format";
 import { PageTitle } from "../components/ui/Page";
 
 /** Nó com números sempre presentes (a ponte marca como anuláveis os tipos recursivos). */
@@ -269,7 +269,7 @@ export function StoragePage() {
                     <span className="shrink-0 tabular-nums text-muted">
                       {c.path === null
                         ? t("cpu.unavailable")
-                        : `${formatBytes(c.bytes ?? 0, locale)} · ${t("storage.fileCount", { count: formatNumber(c.files ?? 0, locale) })}`}
+                        : `${formatBytes(c.bytes ?? 0, locale)} · ${t("storage.fileCount", { count: formatCount(c.files ?? 0, locale) })}`}
                     </span>
                   </div>
                   <p className="text-xs text-muted">{t(`storage.cleanup.cat.${c.id}.what`)}</p>
@@ -375,7 +375,7 @@ export function StoragePage() {
           <p className="text-sm">
             {t("storage.scanning", {
               root: status.root ?? "",
-              files: formatNumber(status.filesSeen ?? 0, locale),
+              files: formatCount(status.filesSeen ?? 0, locale),
               size: formatBytes(status.bytesSeen ?? 0, locale),
             })}
           </p>
@@ -397,8 +397,8 @@ export function StoragePage() {
           {(report.cancelled || root?.partial) && (
             <p className="mt-2 text-sm">
               {t("storage.partial", {
-                links: formatNumber(report.skippedLinks ?? 0, locale),
-                unreadable: formatNumber(report.unreadableDirs ?? 0, locale),
+                links: formatCount(report.skippedLinks ?? 0, locale),
+                unreadable: formatCount(report.unreadableDirs ?? 0, locale),
               })}
               {report.cancelled ? ` ${t("storage.cancelled")}` : ""}
             </p>
@@ -419,7 +419,7 @@ export function StoragePage() {
           <p className="mt-1 text-lg font-medium">
             {formatBytes(node.sizeBytes, locale)}{" "}
             <span className="text-sm text-muted">
-              · {t("storage.fileCount", { count: formatNumber(node.files, locale) })}
+              · {t("storage.fileCount", { count: formatCount(node.files, locale) })}
             </span>
           </p>
           <ul className="mt-3 flex flex-col gap-2">

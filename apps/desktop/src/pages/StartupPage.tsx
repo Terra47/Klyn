@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatBytes } from "../format";
+import { formatBytes, formatCount } from "../format";
 import { commands, type StartupItemDto as Item } from "../bindings";
 import { Switch } from "../components/ui/Switch";
 import { useToast } from "../components/ui/Toast";
 import { ServicesPanel } from "./ServicesPanel";
 import { PageTitle } from "../components/ui/Page";
+import { SearchField } from "../components/ui/SearchField";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
+import { Select } from "../components/ui/Select";
 
 export function StartupPage() {
   const { t, i18n } = useTranslation();
@@ -13,6 +16,9 @@ export function StartupPage() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
+  const [filter, setFilter] = useState<"all" | "on" | "off">("all");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("name");
 
   const load = async () => {
     const r = await commands.listStartupItems();
@@ -27,6 +33,22 @@ export function StartupPage() {
   useEffect(() => {
     void load();
   }, []);
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = (items ?? []).filter(
+      (i) =>
+        (filter === "all" || (filter === "on") === i.enabled) &&
+        (!q || `${i.name} ${i.publisher ?? ""} ${i.command}`.toLowerCase().includes(q)),
+    );
+    const mem = (i: Item) => i.impact?.workingSetBytes ?? -1;
+    return list.sort((a, b) =>
+      sort === "impact" ? mem(b) - mem(a) : a.name.localeCompare(b.name, locale),
+    );
+  }, [items, filter, query, sort, locale]);
+  const enabledCount = (items ?? []).filter((i) => i.enabled).length;
+  const running = (items ?? []).filter((i) => i.impact);
+  const runningBytes = running.reduce((n, i) => n + (i.impact?.workingSetBytes ?? 0), 0);
 
   const toggle = async (item: Item, enabled: boolean) => {
     const r = await commands.setStartupItemEnabled(item.id, enabled);
@@ -49,7 +71,10 @@ export function StartupPage() {
 
       {error && (
         <p role="alert" className="border-l-2 border-text pl-4 text-sm">
-          {t("startup.error", { reason: error })}
+          {t("startup.error", { reason: error })}{" "}
+          <button className="underline" onClick={() => void load()}>
+            {t("quarantine.retry")}
+          </button>
         </p>
       )}
 
@@ -62,43 +87,97 @@ export function StartupPage() {
         ) : items.length === 0 ? (
           <p className="mt-3 text-sm text-muted">{t("startup.empty")}</p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="text-xs text-muted">
-                  <th className="py-1 pr-3 font-medium">{t("startup.colName")}</th>
-                  <th className="py-1 pr-3 font-medium">{t("startup.colSource")}</th>
-                  <th className="py-1 pr-3 font-medium">{t("startup.colPublisher")}</th>
-                  <th className="py-1 pr-3 font-medium">{t("startup.colState")}</th>
-                  <th className="py-1 pr-3 font-medium" title={t("startup.impactNote")}>
-                    {t("startup.colImpact")}
-                  </th>
-                  <th className="py-1 font-medium">{t("startup.colCommand")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((i) => (
-                  <tr key={i.id} className="border-t border-border align-top">
-                    <td className="py-1.5 pr-3">{i.name}</td>
-                    <td className="py-1.5 pr-3 text-muted">{t(`startup.source.${i.source}`)}</td>
-                    <td className="py-1.5 pr-3 text-muted" title={t("startup.publisherNote")}>
-                      {i.publisher ?? "—"}
-                      <span className="mt-0.5 block text-xs" title={t("startup.signatureNote")}>
-                        {t(`startup.signature.${i.signature}`, { defaultValue: i.signature })}
-                      </span>
-                    </td>
-                    <td className="py-1.5 pr-3">
+          <>
+            <p className="mt-3 text-lg font-medium tabular-nums">
+              {t("startup.summary", {
+                count: formatCount(items.length, locale),
+                on: formatCount(enabledCount, locale),
+              })}
+              <span className="ml-2 text-sm font-normal text-muted">
+                {running.length > 0
+                  ? t("startup.summaryRunning", {
+                      count: running.length,
+                      memory: formatBytes(runningBytes, locale),
+                    })
+                  : ""}
+              </span>
+            </p>
+            <div className="mt-4 flex flex-wrap items-end gap-4">
+              <SegmentedControl
+                label={t("startup.filter")}
+                options={(["all", "on", "off"] as const).map((f) => ({
+                  value: f,
+                  label: t(`startup.filters.${f}`),
+                }))}
+                value={filter}
+                onValueChange={setFilter}
+              />
+              <SearchField
+                label={t("startup.search")}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="w-64"
+              />
+              <Select
+                label={t("startup.sort")}
+                hideLabel
+                options={[
+                  { value: "name", label: t("startup.sortName") },
+                  { value: "impact", label: t("startup.sortImpact") },
+                ]}
+                value={sort}
+                onValueChange={setSort}
+              />
+            </div>
+            {shown.length === 0 ? (
+              <p className="mt-6 text-sm text-muted">{t("startup.noMatch")}</p>
+            ) : (
+              <ul className="mt-4 divide-y divide-border border-y border-border">
+                {shown.map((i) => (
+                  <li
+                    key={i.id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-4 min-[900px]:grid-cols-[minmax(0,1fr)_14rem_9rem]"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-[0.95rem]" title={i.name}>
+                        {i.name}
+                      </p>
+                      <p className="truncate text-xs text-muted" title={t("startup.signatureNote")}>
+                        {[
+                          i.publisher,
+                          t(`startup.source.${i.source}`),
+                          t(`startup.signature.${i.signature}`, { defaultValue: i.signature }),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                      <p className="selectable truncate text-xs text-muted/70" title={i.command}>
+                        {i.command}
+                      </p>
+                    </div>
+                    <p
+                      className="col-span-2 row-start-2 text-xs text-muted min-[900px]:col-span-1 min-[900px]:row-start-auto"
+                      title={t("startup.impactNote")}
+                    >
+                      {i.impact
+                        ? t("startup.impactValue", {
+                            memory: formatBytes(i.impact.workingSetBytes ?? 0, locale),
+                            cpu: ((i.impact.cpuTimeMs ?? 0) / 1000).toFixed(1),
+                            count: i.impact.processes,
+                          })
+                        : t("startup.impactNone")}
+                    </p>
+                    <div className="flex flex-col items-end gap-1">
                       {i.canToggle ? (
                         <>
                           <Switch
+                            hideLabel
                             label={`${i.name}: ${i.enabled ? t("startup.enabled") : t("startup.disabled")}`}
                             checked={i.enabled}
                             onCheckedChange={(v) => void toggle(i, v)}
                           />
                           {i.needsAdmin && (
-                            <span className="mt-1 block text-xs text-muted">
-                              {t("startup.needsAdmin")}
-                            </span>
+                            <span className="text-xs text-muted">{t("startup.needsAdmin")}</span>
                           )}
                         </>
                       ) : (
@@ -109,24 +188,14 @@ export function StartupPage() {
                           {i.enabled ? t("startup.enabled") : t("startup.disabled")}
                         </span>
                       )}
-                    </td>
-                    <td className="py-1.5 pr-3 text-xs text-muted" title={t("startup.impactNote")}>
-                      {i.impact
-                        ? t("startup.impactValue", {
-                            memory: formatBytes(i.impact.workingSetBytes ?? 0, locale),
-                            cpu: ((i.impact.cpuTimeMs ?? 0) / 1000).toFixed(1),
-                            count: i.impact.processes,
-                          })
-                        : t("startup.impactNone")}
-                    </td>
-                    <td className="selectable break-all py-1.5 text-xs text-muted">{i.command}</td>
-                  </tr>
+                    </div>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </ul>
+            )}
+          </>
         )}
-        <p className="mt-3 text-xs text-muted">{t("startup.help")}</p>
+        <p className="mt-3 max-w-2xl text-xs text-muted">{t("startup.help")}</p>
       </section>
 
       <ServicesPanel />

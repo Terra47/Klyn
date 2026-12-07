@@ -1562,3 +1562,12 @@ pub struct AutoCleanPreviewDto {
     /// Alguns exemplos de caminho (no máximo 10).
     pub sample: Vec<String>,
 }
+
+/// Resultado de apagar de vez itens da quarentena.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PurgeResultDto {
+    pub purged: f64,
+    pub bytes: f64,
+    pub failures: Vec<String>,
+}

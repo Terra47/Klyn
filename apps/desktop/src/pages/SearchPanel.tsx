@@ -6,7 +6,7 @@ import { Checkbox } from "../components/ui/Checkbox";
 import { Select } from "../components/ui/Select";
 import { TextField } from "../components/ui/TextField";
 import { FileHitList } from "./FileHitList";
-import { formatBytes, formatNumber } from "../format";
+import { formatBytes, formatCount } from "../format";
 
 const KINDS = [
   "image",
@@ -159,7 +159,7 @@ export function SearchPanel() {
               {t("storage.cancel")}
             </Button>
             <span className="text-xs text-muted" aria-live="polite">
-              {t("search.seen", { count: formatNumber(seen, locale) })}
+              {t("search.seen", { count: formatCount(seen, locale) })}
             </span>
           </>
         )}
@@ -174,13 +174,13 @@ export function SearchPanel() {
           <p className="text-sm" aria-live="polite">
             {result.hits.length === 0
               ? t("search.none")
-              : t("search.found", { count: formatNumber(result.matched ?? 0, locale) })}
+              : t("search.found", { count: formatCount(result.matched ?? 0, locale) })}
             {result.truncated ? ` ${t("search.truncated", { max: result.hits.length })}` : ""}
             {result.cancelled ? ` ${t("storage.cancelled")}` : ""}
           </p>
           {(result.unreadableDirs ?? 0) > 0 && (
             <p className="mt-1 text-xs text-muted">
-              {t("search.unreadable", { count: formatNumber(result.unreadableDirs ?? 0, locale) })}
+              {t("search.unreadable", { count: formatCount(result.unreadableDirs ?? 0, locale) })}
             </p>
           )}
           {result.hits.length > 0 && (

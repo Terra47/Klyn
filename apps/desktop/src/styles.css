@@ -30,6 +30,12 @@ body,
     height: 100%;
 }
 
+/* Um só scroll por tela: o do <main>. O documento nunca rola. */
+html,
+body {
+    overflow: hidden;
+}
+
 body {
     margin: 0;
     background: var(--color-bg);

@@ -10,7 +10,9 @@ import { Button } from "../components/ui/Button";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
 import { SearchField } from "../components/ui/SearchField";
-import { formatBytes, formatNumber } from "../format";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
+import { Select } from "../components/ui/Select";
+import { formatBytes, formatCount } from "../format";
 import { PageTitle } from "../components/ui/Page";
 
 export function AppsPage() {
@@ -19,6 +21,8 @@ export function AppsPage() {
   const [apps, setApps] = useState<App[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [kind, setKind] = useState<"all" | "win32" | "msix">("all");
+  const [sort, setSort] = useState("name");
   const toast = useToast();
   const [pending, setPending] = useState<UninstallReviewDto | null>(null);
   const [target, setTarget] = useState<App | null>(null);
@@ -91,10 +95,17 @@ export function AppsPage() {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!apps) return [];
-    if (!q) return apps;
-    return apps.filter((a) => `${a.name} ${a.publisher ?? ""}`.toLowerCase().includes(q));
-  }, [apps, query]);
+    const list = (apps ?? []).filter(
+      (a) =>
+        (kind === "all" || a.kind === kind) &&
+        (!q || `${a.name} ${a.publisher ?? ""}`.toLowerCase().includes(q)),
+    );
+    const size = (a: App) => a.estimatedSizeBytes ?? -1;
+    return list.sort((x, y) =>
+      sort === "size" ? size(y) - size(x) : x.name.localeCompare(y.name, locale),
+    );
+  }, [apps, query, kind, sort, locale]);
+  const totalBytes = (apps ?? []).reduce((n, a) => n + (a.estimatedSizeBytes ?? 0), 0);
 
   return (
     <section className="flex flex-col gap-10">
@@ -107,77 +118,95 @@ export function AppsPage() {
       )}
 
       <section aria-labelledby="lista" className="border-t border-border pt-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="lista" className="text-xs font-medium uppercase tracking-widest text-muted">
-            {t("apps.list")}
-            {apps && ` · ${formatNumber(shown.length, locale)}`}
-          </h2>
-          <SearchField
-            label={t("apps.search")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="w-64"
-          />
-        </div>
+        <h2 id="lista" className="text-xs font-medium uppercase tracking-widest text-muted">
+          {t("apps.list")}
+        </h2>
         {apps === null ? (
           <p className="mt-3 text-sm text-muted">{error ? "" : t("cpu.waiting")}</p>
-        ) : shown.length === 0 ? (
+        ) : apps.length === 0 ? (
           <p className="mt-3 text-sm text-muted">{t("apps.empty")}</p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="text-xs text-muted">
-                  <th className="py-1 pr-3 font-medium">{t("apps.colName")}</th>
-                  <th className="py-1 pr-3 font-medium">{t("apps.colVersion")}</th>
-                  <th className="py-1 pr-3 font-medium">{t("apps.colPublisher")}</th>
-                  <th className="py-1 pr-3 font-medium">{t("apps.colKind")}</th>
-                  <th className="py-1 pr-3 text-right font-medium">{t("apps.colSize")}</th>
-                  <th className="py-1 text-right font-medium">
-                    <span className="sr-only">{t("apps.colActions")}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+          <>
+            <p className="mt-3 text-lg font-medium tabular-nums">
+              {t("apps.summary", {
+                count: formatCount(apps.length, locale),
+                size: formatBytes(totalBytes, locale),
+              })}
+            </p>
+            <div className="mt-4 flex flex-wrap items-end gap-4">
+              <SegmentedControl
+                label={t("apps.filter")}
+                options={(["all", "win32", "msix"] as const).map((k) => ({
+                  value: k,
+                  label: t(`apps.filters.${k}`),
+                }))}
+                value={kind}
+                onValueChange={setKind}
+              />
+              <SearchField
+                label={t("apps.search")}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="w-64"
+              />
+              <Select
+                label={t("apps.sort")}
+                hideLabel
+                options={[
+                  { value: "name", label: t("apps.sortName") },
+                  { value: "size", label: t("apps.sortSize") },
+                ]}
+                value={sort}
+                onValueChange={setSort}
+              />
+            </div>
+            {shown.length === 0 ? (
+              <p className="mt-6 text-sm text-muted">{t("apps.noMatch")}</p>
+            ) : (
+              <ul className="mt-4 divide-y divide-border border-y border-border">
                 {shown.map((a, i) => (
-                  <tr key={`${a.name}-${a.version ?? ""}-${i}`} className="border-t border-border">
-                    <td className="py-1.5 pr-3">
-                      {a.name}
+                  <li
+                    key={`${a.id}-${i}`}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 py-4 min-[900px]:grid-cols-[minmax(0,1fr)_7rem_auto]"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-[0.95rem]" title={a.name}>
+                        {a.name}
+                      </p>
+                      <p className="truncate text-xs text-muted">
+                        {[a.publisher, a.version, t(`apps.kind.${a.kind}`)]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
                       {a.installLocation && (
-                        <span className="selectable block break-all text-xs text-muted">
+                        <p
+                          className="selectable truncate text-xs text-muted/70"
+                          title={a.installLocation}
+                        >
                           {a.installLocation}
-                        </span>
+                        </p>
                       )}
-                    </td>
-                    <td className="py-1.5 pr-3 text-muted">{a.version ?? "—"}</td>
-                    <td className="py-1.5 pr-3 text-muted">{a.publisher ?? "—"}</td>
-                    <td className="py-1.5 pr-3">
-                      <span className="rounded border border-border px-1.5 py-0.5 text-xs">
-                        {t(`apps.kind.${a.kind}`)}
-                      </span>
-                    </td>
-                    <td className="py-1.5 pr-3 text-right tabular-nums text-muted">
+                    </div>
+                    <p className="hidden text-right text-sm tabular-nums text-muted min-[900px]:block">
                       {a.estimatedSizeBytes == null
                         ? "—"
                         : formatBytes(a.estimatedSizeBytes, locale)}
-                    </td>
-                    <td className="py-1.5 text-right">
-                      <Button
-                        variant="secondary"
-                        disabled={busy}
-                        aria-label={t("apps.uninstallAria", { name: a.name })}
-                        onClick={() => void askToUninstall(a)}
-                      >
-                        {t("apps.uninstall")}
-                      </Button>
-                    </td>
-                  </tr>
+                    </p>
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      aria-label={t("apps.uninstallAria", { name: a.name })}
+                      onClick={() => void askToUninstall(a)}
+                    >
+                      {t("apps.uninstall")}
+                    </Button>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </ul>
+            )}
+          </>
         )}
-        <p className="mt-3 text-xs text-muted">{t("apps.sizeNote")}</p>
+        <p className="mt-3 max-w-2xl text-xs text-muted">{t("apps.sizeNote")}</p>
       </section>
 
       {leftovers && (

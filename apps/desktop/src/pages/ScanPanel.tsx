@@ -13,7 +13,7 @@ import { Select } from "../components/ui/Select";
 import { TextField } from "../components/ui/TextField";
 import { useFileCleanup } from "../lib/useFileCleanup";
 import { scanSuggestions } from "../lib/scanSuggestions";
-import { formatBytes, formatNumber } from "../format";
+import { formatBytes, formatCount } from "../format";
 import { FileHitList, formatDate } from "./FileHitList";
 
 type Mode = "quick" | "complete" | "disk" | "custom";
@@ -264,11 +264,11 @@ export function ScanPanel() {
             ? t("scan.paused")
             : status.phase === "hashing"
               ? t("scan.hashing", {
-                  done: formatNumber(status.groupsDone ?? 0, locale),
-                  total: formatNumber(status.groupsTotal ?? 0, locale),
+                  done: formatCount(status.groupsDone ?? 0, locale),
+                  total: formatCount(status.groupsTotal ?? 0, locale),
                 })
               : t("scan.walking", {
-                  files: formatNumber(status.filesSeen ?? 0, locale),
+                  files: formatCount(status.filesSeen ?? 0, locale),
                   size: formatBytes(status.bytesSeen ?? 0, locale),
                 })}{" "}
           <span className="text-muted">{seconds(status.elapsedMs)}</span>
@@ -285,7 +285,7 @@ export function ScanPanel() {
             <p className="text-lg font-medium">
               {formatBytes(report.bytes ?? 0, locale)}{" "}
               <span className="text-sm text-muted">
-                · {t("storage.fileCount", { count: formatNumber(report.files ?? 0, locale) })}
+                · {t("storage.fileCount", { count: formatCount(report.files ?? 0, locale) })}
               </span>
             </p>
             {(report.cancelled || (report.unreadableDirs ?? 0) > 0) && (
@@ -293,7 +293,7 @@ export function ScanPanel() {
                 {report.cancelled ? `${t("scan.partial")} ` : ""}
                 {(report.unreadableDirs ?? 0) > 0
                   ? t("search.unreadable", {
-                      count: formatNumber(report.unreadableDirs ?? 0, locale),
+                      count: formatCount(report.unreadableDirs ?? 0, locale),
                     })
                   : ""}
               </p>
@@ -396,7 +396,7 @@ export function ScanPanel() {
                         <span>{t(`search.kind.${k.kind}`)}</span>
                         <span className="tabular-nums text-muted">
                           {formatBytes(k.bytes ?? 0, locale)} ·{" "}
-                          {t("storage.fileCount", { count: formatNumber(k.files ?? 0, locale) })}
+                          {t("storage.fileCount", { count: formatCount(k.files ?? 0, locale) })}
                         </span>
                       </div>
                       <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-border">
@@ -430,7 +430,7 @@ export function ScanPanel() {
                   </span>
                   <span className="shrink-0 text-sm tabular-nums text-muted">
                     {formatBytes(f.bytes ?? 0, locale)} ·{" "}
-                    {t("storage.fileCount", { count: formatNumber(f.files ?? 0, locale) })}
+                    {t("storage.fileCount", { count: formatCount(f.files ?? 0, locale) })}
                   </span>
                 </li>
               ))}

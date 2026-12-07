@@ -36,7 +36,11 @@ function Shell() {
               {t("nav.skip")}
             </a>
             <TopNav />
-            <main id="conteudo" tabIndex={-1} className="min-h-0 flex-1 overflow-auto outline-none">
+            <main
+              id="conteudo"
+              tabIndex={-1}
+              className="relative min-h-0 flex-1 overflow-auto outline-none"
+            >
               <div className="mx-auto max-w-6xl px-8 py-10">
                 <Outlet />
               </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type DiskGrowthDto, type VolumeDto_Serialize as Volume } from "../bindings";
-import { formatBytes, formatNumber } from "../format";
+import { formatBytes, formatCount } from "../format";
 import { formatDate } from "./FileHitList";
 
 /** Como o uso de cada disco evoluiu e, se a tendência for clara, quando ele enche. */
@@ -60,7 +60,7 @@ export function DiskGrowthPanel() {
                       ? t("growth.rate", { size: formatBytes(g.bytesPerDay, locale) })
                       : t("growth.flat")}
                     {g.daysUntilFull != null &&
-                      ` ${t("growth.full", { days: formatNumber(Math.round(g.daysUntilFull), locale) })}`}
+                      ` ${t("growth.full", { days: formatCount(Math.round(g.daysUntilFull), locale) })}`}
                   </p>
                 )}
                 {g.bytesPerDay == null && g.points.length > 1 && (

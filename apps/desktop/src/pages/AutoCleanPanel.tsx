@@ -11,7 +11,7 @@ import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { Select } from "../components/ui/Select";
 import { Switch } from "../components/ui/Switch";
 import { useToast } from "../components/ui/Toast";
-import { formatBytes, formatNumber } from "../format";
+import { formatBytes, formatCount } from "../format";
 import { formatDate } from "./FileHitList";
 
 /** Limpeza automática: programa o Windows para limpar pastas seguras com o Klyn fechado. */
@@ -91,7 +91,7 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
         r.data.error
           ? t("autoClean.runFailed", { reason: r.data.error })
           : t("autoClean.ran", {
-              count: formatNumber(r.data.moved ?? 0, locale),
+              count: formatCount(r.data.moved ?? 0, locale),
               size: formatBytes(r.data.bytes ?? 0, locale),
             }),
       );
@@ -189,7 +189,7 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
                 <>
                   <p className="text-sm">
                     {t("autoClean.wouldMove", {
-                      count: formatNumber(totalCount, locale),
+                      count: formatCount(totalCount, locale),
                       size: formatBytes(totalBytes, locale),
                     })}
                   </p>
@@ -200,8 +200,8 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
                         <li key={p.category}>
                           <p className="text-sm">
                             {t(`storage.cleanup.cat.${p.category}.name`)} ·{" "}
-                            {t("storage.fileCount", { count: formatNumber(p.count ?? 0, locale) })}{" "}
-                            · {formatBytes(p.bytes ?? 0, locale)}
+                            {t("storage.fileCount", { count: formatCount(p.count ?? 0, locale) })} ·{" "}
+                            {formatBytes(p.bytes ?? 0, locale)}
                           </p>
                           <ul className="ml-4 list-disc text-xs text-muted">
                             {p.sample.map((s) => (
@@ -230,10 +230,10 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
           <p className="mt-1">
             {formatDate(cfg.last.atMs, locale)}:{" "}
             {t("autoClean.lastSummary", {
-              count: formatNumber(cfg.last.moved ?? 0, locale),
+              count: formatCount(cfg.last.moved ?? 0, locale),
               size: formatBytes(cfg.last.bytes ?? 0, locale),
-              failed: formatNumber(cfg.last.failed ?? 0, locale),
-              recent: formatNumber(cfg.last.skippedRecent ?? 0, locale),
+              failed: formatCount(cfg.last.failed ?? 0, locale),
+              recent: formatCount(cfg.last.skippedRecent ?? 0, locale),
             })}
           </p>
           {cfg.last.error && <p className="mt-1 text-xs">{cfg.last.error}</p>}
@@ -245,7 +245,7 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
         onOpenChange={setConfirm}
         title={t("autoClean.confirmTitle")}
         description={t("autoClean.confirmText", {
-          count: formatNumber(totalCount, locale),
+          count: formatCount(totalCount, locale),
           size: formatBytes(totalBytes, locale),
         })}
         confirmLabel={t("autoClean.runNow")}
