@@ -15,6 +15,7 @@ import { ATTENTION_ACTION, ATTENTION_AT, attentionOf } from "../lib/attention";
 import { groupActivity } from "../lib/activityGroups";
 import { Button } from "../components/ui/Button";
 import { FocusControl } from "../components/FocusControl";
+import { RestoreDialog } from "./RestoreDialog";
 
 function useRecentActivity() {
   const [activity, setActivity] = useState<ActivityDto[] | null>(null);
@@ -41,6 +42,10 @@ function useRecentActivity() {
   return { activity, error };
 }
 
+/** Só limpezas concluídas (itens movidos para a quarentena) têm o que restaurar. */
+const canRestore = (g: { operation: string; status: string }) =>
+  g.operation === "delete_path" && g.status === "succeeded";
+
 export function Dashboard() {
   const { t, i18n } = useTranslation();
   const { snapshot, error } = useSnapshot();
@@ -50,6 +55,7 @@ export function Dashboard() {
   const values = quadrantValues(snapshot);
   const findings = snapshot?.findings ?? [];
   const attention = attentionOf(values);
+  const [restorePaths, setRestorePaths] = useState<string[] | null>(null);
 
   const status = error
     ? t("dashboard.statusError")
@@ -218,7 +224,20 @@ export function Dashboard() {
                     label={`${t(`activity.op.${g.operation}`, { defaultValue: g.operation })}: ${g.items[0]?.target ?? ""}`}
                     hint={`${g.atMs == null ? "—" : new Date(g.atMs).toLocaleString(locale)}${g.items[0]?.failure ? ` · ${g.items[0].failure}` : ""}`}
                     action={
-                      <span className="text-sm text-muted">{t(`activity.status.${g.status}`)}</span>
+                      <>
+                        {canRestore(g) && (
+                          <Button
+                            variant="ghost"
+                            className="px-2 py-1 text-xs"
+                            onClick={() => setRestorePaths(g.items.map((i) => i.target))}
+                          >
+                            {t("restore.open")}
+                          </Button>
+                        )}
+                        <span className="text-sm text-muted">
+                          {t(`activity.status.${g.status}`)}
+                        </span>
+                      </>
                     }
                   />
                 </li>
@@ -231,7 +250,20 @@ export function Dashboard() {
                     })}
                     hint={g.atMs == null ? "—" : new Date(g.atMs).toLocaleString(locale)}
                     action={
-                      <span className="text-sm text-muted">{t(`activity.status.${g.status}`)}</span>
+                      <>
+                        {canRestore(g) && (
+                          <Button
+                            variant="ghost"
+                            className="px-2 py-1 text-xs"
+                            onClick={() => setRestorePaths(g.items.map((i) => i.target))}
+                          >
+                            {t("restore.open")}
+                          </Button>
+                        )}
+                        <span className="text-sm text-muted">
+                          {t(`activity.status.${g.status}`)}
+                        </span>
+                      </>
                     }
                   />
                   <Disclosure label={t("activity.showPaths", { count: g.items.length })}>
@@ -249,6 +281,12 @@ export function Dashboard() {
           </ul>
         )}
       </Section>
+
+      <RestoreDialog
+        open={restorePaths !== null}
+        onClose={() => setRestorePaths(null)}
+        paths={restorePaths ?? []}
+      />
 
       <Disclosure label={t("dashboard.details")}>
         <p className="mb-3">{t("dashboard.detailsHelp")}</p>

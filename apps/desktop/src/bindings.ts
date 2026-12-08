@@ -162,6 +162,11 @@ export const commands = {
 	focusSetConfig: (input: FocusConfigDto) => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_set_config", { input })),
 	focusStart: () => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_start")),
 	focusStop: () => typedError<FocusSummaryDto_Serialize, string>(__TAURI_INVOKE("focus_stop")),
+	/**
+	 *  Abre no Explorer a pasta onde um item estava (só a pasta, nunca o item). Usado pelo pop-up
+	 *  de restauração da Atividade recente.
+	 */
+	openItemFolder: (path: string) => typedError<null, string>(__TAURI_INVOKE("open_item_folder", { path })),
 };
 
 /* Types */

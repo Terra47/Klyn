@@ -126,7 +126,7 @@ pub use battery::WindowsBattery;
 #[cfg(windows)]
 mod windows_open;
 #[cfg(windows)]
-pub use windows_open::{open_https_page, visible_window_pids};
+pub use windows_open::{open_folder_of, open_https_page, visible_window_pids};
 
 #[cfg(windows)]
 mod temperature;
