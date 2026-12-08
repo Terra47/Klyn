@@ -144,6 +144,14 @@ mod tests {
     }
 
     #[test]
+    fn working_set_trim_works_on_a_child_process() {
+        let (_dir, mut child) = spawn_child();
+        crate::focus::trim_working_set(child.id()).expect("reduzir conjunto de trabalho");
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+
+    #[test]
     fn missing_process_is_an_error_not_a_success() {
         assert!(suspend_process(0xFFFF_FFF0).is_err());
     }

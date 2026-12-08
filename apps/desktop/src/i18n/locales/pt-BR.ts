@@ -1184,6 +1184,24 @@ export const ptBR = {
       acpi: "zona térmica do Windows",
     },
   },
+  trim: {
+    title: "Reduzir memória de apps secundários",
+    intro:
+      'Para apps que você quer manter abertos (Discord, navegador em segundo plano), mas que estão ocupando RAM. O Klyn pede ao Windows que mova as páginas ociosas deles para o cache e a paginação. Nada é encerrado. Os apps vêm da lista "secundários" do Modo Foco (Configurações).',
+    look: "Ver apps secundários abertos",
+    loading: "Procurando apps da lista…",
+    applying: "Pedindo ao Windows que reduza a memória…",
+    none: "Nenhum app da lista de secundários está aberto agora.",
+    apply: "Reduzir memória ({{count}})",
+    cancel: "Cancelar",
+    error: "Não foi possível: {{reason}}",
+    reduced: "Memória residente reduzida em {{size}} (medida antes e depois).",
+    itemDone: "{{before}} → {{after}}",
+    itemFailed: "não reduzido ({{reason}})",
+    mayComeBack:
+      "Isso só move páginas ociosas: o app pode demorar um instante a responder quando você voltar a ele e voltar a ocupar parte da memória. Não é limpeza de RAM.",
+    errors: { Changed: "o app mudou ou já fechou" },
+  },
   relief: {
     itemStatus: {
       succeeded: "encerrado (conferido: o processo sumiu)",
