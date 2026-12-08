@@ -309,6 +309,12 @@ export const en: Messages = {
       'Automatic cleanup only looks at the folders ticked above and only moves items untouched for {{days}} days or more. That is why the total is smaller than the "Cleanup candidates" list, which shows everything with no age filter. Recent items left out: {{recent}}.',
     keptRecent: "{{count}} items were left out because they changed in the last {{days}} days.",
     categoryNone: "nothing to move ({{count}} recent items left out, {{days}}-day limit).",
+    custom: "Custom: a separate age for each folder",
+    customHint:
+      "Off, every folder uses the same age. On, you choose how long each ticked folder waits.",
+    ageFor: "{{name}}: only items untouched for",
+    downloadsWarning:
+      "This is a personal folder. Only items untouched for 30 days or more (the minimum for this folder) are included, and they go to quarantine, never deleted for good. It stays unticked until you tick it.",
     runNow: "Clean now",
     confirmTitle: "Clean now?",
     confirmText:
@@ -756,6 +762,11 @@ export const en: Messages = {
       title: "Cleanup candidates",
       intro:
         "Only these documented categories can be cleaned, and only after you review each item and approve.",
+      dialogHint:
+        "Tick what you want to clean and choose where it goes. You still see the final list before anything happens.",
+      selectAll: "Select all ({{count}})",
+      toQuarantine: "Move to quarantine ({{count}})",
+      cleanPermanent: "Delete for good ({{count}})",
       showItems: "View items",
       hideItems: "Hide items",
       noItems: "Nothing found in this category.",
@@ -798,6 +809,10 @@ export const en: Messages = {
         error_reports: {
           name: "Error reports",
           what: "Crash reports Windows keeps to send to Microsoft.",
+        },
+        downloads: {
+          name: "Downloads folder",
+          what: "Downloaded files nobody has touched in a long time.",
         },
         shader_cache: {
           name: "Shader cache",

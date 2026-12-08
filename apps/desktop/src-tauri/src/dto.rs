@@ -1554,6 +1554,9 @@ pub struct AutoCleanDto {
     pub categories: Vec<String>,
     pub allowed_categories: Vec<String>,
     pub age_choices: Vec<f64>,
+    /// Modo Personalizado: cada ação com a própria idade.
+    pub custom: bool,
+    pub ages: Vec<AutoCleanAgeDto>,
     /// A tarefa existe de fato no Agendador de Tarefas (pode divergir se alguém a apagou lá).
     pub task_installed: bool,
     /// Este sistema sabe agendar (hoje, só Windows).
@@ -1569,6 +1572,16 @@ pub struct AutoCleanInputDto {
     pub hour: f64,
     pub min_age_days: f64,
     pub categories: Vec<String>,
+    pub custom: bool,
+    pub ages: Vec<AutoCleanAgeDto>,
+}
+
+/// Idade mínima (dias) de uma ação de limpeza, no modo Personalizado.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoCleanAgeDto {
+    pub category: String,
+    pub days: f64,
 }
 
 /// O que a limpeza automática moveria agora, por categoria (sem mover nada).

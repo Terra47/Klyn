@@ -141,7 +141,61 @@ pub fn quarantine_plan(
     quarantine_dir: &str,
     now_ms: i64,
 ) -> Result<(ApprovedPlan, PlanResult), CleanupError> {
-    let approved = plan.approve(policy, &[]).map_err(ServiceError::from)?;
+    quarantine_plan_inner(
+        plan,
+        category_id,
+        policy,
+        fs,
+        ledger,
+        quarantine_dir,
+        now_ms,
+        false,
+    )
+}
+
+/// Como [`quarantine_plan`], mas aceita itens que pedem confirmação reforçada (pasta pessoal).
+/// Só para a limpeza automática de Downloads, que a pessoa ligou de propósito: itens recusados
+/// pela política continuam barrando tudo, e o destino é sempre a quarentena.
+pub fn quarantine_plan_preconfirmed(
+    plan: Plan,
+    category_id: &str,
+    policy: &Policy,
+    fs: &dyn QuarantineFs,
+    ledger: &dyn QuarantineLedger,
+    quarantine_dir: &str,
+    now_ms: i64,
+) -> Result<(ApprovedPlan, PlanResult), CleanupError> {
+    quarantine_plan_inner(
+        plan,
+        category_id,
+        policy,
+        fs,
+        ledger,
+        quarantine_dir,
+        now_ms,
+        true,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn quarantine_plan_inner(
+    plan: Plan,
+    category_id: &str,
+    policy: &Policy,
+    fs: &dyn QuarantineFs,
+    ledger: &dyn QuarantineLedger,
+    quarantine_dir: &str,
+    now_ms: i64,
+    allow_strong: bool,
+) -> Result<(ApprovedPlan, PlanResult), CleanupError> {
+    let confirmed: Vec<u32> = if allow_strong {
+        plan.items().iter().map(|i| i.id).collect()
+    } else {
+        Vec::new()
+    };
+    let approved = plan
+        .approve(policy, &confirmed)
+        .map_err(ServiceError::from)?;
     let outcomes = approved
         .plan()
         .items()
@@ -156,6 +210,7 @@ pub fn quarantine_plan(
                 ledger,
                 quarantine_dir,
                 now_ms,
+                allow_strong,
             ),
         })
         .collect();
@@ -163,6 +218,7 @@ pub fn quarantine_plan(
     Ok((approved, result))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn move_one(
     item: &PlanItem,
     category_id: &str,
@@ -171,12 +227,19 @@ fn move_one(
     ledger: &dyn QuarantineLedger,
     quarantine_dir: &str,
     now_ms: i64,
+    allow_strong: bool,
 ) -> ItemStatus {
     let Operation::DeletePath { path } = &item.operation else {
         return failed(FailureKind::Other, "operação inesperada");
     };
     // Revalida logo antes de agir: o plano pode ter ficado parado.
-    if policy.check_path(path) != klyn_core::policy::Verdict::Allow {
+    let verdict = policy.check_path(path);
+    let ok = match verdict {
+        klyn_core::policy::Verdict::Allow => true,
+        klyn_core::policy::Verdict::RequireStrongConfirmation(_) => allow_strong,
+        klyn_core::policy::Verdict::Deny(_) => false,
+    };
+    if !ok {
         return failed(FailureKind::PolicyDenied, "recusado pela política");
     }
     let id = match ledger.reserve(category_id, path, now_ms) {
@@ -487,6 +550,32 @@ mod tests {
         assert_eq!(fs.moved.lock().unwrap()[0].1, "C:\\Q\\1\\a.tmp");
         assert_eq!(ledger.finished.lock().unwrap().len(), 1);
         assert_eq!(*ledger.discarded.lock().unwrap(), vec![2]);
+    }
+
+    #[test]
+    fn downloads_needs_the_preconfirmed_path_and_still_obeys_denials() {
+        let env = |n: &str| (n == "USERPROFILE").then(|| "C:\\Users\\Ana".to_owned());
+        let file = "C:\\Users\\Ana\\Downloads\\velho.iso".to_owned();
+        let ids = PlanIds::default();
+        let fs = FakeFs::default();
+        let ledger = FakeLedger::default();
+        let plan = plan_cleanup(&ids, "downloads", std::slice::from_ref(&file), &env).unwrap();
+        // O caminho comum recusa: pasta pessoal pede confirmação reforçada.
+        assert!(quarantine_plan(plan, "downloads", &policy(), &fs, &ledger, "C:\\Q", 1).is_err());
+        assert!(fs.moved.lock().unwrap().is_empty());
+        let plan = plan_cleanup(&ids, "downloads", &[file], &env).unwrap();
+        let (_, result) =
+            quarantine_plan_preconfirmed(plan, "downloads", &policy(), &fs, &ledger, "C:\\Q", 1)
+                .unwrap();
+        assert_eq!(result.items()[0].status, ItemStatus::Succeeded);
+        // Fora da pasta Downloads (e o que a política nega) não entra.
+        assert!(plan_cleanup(
+            &ids,
+            "downloads",
+            &["C:\\Users\\Ana\\Documents\\a.txt".to_owned()],
+            &env
+        )
+        .is_err());
     }
 
     #[test]

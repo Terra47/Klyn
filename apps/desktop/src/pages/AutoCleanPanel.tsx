@@ -15,6 +15,13 @@ import { formatBytes, formatCount } from "../format";
 import { formatDate } from "./FileHitList";
 
 /** Limpeza automática: programa o Windows para limpar pastas seguras com o Klyn fechado. */
+/** Só as idades das categorias marcadas, em ordem fixa, para comparar com o que está salvo. */
+function sortedAges(ages: Record<string, string>, cats: Set<string>) {
+  return [...cats].sort().map((c) => [c, ages[c] ?? ""]);
+}
+
+const DOWNLOADS = "downloads";
+
 export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -25,6 +32,8 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
   const [hour, setHour] = useState("12");
   const [age, setAge] = useState("7");
   const [cats, setCats] = useState<Set<string>>(new Set());
+  const [custom, setCustom] = useState(false);
+  const [ages, setAges] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<Preview[] | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -36,6 +45,8 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
     setHour(String(c.hour ?? 12));
     setAge(String(c.minAgeDays ?? 7));
     setCats(new Set(c.categories));
+    setCustom(c.custom);
+    setAges(Object.fromEntries(c.ages.map((a) => [a.category, String(a.days ?? 7)])));
   }, []);
 
   useEffect(() => {
@@ -51,6 +62,11 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
     every !== cfg.every ||
     Number(hour) !== cfg.hour ||
     Number(age) !== cfg.minAgeDays ||
+    custom !== cfg.custom ||
+    JSON.stringify(sortedAges(ages, cats)) !==
+      JSON.stringify(
+        sortedAges(Object.fromEntries(cfg.ages.map((a) => [a.category, String(a.days)])), cats),
+      ) ||
     cats.size !== cfg.categories.length ||
     cfg.categories.some((c) => !cats.has(c));
 
@@ -62,6 +78,8 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
       hour: Number(hour),
       minAgeDays: Number(age),
       categories: [...cats],
+      custom,
+      ages: [...cats].map((c) => ({ category: c, days: Number(ages[c] ?? age) })),
     });
     setBusy(false);
     if (r.status === "ok") {
@@ -136,15 +154,21 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
               value={hour}
               onValueChange={setHour}
             />
-            <Select
-              label={t("autoClean.age")}
-              options={(cfg.ageChoices ?? []).map((d) => ({
-                value: String(d),
-                label: t("autoClean.ageOption", { count: d }),
-              }))}
-              value={age}
-              onValueChange={setAge}
-            />
+            {!custom && (
+              <Select
+                label={t("autoClean.age")}
+                options={(cfg.ageChoices ?? []).map((d) => ({
+                  value: String(d),
+                  label: t("autoClean.ageOption", { count: d }),
+                }))}
+                value={age}
+                onValueChange={setAge}
+              />
+            )}
+          </div>
+          <div>
+            <Switch label={t("autoClean.custom")} checked={custom} onCheckedChange={setCustom} />
+            <p className="ml-8 mt-1 text-xs text-muted">{t("autoClean.customHint")}</p>
           </div>
           <fieldset>
             <legend className="text-sm text-muted">{t("autoClean.folders")}</legend>
@@ -164,6 +188,24 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
                     }
                   />
                   <p className="ml-8 text-xs text-muted">{t(`storage.cleanup.cat.${id}.what`)}</p>
+                  {id === DOWNLOADS && (
+                    <p className="ml-8 mt-1 text-xs">{t("autoClean.downloadsWarning")}</p>
+                  )}
+                  {custom && cats.has(id) && (
+                    <div className="ml-8 mt-2 max-w-xs">
+                      <Select
+                        label={t("autoClean.ageFor", { name: t(`storage.cleanup.cat.${id}.name`) })}
+                        options={(cfg.ageChoices ?? [])
+                          .filter((d): d is number => d !== null && (id !== DOWNLOADS || d >= 30))
+                          .map((d) => ({
+                            value: String(d),
+                            label: t("autoClean.ageOption", { count: d }),
+                          }))}
+                        value={String(Math.max(Number(ages[id] ?? age), id === DOWNLOADS ? 30 : 0))}
+                        onValueChange={(v) => setAges((prev) => ({ ...prev, [id]: v }))}
+                      />
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
