@@ -1,21 +1,10 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type TemperatureDto, type TempReadingDto } from "../bindings";
 import { Button } from "../components/ui/Button";
 import { Disclosure, UnavailableNote } from "../components/ui/Page";
 import { useSmoothedValues } from "../lib/smooth";
-
-/** Intervalos entre varreduras: rápido quando as fontes são o driver da placa ou memória compartilhada;
- * o WMI leva centenas de milissegundos, então com ele não vale atualizar a cada 2 s. */
-const FAST_MS = 2000;
-const SLOW_MS = 5000;
-const FAST_SOURCES = new Set(["nvml", "hwinfo", "msiAfterburner", "coreTemp"]);
-
-function refreshMs(t: TemperatureDto | null): number {
-  if (!t) return FAST_MS;
-  const fast = (r: TempReadingDto | null | undefined) => !r || FAST_SOURCES.has(r.source);
-  return fast(t.cpu) && fast(t.gpu) && (t.cpu || t.gpu) ? FAST_MS : SLOW_MS;
-}
+import { useTemperature } from "../lib/temperature";
 
 type Target = "cpu" | "gpu";
 
@@ -152,34 +141,7 @@ function Reading({
  */
 export function TemperaturePanel() {
   const { t } = useTranslation();
-  const [temp, setTemp] = useState<TemperatureDto | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    let timer = 0;
-    // Cada leitura decide quando vem a próxima: rápido com driver/memória compartilhada, lento com WMI.
-    const load = async () => {
-      let next = SLOW_MS;
-      if (!document.hidden) {
-        const r = await commands.temperatures();
-        if (!alive) return;
-        if (r.status === "ok") {
-          setTemp(r.data);
-          setError(null);
-          next = refreshMs(r.data);
-        } else {
-          setError(r.error);
-        }
-      }
-      timer = window.setTimeout(() => void load(), next);
-    };
-    void load();
-    return () => {
-      alive = false;
-      window.clearTimeout(timer);
-    };
-  }, []);
+  const { temp, error } = useTemperature();
 
   const [cpuShown, gpuShown] = useSmoothedValues([
     temp?.cpu?.celsius ?? null,

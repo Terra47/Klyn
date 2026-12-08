@@ -11,6 +11,7 @@ import { MODULES } from "./modules";
 import { Intro } from "./components/Intro";
 import { BackgroundGuard } from "./components/BackgroundGuard";
 import { SnapshotProvider } from "./lib/snapshot";
+import { TemperatureProvider } from "./lib/temperature";
 import { ToastProvider } from "./components/ui/Toast";
 import { TooltipProvider } from "./components/ui/Tooltip";
 import { AppsPage } from "./pages/AppsPage";
@@ -29,26 +30,28 @@ function Shell() {
     <TooltipProvider delayDuration={300}>
       <ToastProvider>
         <SnapshotProvider>
-          <div className="flex h-full flex-col">
-            <a
-              href="#conteudo"
-              className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg"
-            >
-              {t("nav.skip")}
-            </a>
-            <TopNav />
-            <main
-              id="conteudo"
-              tabIndex={-1}
-              className="relative min-h-0 flex-1 overflow-auto outline-none"
-            >
-              <div className="mx-auto max-w-6xl px-8 py-10">
-                <Outlet />
-              </div>
-            </main>
-            <Intro />
-            <BackgroundGuard />
-          </div>
+          <TemperatureProvider>
+            <div className="flex h-full flex-col">
+              <a
+                href="#conteudo"
+                className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-md focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg"
+              >
+                {t("nav.skip")}
+              </a>
+              <TopNav />
+              <main
+                id="conteudo"
+                tabIndex={-1}
+                className="relative min-h-0 flex-1 overflow-auto outline-none"
+              >
+                <div className="mx-auto max-w-6xl px-8 py-10">
+                  <Outlet />
+                </div>
+              </main>
+              <Intro />
+              <BackgroundGuard />
+            </div>
+          </TemperatureProvider>
         </SnapshotProvider>
       </ToastProvider>
     </TooltipProvider>

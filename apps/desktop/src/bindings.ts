@@ -164,6 +164,8 @@ export const commands = {
 	focusStop: () => typedError<FocusSummaryDto_Serialize, string>(__TAURI_INVOKE("focus_stop")),
 	/**  Executa uma ação do menu. `confirmed` só vale para congelar (a interface mostra a confirmação). */
 	processAction: (pid: number, name: string, action: ProcessActionKind, confirmed: boolean) => typedError<null, string>(__TAURI_INVOKE("process_action", { pid, name, action, confirmed })),
+	/**  Vazão de disco (leitura e escrita) e de rede (download e upload) agora. */
+	ioRates: () => typedError<IoRatesDto_Serialize, string>(__TAURI_INVOKE("io_rates")),
 	/**
 	 *  Abre no Explorer a pasta onde um item estava (só a pasta, nunca o item). Usado pelo pop-up
 	 *  de restauração da Atividade recente.
@@ -864,6 +866,32 @@ export type InstalledAppDto_Serialize = {
 	publisher: string | null,
 	installLocation: string | null,
 	estimatedSizeBytes: number | null,
+};
+
+export type IoRatesDto = IoRatesDto_Serialize | IoRatesDto_Deserialize;
+
+export type IoRatesDto_Deserialize = {
+	/**  Bytes por segundo desde a leitura anterior. `None` = sem leitura. */
+	diskReadBps?: number | null,
+	diskWriteBps?: number | null,
+	netDownBps?: number | null,
+	netUpBps?: number | null,
+	/**  Primeira leitura: a taxa só existe a partir da segunda. */
+	measuring: boolean,
+	/**  Por que algum campo ficou sem valor. */
+	notes: string[],
+};
+
+export type IoRatesDto_Serialize = {
+	/**  Bytes por segundo desde a leitura anterior. `None` = sem leitura. */
+	diskReadBps: number | null,
+	diskWriteBps: number | null,
+	netDownBps: number | null,
+	netUpBps: number | null,
+	/**  Primeira leitura: a taxa só existe a partir da segunda. */
+	measuring: boolean,
+	/**  Por que algum campo ficou sem valor. */
+	notes: string[],
 };
 
 /**  Memória em detalhe e a avaliação de pressão, com as regras e limites à vista. */
