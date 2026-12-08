@@ -839,6 +839,7 @@ export type HardwareDto_Deserialize = {
 	cpus: CpuHardwareDto_Deserialize[],
 	gpus: GpuHardwareDto_Deserialize[],
 	memoryModules: MemoryModuleDto_Deserialize[],
+	memorySlots?: number | null,
 	disks: DiskHardwareDto_Deserialize[],
 	boardManufacturer?: string | null,
 	boardProduct?: string | null,
@@ -852,6 +853,7 @@ export type HardwareDto_Serialize = {
 	cpus: CpuHardwareDto_Serialize[],
 	gpus: GpuHardwareDto_Serialize[],
 	memoryModules: MemoryModuleDto_Serialize[],
+	memorySlots: number | null,
 	disks: DiskHardwareDto_Serialize[],
 	boardManufacturer: string | null,
 	boardProduct: string | null,
@@ -1001,12 +1003,16 @@ export type MemoryModuleDto = MemoryModuleDto_Serialize | MemoryModuleDto_Deseri
 export type MemoryModuleDto_Deserialize = {
 	capacityBytes: number | null,
 	speedMhz?: number | null,
+	configuredMhz?: number | null,
+	locator?: string | null,
 	manufacturer?: string | null,
 };
 
 export type MemoryModuleDto_Serialize = {
 	capacityBytes: number | null,
 	speedMhz: number | null,
+	configuredMhz: number | null,
+	locator: string | null,
 	manufacturer: string | null,
 };
 

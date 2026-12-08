@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/klyn-core", "crates/klyn-elevation", "crates/klyn-helper", "crates/klyn-platform", "crates/klyn-platform-linux", "crates/klyn-platform-windows", "crates/klyn-services", "crates/klyn-store", "apps/desktop/src-tauri"]
 
 [workspace.package]
-version = "0.9.1"
+version = "0.10.0"
 edition = "2021"
 license-file = "LICENSE"
 publish = false

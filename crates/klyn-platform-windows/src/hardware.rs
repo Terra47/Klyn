@@ -36,7 +36,15 @@ struct VideoController {
 struct PhysicalMemory {
     capacity: Option<u64>,
     speed: Option<u32>,
+    configured_clock_speed: Option<u32>,
+    device_locator: Option<String>,
     manufacturer: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct PhysicalMemoryArray {
+    memory_devices: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -112,17 +120,27 @@ fn collect() -> Result<HardwareInfo, PlatformError> {
     let memory_modules = query::<PhysicalMemory>(
         &wmi,
         "Win32_PhysicalMemory",
-        "Capacity, Speed, Manufacturer",
+        "Capacity, Speed, ConfiguredClockSpeed, DeviceLocator, Manufacturer",
     )
     .into_iter()
     .filter_map(|m| {
         Some(MemoryModule {
             capacity_bytes: m.capacity?,
             speed_mhz: m.speed,
+            configured_mhz: m.configured_clock_speed,
+            locator: clean(m.device_locator),
             manufacturer: clean(m.manufacturer),
         })
     })
     .collect();
+
+    // Um equipamento pode ter mais de uma matriz de memória; soma os slots de todas.
+    let memory_slots = {
+        let arrays =
+            query::<PhysicalMemoryArray>(&wmi, "Win32_PhysicalMemoryArray", "MemoryDevices");
+        let total: u32 = arrays.iter().filter_map(|a| a.memory_devices).sum();
+        (total > 0).then_some(total)
+    };
 
     let disks = query::<DiskDrive>(&wmi, "Win32_DiskDrive", "Model, Size, MediaType")
         .into_iter()
@@ -149,6 +167,7 @@ fn collect() -> Result<HardwareInfo, PlatformError> {
         cpus,
         gpus,
         memory_modules,
+        memory_slots,
         disks,
         board_manufacturer: board.as_ref().and_then(|b| clean(b.manufacturer.clone())),
         board_product: board.and_then(|b| clean(b.product)),

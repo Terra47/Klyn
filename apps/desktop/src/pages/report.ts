@@ -1,3 +1,4 @@
+import { memorySpeed } from "../lib/memoryModules";
 import type { BatteryDto, DiskHealthDto, EventGroupDto, HardwareDto } from "../bindings";
 
 export type ReportData = {
@@ -11,6 +12,9 @@ type T = (key: string, opts?: Record<string, unknown>) => string;
 
 const dash = (v: string | number | null | undefined) =>
   v === null || v === undefined || v === "" ? "—" : String(v);
+
+const unit = (v: number | null | undefined, u: string) =>
+  v === null || v === undefined ? "—" : `${v}${u}`;
 
 /**
  * Monta o relatório em Markdown. Inclui só o que as telas já mostram (equipamento, discos,
@@ -31,6 +35,28 @@ export function buildReport(data: ReportData, t: T, now: Date): string {
       );
     }
     for (const g of hw.gpus) out.push(`- GPU: ${g.name} ${dash(g.driverVersion)}`);
+    if (hw.memoryModules.length > 0) {
+      const total = hw.memoryModules.reduce((n, m) => n + (m.capacityBytes ?? 0), 0);
+      out.push(
+        `- ${t("hardware.memory")}: ${
+          hw.memorySlots == null
+            ? t("hardware.slotsUnknown", { count: hw.memoryModules.length })
+            : t("hardware.slots", { used: hw.memoryModules.length, total: hw.memorySlots })
+        } · ${(total / 1024 ** 3).toFixed(1)} GiB`,
+      );
+      hw.memoryModules.forEach((m, i) => {
+        out.push(
+          `  - ${m.locator ?? t("hardware.module", { n: i + 1 })}: ` +
+            [
+              `${((m.capacityBytes ?? 0) / 1024 ** 3).toFixed(1)} GiB`,
+              memorySpeed(m, t),
+              m.manufacturer,
+            ]
+              .filter(Boolean)
+              .join(" · "),
+        );
+      });
+    }
     out.push("");
   }
   if (data.disks) {
@@ -38,7 +64,7 @@ export function buildReport(data: ReportData, t: T, now: Date): string {
     for (const d of data.disks) {
       out.push(
         `- ${d.name}: ${t(`diskHealth.state.${d.health}`, { defaultValue: d.health })}, ` +
-          `${t("diskHealth.wear")}: ${dash(d.wearPercent)}, ${t("diskHealth.temperature")}: ${dash(d.temperatureC)}`,
+          `${t("diskHealth.wear")}: ${unit(d.wearPercent, "%")}, ${t("diskHealth.temperature")}: ${unit(d.temperatureC, " °C")}`,
       );
     }
     out.push("");
@@ -48,8 +74,8 @@ export function buildReport(data: ReportData, t: T, now: Date): string {
     if (data.battery === null) out.push(`- ${t("battery.none")}`);
     else {
       out.push(
-        `- ${t("battery.charge")}: ${dash(data.battery.chargePercent)}`,
-        `- ${t("battery.wear")}: ${dash(data.battery.wearPercent)}`,
+        `- ${t("battery.charge")}: ${unit(data.battery.chargePercent, "%")}`,
+        `- ${t("battery.wear")}: ${unit(data.battery.wearPercent, "%")}`,
         `- ${t("battery.cycles")}: ${dash(data.battery.cycleCount)}`,
       );
     }

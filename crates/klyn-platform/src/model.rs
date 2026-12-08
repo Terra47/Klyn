@@ -234,7 +234,12 @@ pub struct GpuHardware {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MemoryModule {
     pub capacity_bytes: u64,
+    /// Velocidade nominal do pente (a do rótulo/perfil).
     pub speed_mhz: Option<u32>,
+    /// Velocidade em que o pente está rodando agora; abaixo da nominal pode indicar XMP/DOCP desligado.
+    pub configured_mhz: Option<u32>,
+    /// Onde o pente está (ex.: `DIMM_A1`), como a placa informa.
+    pub locator: Option<String>,
     pub manufacturer: Option<String>,
 }
 
@@ -251,6 +256,8 @@ pub struct HardwareInfo {
     pub cpus: Vec<CpuHardware>,
     pub gpus: Vec<GpuHardware>,
     pub memory_modules: Vec<MemoryModule>,
+    /// Total de slots de memória da placa, quando a BIOS informa.
+    pub memory_slots: Option<u32>,
     pub disks: Vec<DiskHardware>,
     pub board_manufacturer: Option<String>,
     pub board_product: Option<String>,

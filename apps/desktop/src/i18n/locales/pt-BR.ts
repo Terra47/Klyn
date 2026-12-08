@@ -237,6 +237,11 @@ export const ptBR = {
       "Ferramentas de diagnóstico. Cada uma só roda quando você pede e mostra o que o Windows informa.",
   },
   hardware: {
+    slots: "{{used}} de {{total}} slots ocupados",
+    slotsUnknown: "{{count}} pente(s) detectado(s); a BIOS não informou o total de slots",
+    runningBelow: "rodando a {{now}} MHz (nominal {{rated}} MHz)",
+    xmpHint:
+      "Um pente roda abaixo da velocidade nominal. Isso pode ser o perfil XMP/DOCP desligado na BIOS; também pode ser o limite do processador ou da placa.",
     title: "Equipamento",
     intro: "Descrição do computador como o Windows informa (WMI). Somente leitura.",
     loading: "Consultando o Windows… a primeira consulta pode levar alguns segundos.",
@@ -260,6 +265,25 @@ export const ptBR = {
     note: "Os dados vêm do que o Windows e o fabricante registram; campos que o sistema não informa aparecem como —.",
   },
   events: {
+    filter: "Mostrar",
+    filters: { all: "Todos", critical: "Crítico", error: "Erro" },
+    noMatch: "Nenhum evento neste nível.",
+    tipShow: "Ver orientação",
+    tipHide: "Ocultar orientação",
+    tip: {
+      UnexpectedShutdown:
+        "Se você não desligou o computador: confira a fonte, o cabo de energia e as temperaturas, e veja se há atualizações recentes de driver. Se repetir, verifique também a saúde dos discos.",
+      BlueScreen:
+        "Anote o código da tela azul se aparecer de novo e pense no que mudou antes (driver, programa ou peça nova). Atualizar ou desfazer o último driver costuma ser o primeiro passo.",
+      HardwareError:
+        "Um erro isolado costuma passar. Se aparecer várias vezes, vale testar a memória e os discos e checar as temperaturas.",
+      DiskProblem:
+        "Faça backup do que importa antes de qualquer teste. Depois veja a saúde do disco em Armazenamento e confira o cabo, se for um disco interno.",
+      ServiceFailed:
+        "Veja em Inicialização > Serviços se o serviço citado está em execução. Falhas repetidas pedem investigar o programa dono do serviço.",
+      AppCrashed:
+        "Atualizar o programa ou reinstalá-lo costuma resolver. Se vários programas fecham, o problema pode estar no sistema ou na memória.",
+    },
     title: "Eventos críticos",
     intro:
       "Lê o Log de Eventos do Windows (Sistema e Aplicativo) e agrupa os erros e eventos críticos dos últimos 7 dias. Só leitura; não apaga nem altera o log.",

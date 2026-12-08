@@ -236,6 +236,11 @@ export const en: Messages = {
     intro: "Diagnostic tools. Each one only runs when you ask and shows what Windows reports.",
   },
   hardware: {
+    slots: "{{used}} of {{total}} slots used",
+    slotsUnknown: "{{count}} module(s) detected; the BIOS did not report the total slots",
+    runningBelow: "running at {{now}} MHz (rated {{rated}} MHz)",
+    xmpHint:
+      "A module runs below its rated speed. That can be the XMP/DOCP profile turned off in the BIOS; it can also be the processor or board limit.",
     title: "Hardware",
     intro: "Description of the computer as Windows reports it (WMI). Read-only.",
     loading: "Asking Windows… the first query can take a few seconds.",
@@ -259,6 +264,25 @@ export const en: Messages = {
     note: "Data comes from what Windows and the manufacturer record; fields the system does not report show as —.",
   },
   events: {
+    filter: "Show",
+    filters: { all: "All", critical: "Critical", error: "Error" },
+    noMatch: "No events at this level.",
+    tipShow: "Show guidance",
+    tipHide: "Hide guidance",
+    tip: {
+      UnexpectedShutdown:
+        "If you did not turn the computer off: check the power supply, the power cable and temperatures, and look for recent driver updates. If it repeats, also check disk health.",
+      BlueScreen:
+        "Note the code if the blue screen shows again and think about what changed before (driver, program or new part). Updating or rolling back the last driver is usually the first step.",
+      HardwareError:
+        "A single error often passes. If it shows up many times, test the memory and disks and check temperatures.",
+      DiskProblem:
+        "Back up what matters before any test. Then check the disk health in Storage and the cable, if it is an internal disk.",
+      ServiceFailed:
+        "See in Startup > Services whether the named service is running. Repeated failures call for looking at the program that owns the service.",
+      AppCrashed:
+        "Updating or reinstalling the program usually fixes it. If several programs close, the problem may be the system or the memory.",
+    },
     title: "Critical events",
     intro:
       "Reads the Windows Event Log (System and Application) and groups errors and critical events from the last 7 days. Read-only; never clears or changes the log.",
