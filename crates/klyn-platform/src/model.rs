@@ -154,6 +154,56 @@ pub struct InstalledApp {
     pub publisher: Option<String>,
     pub install_location: Option<String>,
     pub size_bytes: Option<u64>,
+    /// Data de instalação que o instalador ou o pacote informa (ms desde 1970, 00:00 UTC).
+    /// Não é data de último uso: o Windows não guarda isso de forma confiável.
+    pub installed_ms: Option<u64>,
+}
+
+/// Converte uma data do calendário (UTC, 00:00) em milissegundos desde 1970. `None` se a data
+/// for impossível ou anterior a 1970.
+pub fn unix_ms_from_ymd(year: i64, month: i64, day: i64) -> Option<u64> {
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) || year < 1970 {
+        return None;
+    }
+    const DAYS: [i64; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let limit = if month == 2 && leap {
+        29
+    } else {
+        DAYS[(month - 1) as usize]
+    };
+    if day > limit {
+        return None;
+    }
+    // Algoritmo de dias desde a época para o calendário gregoriano (Howard Hinnant).
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let mp = (month + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    u64::try_from(days).ok().map(|d| d * 86_400_000)
+}
+
+#[cfg(test)]
+mod date_tests {
+    use super::unix_ms_from_ymd;
+
+    #[test]
+    fn converts_known_dates() {
+        assert_eq!(unix_ms_from_ymd(1970, 1, 1), Some(0));
+        assert_eq!(unix_ms_from_ymd(2000, 3, 1), Some(951_868_800_000));
+        assert_eq!(unix_ms_from_ymd(2024, 2, 29), Some(1_709_164_800_000));
+    }
+
+    #[test]
+    fn rejects_impossible_dates() {
+        assert_eq!(unix_ms_from_ymd(2023, 2, 29), None);
+        assert_eq!(unix_ms_from_ymd(2024, 13, 1), None);
+        assert_eq!(unix_ms_from_ymd(1969, 12, 31), None);
+        assert_eq!(unix_ms_from_ymd(2024, 4, 31), None);
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

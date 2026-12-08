@@ -698,6 +698,19 @@ export const ptBR = {
     },
   },
   apps: {
+    leftoversNone:
+      "Não achei pastas ligadas a este programa em AppData. Isso não garante que não sobrou nada em outros lugares.",
+    age: "Instalação",
+    ageAny: "Qualquer data",
+    ageOlder: "Instalados há mais de {{days}} dias",
+    ageNote:
+      "Usa a data de instalação que o instalador ou o pacote informa. Não é a data do último uso, e aplicativos sem data informada não aparecem neste filtro.",
+    group: "Agrupar por família",
+    familyCount: "{{count}} itens de {{publisher}}",
+    openFolder: "Abrir pasta",
+    copyPath: "Copiar caminho",
+    pathCopied: "Caminho copiado.",
+    copyFailed: "Não foi possível copiar o caminho.",
     tag: { driver: "Driver", system: "Componente do sistema", xbox: "Componente Xbox" },
     tagNote: {
       driver:

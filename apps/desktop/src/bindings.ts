@@ -874,6 +874,8 @@ export type InstalledAppDto_Deserialize = {
 	publisher?: string | null,
 	installLocation?: string | null,
 	estimatedSizeBytes?: number | null,
+	/**  Data de instalação informada pelo instalador (ms desde 1970). Não é data de último uso. */
+	installedMs?: number | null,
 };
 
 /**  Um aplicativo instalado (só leitura). O tamanho é a estimativa que o próprio instalador informa. */
@@ -887,6 +889,8 @@ export type InstalledAppDto_Serialize = {
 	publisher: string | null,
 	installLocation: string | null,
 	estimatedSizeBytes: number | null,
+	/**  Data de instalação informada pelo instalador (ms desde 1970). Não é data de último uso. */
+	installedMs: number | null,
 };
 
 export type IoRatesDto = IoRatesDto_Serialize | IoRatesDto_Deserialize;

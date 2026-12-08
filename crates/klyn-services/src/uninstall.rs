@@ -105,6 +105,7 @@ mod tests {
             publisher: None,
             install_location: None,
             size_bytes: None,
+            installed_ms: None,
         }
     }
     fn policy() -> Policy {

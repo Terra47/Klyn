@@ -57,6 +57,11 @@ fn to_app(pkg: &Package) -> Option<InstalledApp> {
             .filter(|p| !p.is_empty()),
         install_location: location,
         size_bytes: None,
+        installed_ms: pkg.InstalledDate().ok().and_then(|d| {
+            // DateTime do Windows: intervalos de 100 ns desde 1601-01-01 UTC.
+            let ms = d.UniversalTime / 10_000 - 11_644_473_600_000;
+            u64::try_from(ms).ok()
+        }),
     })
 }
 
