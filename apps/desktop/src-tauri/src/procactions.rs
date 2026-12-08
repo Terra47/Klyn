@@ -5,7 +5,7 @@
 use crate::dto::ProcessDto;
 use crate::platform;
 use crate::JournalState;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -78,6 +78,9 @@ mod os {
     pub fn reveal(path: &str) -> Result<(), String> {
         c::reveal_in_explorer(path)
     }
+    pub fn trim(pid: u32) -> Result<(), String> {
+        f::trim_working_set(pid)
+    }
 }
 
 #[cfg(not(windows))]
@@ -96,6 +99,9 @@ mod os {
         Err(NO.into())
     }
     pub fn reveal(_: &str) -> Result<(), String> {
+        Err(NO.into())
+    }
+    pub fn trim(_: u32) -> Result<(), String> {
         Err(NO.into())
     }
 }
@@ -264,6 +270,139 @@ pub fn boot(app: &AppHandle) {
         }
     }
     persist(&journal, &HashMap::new());
+}
+
+/// Um app da lista "secundários" do Modo Foco que está aberto e pode ter o conjunto de trabalho reduzido.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TrimCandidateDto {
+    pub pid: u32,
+    pub name: String,
+    /// Memória residente (working set) agora, em bytes.
+    pub working_set_bytes: f64,
+}
+
+/// O que aconteceu com um app na redução de conjunto de trabalho.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TrimItemDto {
+    pub pid: u32,
+    pub name: String,
+    /// `trimmed` ou `failed`.
+    pub status: String,
+    pub before_bytes: Option<f64>,
+    pub after_bytes: Option<f64>,
+    /// Motivo da falha (código estável ou texto do sistema).
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TrimResultDto {
+    pub items: Vec<TrimItemDto>,
+    /// Soma, só dos que foram reduzidos, de (antes - depois) da memória residente medida.
+    pub reduced_bytes: f64,
+}
+
+/// Apps vivos que estão na lista de secundários do Modo Foco e não são protegidos.
+fn trim_candidates(journal: &JournalState) -> Result<Vec<TrimCandidateDto>, String> {
+    let cfg = crate::focus::with_store(journal, |s| Ok(crate::focus::load_config(s)))?;
+    let wanted: std::collections::HashSet<String> = cfg
+        .secondary_apps
+        .iter()
+        .map(|n| n.to_lowercase())
+        .collect();
+    let policy = platform::policy();
+    let list = platform::process_source()
+        .processes()
+        .map_err(|e| e.to_string())?;
+    let mut out: Vec<TrimCandidateDto> = list
+        .into_iter()
+        .map(ProcessDto::from)
+        .filter(|p| wanted.contains(&p.name.to_lowercase()))
+        .filter(|p| !policy.is_protected_process(p.pid, &p.name, p.path.as_deref()))
+        .filter_map(|p| {
+            Some(TrimCandidateDto {
+                pid: p.pid,
+                name: p.name,
+                working_set_bytes: p.working_set_bytes?,
+            })
+        })
+        .collect();
+    out.sort_by(|a, b| b.working_set_bytes.total_cmp(&a.working_set_bytes));
+    Ok(out)
+}
+
+/// Apps secundários abertos agora. Só leitura.
+#[tauri::command]
+#[specta::specta]
+pub async fn trim_review(
+    journal: State<'_, JournalState>,
+) -> Result<Vec<TrimCandidateDto>, String> {
+    trim_candidates(&journal)
+}
+
+/// Pede ao Windows que reduza o conjunto de trabalho dos apps marcados. Só atua em PIDs que a lista
+/// refeita agora ainda mostra (mesmo programa, da lista de secundários, não protegido). Mede antes e
+/// depois; não encerra nada, e o app volta a ocupar memória se precisar das páginas.
+#[tauri::command]
+#[specta::specta]
+pub async fn trim_apply(
+    pids: Vec<u32>,
+    journal: State<'_, JournalState>,
+) -> Result<TrimResultDto, String> {
+    let current = trim_candidates(&journal)?;
+    let mut items = Vec::new();
+    for pid in pids {
+        let Some(c) = current.iter().find(|c| c.pid == pid) else {
+            items.push(TrimItemDto {
+                pid,
+                name: String::new(),
+                status: "failed".into(),
+                before_bytes: None,
+                after_bytes: None,
+                detail: Some("Changed".into()),
+            });
+            continue;
+        };
+        let item = match os::trim(pid) {
+            Ok(()) => {
+                std::thread::sleep(std::time::Duration::from_millis(300));
+                let after = platform::process_source()
+                    .processes()
+                    .ok()
+                    .and_then(|l| l.into_iter().find(|p| p.pid == pid))
+                    .map(ProcessDto::from)
+                    .and_then(|p| p.working_set_bytes);
+                TrimItemDto {
+                    pid,
+                    name: c.name.clone(),
+                    status: "trimmed".into(),
+                    before_bytes: Some(c.working_set_bytes),
+                    after_bytes: after,
+                    detail: None,
+                }
+            }
+            Err(e) => TrimItemDto {
+                pid,
+                name: c.name.clone(),
+                status: "failed".into(),
+                before_bytes: Some(c.working_set_bytes),
+                after_bytes: None,
+                detail: Some(e),
+            },
+        };
+        items.push(item);
+    }
+    let reduced_bytes = items
+        .iter()
+        .filter(|i| i.status == "trimmed")
+        .filter_map(|i| Some((i.before_bytes? - i.after_bytes?).max(0.0)))
+        .sum();
+    Ok(TrimResultDto {
+        items,
+        reduced_bytes,
+    })
 }
 
 #[cfg(test)]

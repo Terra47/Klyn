@@ -2489,6 +2489,8 @@ fn builder() -> Builder<tauri::Wry> {
         focus::focus_start,
         focus::focus_stop,
         procactions::process_action,
+        procactions::trim_review,
+        procactions::trim_apply,
         io::io_rates,
         open_item_folder
     ])

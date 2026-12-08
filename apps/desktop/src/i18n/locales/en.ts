@@ -1168,6 +1168,24 @@ export const en: Messages = {
       acpi: "Windows thermal zone",
     },
   },
+  trim: {
+    title: "Reduce memory of secondary apps",
+    intro:
+      'For apps you want to keep open (Discord, a background browser) that are using RAM. Klyn asks Windows to move their idle pages to the cache and paging file. Nothing is closed. The apps come from the Focus Mode "secondary" list (Settings).',
+    look: "See open secondary apps",
+    loading: "Looking for apps from the list…",
+    applying: "Asking Windows to reduce the memory…",
+    none: "No app from the secondary list is open right now.",
+    apply: "Reduce memory ({{count}})",
+    cancel: "Cancel",
+    error: "Could not do it: {{reason}}",
+    reduced: "Resident memory reduced by {{size}} (measured before and after).",
+    itemDone: "{{before}} → {{after}}",
+    itemFailed: "not reduced ({{reason}})",
+    mayComeBack:
+      "This only moves idle pages: the app may take a moment to respond when you return to it and will take some memory back. It is not RAM cleaning.",
+    errors: { Changed: "the app changed or already closed" },
+  },
   relief: {
     itemStatus: {
       succeeded: "ended (checked: the process is gone)",

@@ -164,6 +164,14 @@ export const commands = {
 	focusStop: () => typedError<FocusSummaryDto_Serialize, string>(__TAURI_INVOKE("focus_stop")),
 	/**  Executa uma ação do menu. `confirmed` só vale para congelar (a interface mostra a confirmação). */
 	processAction: (pid: number, name: string, action: ProcessActionKind, confirmed: boolean) => typedError<null, string>(__TAURI_INVOKE("process_action", { pid, name, action, confirmed })),
+	/**  Apps secundários abertos agora. Só leitura. */
+	trimReview: () => typedError<TrimCandidateDto[], string>(__TAURI_INVOKE("trim_review")),
+	/**
+	 *  Pede ao Windows que reduza o conjunto de trabalho dos apps marcados. Só atua em PIDs que a lista
+	 *  refeita agora ainda mostra (mesmo programa, da lista de secundários, não protegido). Mede antes e
+	 *  depois; não encerra nada, e o app volta a ocupar memória se precisar das páginas.
+	 */
+	trimApply: (pids: number[]) => typedError<TrimResultDto_Serialize, string>(__TAURI_INVOKE("trim_apply", { pids })),
 	/**  Vazão de disco (leitura e escrita) e de rede (download e upload) agora. */
 	ioRates: () => typedError<IoRatesDto_Serialize, string>(__TAURI_INVOKE("io_rates")),
 	/**
@@ -1580,6 +1588,55 @@ export type TemperatureDto_Serialize = {
 	cpu: TempReadingDto | null,
 	gpu: TempReadingDto | null,
 	sources: TempSourceDto_Serialize[],
+};
+
+/**  Um app da lista "secundários" do Modo Foco que está aberto e pode ter o conjunto de trabalho reduzido. */
+export type TrimCandidateDto = {
+	pid: number,
+	name: string,
+	/**  Memória residente (working set) agora, em bytes. */
+	workingSetBytes: number | null,
+};
+
+/**  O que aconteceu com um app na redução de conjunto de trabalho. */
+export type TrimItemDto = TrimItemDto_Serialize | TrimItemDto_Deserialize;
+
+/**  O que aconteceu com um app na redução de conjunto de trabalho. */
+export type TrimItemDto_Deserialize = {
+	pid: number,
+	name: string,
+	/**  `trimmed` ou `failed`. */
+	status: string,
+	beforeBytes?: number | null,
+	afterBytes?: number | null,
+	/**  Motivo da falha (código estável ou texto do sistema). */
+	detail?: string | null,
+};
+
+/**  O que aconteceu com um app na redução de conjunto de trabalho. */
+export type TrimItemDto_Serialize = {
+	pid: number,
+	name: string,
+	/**  `trimmed` ou `failed`. */
+	status: string,
+	beforeBytes: number | null,
+	afterBytes: number | null,
+	/**  Motivo da falha (código estável ou texto do sistema). */
+	detail: string | null,
+};
+
+export type TrimResultDto = TrimResultDto_Serialize | TrimResultDto_Deserialize;
+
+export type TrimResultDto_Deserialize = {
+	items: TrimItemDto_Deserialize[],
+	/**  Soma, só dos que foram reduzidos, de (antes - depois) da memória residente medida. */
+	reducedBytes: number | null,
+};
+
+export type TrimResultDto_Serialize = {
+	items: TrimItemDto_Serialize[],
+	/**  Soma, só dos que foram reduzidos, de (antes - depois) da memória residente medida. */
+	reducedBytes: number | null,
 };
 
 /**  O que a política diz sobre desinstalar um app, antes de qualquer ação. */

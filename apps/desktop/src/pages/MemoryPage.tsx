@@ -16,6 +16,7 @@ import { useEndProcess } from "../lib/useEndProcess";
 import { MemoryProcessTable } from "../components/MemoryProcessTable";
 import { useFocus } from "../lib/useFocus";
 import { ReliefPanel } from "./ReliefPanel";
+import { TrimPanel } from "./TrimPanel";
 
 type Reading = Detail["standbyBytes"];
 
@@ -205,6 +206,10 @@ export function MemoryPage() {
 
           <Section title={t("relief.title")}>
             <ReliefPanel candidates={relief} onDone={() => void reload.current()} />
+          </Section>
+
+          <Section title={t("trim.title")}>
+            <TrimPanel onDone={() => void reload.current()} />
           </Section>
 
           <Section title={t("memory.detailsTitle")}>
