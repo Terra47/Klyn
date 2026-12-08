@@ -513,6 +513,20 @@ export const ptBR = {
     kinds: "Tipos (nenhum marcado = todos)",
     openFolder: "Abrir local",
     openFolderAria: "Abrir a pasta de {{path}}",
+    presets: "Atalhos",
+    preset: {
+      big: "Maiores que 1 GiB",
+      stale: "Parados há mais de 6 meses",
+      installers: "Instaladores e ISOs",
+      videos: "Vídeos",
+    },
+    order: "Ordenar por",
+    orders: {
+      size: "Maior primeiro",
+      oldest: "Mais antigos primeiro",
+      newest: "Mais recentes primeiro",
+      name: "Nome",
+    },
     kind: {
       image: "Imagem",
       video: "Vídeo",

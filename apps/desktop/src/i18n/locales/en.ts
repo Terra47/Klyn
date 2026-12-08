@@ -505,6 +505,20 @@ export const en: Messages = {
     kinds: "Types (none ticked = all)",
     openFolder: "Open location",
     openFolderAria: "Open the folder of {{path}}",
+    presets: "Shortcuts",
+    preset: {
+      big: "Larger than 1 GiB",
+      stale: "Untouched for 6+ months",
+      installers: "Installers and ISOs",
+      videos: "Videos",
+    },
+    order: "Sort by",
+    orders: {
+      size: "Largest first",
+      oldest: "Oldest first",
+      newest: "Newest first",
+      name: "Name",
+    },
     kind: {
       image: "Image",
       video: "Video",
