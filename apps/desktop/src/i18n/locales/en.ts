@@ -892,6 +892,47 @@ export const en: Messages = {
     },
     status: { succeeded: "Done", skipped: "Skipped", failed: "Failed" },
   },
+  focus: {
+    off: "Turn on Focus Mode",
+    on: "Focus Mode on",
+    summary: {
+      title: "Focus Mode off",
+      manual: "Session summary.",
+      auto: "It turned off by itself: there was no focus app or full screen anymore.",
+      time: "It stayed on for about {{minutes}} min.",
+      adjusted_one: "{{count}} process went to the background.",
+      adjusted_other: "{{count}} processes went to the background.",
+      restored: "{{ok}} went back to normal; {{bad}} had already closed or could not go back.",
+      plan: "The previous power plan was restored.",
+      trimmed_one: "The memory of {{count}} background program was trimmed.",
+      trimmed_other: "The memory of {{count}} background programs was trimmed.",
+      standbyPurged: "The memory standby list was emptied.",
+      standbyRefused: "The memory standby list was not emptied: {{reason}}.",
+      freed: "Available memory grew by {{size}} (measured).",
+      freedNone: "Available memory did not grow by a measured amount.",
+      close: "Close",
+    },
+    settings: {
+      title: "Focus Mode",
+      intro:
+        "Instead of closing programs, Focus Mode keeps background ones at low priority and in Windows Efficiency Mode, so more CPU is left for what is in front. When it turns off, everything goes back.",
+      auto: "Turn on by itself",
+      autoHelp:
+        'Turns on when a "Focus apps" program is open or something fills the whole screen, and off when that ends.',
+      plan: "Use the High performance power plan during the session",
+      planHelp: "Off by default. The previous plan is restored at the end.",
+      focusApps: "Focus apps",
+      focusAppsHelp:
+        "Games or programs that turn Focus Mode on by themselves and are never demoted.",
+      secondary: "Secondary apps",
+      secondaryHelp: "They stay in the background during Focus Mode. None is closed.",
+      addLabel: "Program name",
+      add: "Add",
+      remove: "Remove {{name}}",
+      never:
+        "Focus Mode does not close programs, use a driver or touch protected Windows processes. If memory is low, it trims the memory of background programs only, once per session (and every 10 minutes if it stays low).",
+    },
+  },
   findings: {
     title: "Findings",
     none: "No findings right now: none of the rules below was met.",
@@ -1053,6 +1094,12 @@ export const en: Messages = {
     },
   },
   relief: {
+    itemStatus: {
+      succeeded: "ended (checked: the process is gone)",
+      reopened: "ended, but it opened again on its own",
+      failed: "not ended",
+      skipped: "skipped",
+    },
     title: "Free up memory",
     intro:
       "Klyn looks for background programs that Windows often restarts by itself (Xbox, Widgets, Phone Link, old Skype and Edge with no window open) and that have no window right now. You see the list first, tick what you want and confirm. Nothing is ended on its own.",

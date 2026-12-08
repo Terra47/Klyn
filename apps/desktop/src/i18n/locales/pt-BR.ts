@@ -903,6 +903,46 @@ export const ptBR = {
     },
     status: { succeeded: "Concluída", skipped: "Ignorada", failed: "Falhou" },
   },
+  focus: {
+    off: "Ligar o Modo Foco",
+    on: "Modo Foco ligado",
+    summary: {
+      title: "Modo Foco desligado",
+      manual: "Resumo da sessão.",
+      auto: "Desligou sozinho: não havia mais app em foco nem tela cheia.",
+      time: "Ficou ligado por cerca de {{minutes}} min.",
+      adjusted_one: "{{count}} processo foi para segundo plano.",
+      adjusted_other: "{{count}} processos foram para segundo plano.",
+      restored: "{{ok}} voltaram ao normal; {{bad}} já tinham fechado ou não puderam voltar.",
+      plan: "O plano de energia de antes foi devolvido.",
+      trimmed_one: "A memória de {{count}} programa em segundo plano foi enxugada.",
+      trimmed_other: "A memória de {{count}} programas em segundo plano foi enxugada.",
+      standbyPurged: "A lista de espera da memória foi esvaziada.",
+      standbyRefused: "A lista de espera da memória não foi esvaziada: {{reason}}.",
+      freed: "Memória disponível aumentou {{size}} (medido).",
+      freedNone: "A memória disponível não aumentou de forma medida.",
+      close: "Fechar",
+    },
+    settings: {
+      title: "Modo Foco",
+      intro:
+        "Em vez de fechar programas, o Modo Foco deixa os de segundo plano com prioridade baixa e no Modo de Eficiência do Windows, para sobrar mais CPU ao que está na frente. Ao desligar, tudo volta ao que era.",
+      auto: "Ligar sozinho",
+      autoHelp:
+        'Liga quando um app da lista "Apps em foco" estiver aberto ou algo ocupar a tela inteira, e desliga quando isso acabar.',
+      plan: "Usar o plano de energia Alto desempenho durante a sessão",
+      planHelp: "Desligado por padrão. O plano de antes é devolvido ao terminar.",
+      focusApps: "Apps em foco",
+      focusAppsHelp: "Jogos ou programas que ligam o Modo Foco sozinho e nunca são rebaixados.",
+      secondary: "Apps secundários",
+      secondaryHelp: "Ficam em segundo plano durante o Modo Foco. Nenhum é fechado.",
+      addLabel: "Nome do programa",
+      add: "Adicionar",
+      remove: "Remover {{name}}",
+      never:
+        "O Modo Foco não fecha programas, não usa driver nem mexe em processos protegidos do Windows. Se a memória estiver baixa, enxuga a memória só dos programas em segundo plano, uma vez por sessão (e a cada 10 minutos, se continuar baixa).",
+    },
+  },
   findings: {
     title: "Achados",
     none: "Nenhum achado agora: nenhuma regra abaixo foi atingida.",
@@ -1067,6 +1107,12 @@ export const ptBR = {
     },
   },
   relief: {
+    itemStatus: {
+      succeeded: "encerrado (conferido: o processo sumiu)",
+      reopened: "encerrado, mas voltou a abrir sozinho",
+      failed: "não foi encerrado",
+      skipped: "ignorado",
+    },
     title: "Liberar memória",
     intro:
       "O Klyn procura programas em segundo plano que o Windows costuma reabrir sozinho (Xbox, Widgets, Phone Link, Skype antigo e o Edge sem nenhuma janela aberta) e que não têm janela agora. Você vê a lista antes, marca o que quiser e confirma. Nada é encerrado sozinho.",

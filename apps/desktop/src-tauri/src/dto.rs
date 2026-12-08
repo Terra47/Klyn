@@ -1272,10 +1272,13 @@ pub struct ReliefCandidateDto {
 pub struct ReliefItemDto {
     pub pid: u32,
     pub name: String,
-    /// `succeeded`, `skipped` ou `failed`.
+    /// `succeeded` (conferido: o processo não existe mais), `reopened` (encerrado, mas o programa
+    /// abriu de novo sozinho), `skipped` ou `failed`.
     pub status: String,
-    /// Tipo da falha (`AccessDenied`, `TargetChanged`...), quando falhou.
+    /// Tipo da falha (`AccessDenied`, `TargetChanged`, `StillRunning`...), quando falhou.
     pub failure: Option<String>,
+    /// Explicação do Windows para a falha, quando há.
+    pub detail: Option<String>,
 }
 
 /// Resultado de Liberar memória: o que foi encerrado e a memória realmente liberada, medida.
@@ -1603,4 +1606,63 @@ pub struct PurgeResultDto {
     pub purged: f64,
     pub bytes: f64,
     pub failures: Vec<String>,
+}
+
+/// Configuração do Modo Foco.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FocusConfigDto {
+    pub auto: bool,
+    pub power_plan: bool,
+    pub focus_apps: Vec<String>,
+    pub secondary_apps: Vec<String>,
+}
+
+/// Sessão do Modo Foco em andamento.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FocusActiveDto {
+    pub started_ms: f64,
+    /// Ligada sozinha (app em foco ou tela cheia) e não pela pessoa.
+    pub auto: bool,
+    pub process_count: u32,
+    /// Nomes distintos dos programas rebaixados.
+    pub programs: Vec<String>,
+    pub power_plan_switched: bool,
+    /// O que o passo de memória fez: `notNeeded`, `done` ou `failed`.
+    pub memory_step: String,
+    pub trimmed: u32,
+    /// `none`, `purged` ou o motivo da recusa (ex.: exige administrador).
+    pub standby: String,
+    /// Memória disponível depois menos antes do passo de memória (medida).
+    pub freed_bytes: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FocusDto {
+    pub supported: bool,
+    pub config: FocusConfigDto,
+    pub active: Option<FocusActiveDto>,
+    /// Resumo da última sessão desta execução do Klyn.
+    pub last: Option<FocusSummaryDto>,
+}
+
+/// Resumo mostrado ao desligar o Modo Foco.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FocusSummaryDto {
+    /// Quando o Modo Foco foi desligado (ms desde 1970).
+    pub ended_ms: f64,
+    /// Foi desligado sozinho (já não havia app em foco nem tela cheia) e não pela pessoa.
+    pub auto: bool,
+    pub adjusted: u32,
+    pub restored: u32,
+    /// Processos que já tinham fechado ou que o Windows não deixou restaurar.
+    pub not_restored: u32,
+    pub duration_seconds: f64,
+    pub power_plan_restored: bool,
+    pub trimmed: u32,
+    pub standby: String,
+    pub freed_bytes: Option<f64>,
 }

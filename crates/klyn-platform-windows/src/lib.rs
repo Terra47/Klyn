@@ -132,3 +132,6 @@ pub use windows_open::{open_https_page, visible_window_pids};
 mod temperature;
 #[cfg(windows)]
 pub use temperature::WindowsTemperature;
+
+#[cfg(windows)]
+pub mod focus;

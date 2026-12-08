@@ -14,6 +14,7 @@ import { MODULES } from "../modules";
 import { ATTENTION_ACTION, ATTENTION_AT, attentionOf } from "../lib/attention";
 import { groupActivity } from "../lib/activityGroups";
 import { Button } from "../components/ui/Button";
+import { FocusControl } from "../components/FocusControl";
 
 function useRecentActivity() {
   const [activity, setActivity] = useState<ActivityDto[] | null>(null);
@@ -94,6 +95,7 @@ export function Dashboard() {
                   {t("dashboard.quick.processes")}
                 </Button>
               </Link>
+              <FocusControl />
             </div>
           )}
           {attention.length > 0 && (

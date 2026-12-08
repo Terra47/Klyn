@@ -196,6 +196,8 @@ function AdminSetting() {
   );
 }
 
+import { FocusPanel } from "./FocusPanel";
+
 export function SettingsPage() {
   const { t } = useTranslation();
   return (
@@ -216,6 +218,8 @@ export function SettingsPage() {
       <BackgroundSetting />
 
       <AdminSetting />
+
+      <FocusPanel />
 
       <DestinationSelect />
       <QuarantineSelect />
