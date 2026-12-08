@@ -104,6 +104,14 @@ function Reading({
     );
   }
 
+  // Leitura aproximada porque as fontes melhores não responderam: diz quais, sem esconder.
+  const missing = (["hwinfo", "msiAfterburner"] as const)
+    .filter((id) => temp.sources.some((s) => s.source === id && s.status !== "read"))
+    .map((id) => t(`temperature.sources.${id}`));
+  const fallbackNote =
+    reading.source === "acpi" && missing.length > 0
+      ? t("temperature.fallback", { list: missing.join(", ") })
+      : null;
   const value = shown ?? reading.celsius;
   if (value == null) return null;
   return (
@@ -123,6 +131,7 @@ function Reading({
       <span className="text-xs text-muted">
         {t("temperature.source", { source: t(`temperature.sources.${reading.source}`) })}
         {reading.approximate && ` · ${t("temperature.approximate")}`}
+        {fallbackNote && ` · ${fallbackNote}`}
       </span>
     </div>
   );

@@ -70,6 +70,15 @@ pub fn plausible(c: f64) -> bool {
     c.is_finite() && c > 0.0 && c <= 125.0
 }
 
+/// A zona térmica genérica do Windows costuma travar em valores irreais (ex.: 20 °C ou menos em
+/// PC de mesa). Abaixo disto ela não é confiável, então a leitura é descartada, não exibida.
+pub const ACPI_MIN_TRUSTED_C: f64 = 25.0;
+
+fn trusted(s: &RawSensor) -> bool {
+    plausible(s.celsius)
+        && (s.source != SensorSource::AcpiThermalZone || s.celsius >= ACPI_MIN_TRUSTED_C)
+}
+
 /// Níveis para o aviso discreto: ≥ 80 °C "quente", ≥ 90 °C "muito quente". Valem para CPU e GPU
 /// como regra geral; cada fabricante tem o seu limite, por isso o texto fala em "alta", não em dano.
 pub fn level(c: f64) -> Level {
@@ -170,7 +179,7 @@ fn reading(s: &RawSensor) -> TempReading {
 pub fn pick_cpu(sensors: &[RawSensor]) -> Option<TempReading> {
     sensors
         .iter()
-        .filter(|s| plausible(s.celsius))
+        .filter(|s| trusted(s))
         .filter(|s| s.source == SensorSource::AcpiThermalZone || is_cpu_sensor(s))
         .filter(|s| s.source != SensorSource::Nvml)
         .min_by(|a, b| {
@@ -279,6 +288,17 @@ mod tests {
         assert_eq!(r.source, SensorSource::HwInfo);
         assert_eq!(r.celsius, 61.0);
         assert!(!r.approximate);
+    }
+
+    #[test]
+    fn acpi_reading_below_25_is_dropped_as_untrustworthy() {
+        let low = [s(SensorSource::AcpiThermalZone, "ThermalZone", "", 18.0)];
+        assert!(pick_cpu(&low).is_none());
+        let ok = [s(SensorSource::AcpiThermalZone, "ThermalZone", "", 25.0)];
+        assert!(pick_cpu(&ok).is_some());
+        // Outras fontes não sofrem o corte.
+        let hw = [s(SensorSource::HwInfo, "CPU Package", "", 22.0)];
+        assert!(pick_cpu(&hw).is_some());
     }
 
     #[test]
