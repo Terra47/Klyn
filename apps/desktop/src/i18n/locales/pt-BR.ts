@@ -188,6 +188,14 @@ export const ptBR = {
       'Destaque: processo com memória residente (working set) a partir de {{limit}}. O critério é só este; ele não significa que o processo esteja com problema. Memória e CPU por processo são valores reais do sistema (CPU: tempo de processador usado desde a leitura anterior, dividido pelo tempo decorrido e pelos núcleos; 100 % = todos os núcleos). "Aplicativos" esconde processos protegidos e componentes internos do Windows. "Agrupar por app" junta os processos de mesmo executável e soma memória, CPU e threads.',
   },
   services: {
+    filters: "Filtros da lista de serviços",
+    fRunning: "Em execução",
+    fAutomatic: "Automático",
+    fChanged: "Alterados pelo Klyn",
+    fHideProtected: "Ocultar protegidos",
+    needsAdmin: "Requer admin",
+    sessionGroup:
+      "{{count}} instâncias da sessão atual (o Windows cria uma por login; não são serviços separados para você gerenciar)",
     title: "Serviços",
     intro:
       "Serviços do Windows e o tipo de início de cada um. O Klyn guarda o estado anterior para você poder voltar.",
@@ -201,7 +209,7 @@ export const ptBR = {
     mode: { automatic: "Automático", manual: "Manual", disabled: "Desativado" },
     protected: "protegido",
     changeMode: "Tipo de início de {{name}}",
-    restore: "Voltar para {{mode}}",
+    restore: "Reverter para {{mode}}",
     confirmTitle: "Alterar {{name}}?",
     confirmBody: "O Windows vai pedir permissão de administrador. O estado atual fica guardado.",
     confirmStrong:
@@ -745,6 +753,21 @@ export const ptBR = {
     sizeNote:
       "O tamanho é a estimativa que o próprio instalador informa; pode estar errado ou ausente.",
   },
+  cleanBoot: {
+    open: "Arranque limpo ({{count}} sugestões)",
+    title: "Arranque limpo",
+    intro:
+      "Itens do seu usuário que abrem junto com o Windows e não são da Microsoft. Nada vem marcado: escolha o que não precisa abrir no login. Dá para desfazer pelo botão abaixo ou pelo interruptor de cada item.",
+    before: "Agora: {{count}} itens em execução, ocupando {{memory}}.",
+    after: "{{count}} itens desativados, que usam {{memory}} agora.",
+    afterNote:
+      "O ganho aparece no próximo login: o Klyn não fecha o que já está aberto, só impede que abra de novo.",
+    failed: "{{count}} não puderam ser alterados.",
+    apply: "Desativar selecionados ({{count}})",
+    undo: "Desfazer o arranque limpo ({{count}})",
+    undone: "{{count}} itens voltaram a iniciar com o Windows.",
+    close: "Fechar",
+  },
   startup: {
     summary: "{{count}} itens, {{on}} ativados",
     summaryRunning: "{{count}} em execução, {{memory}} de memória agora",
@@ -784,7 +807,12 @@ export const ptBR = {
     disabled: "Desativado",
     help: "O Klyn ativa e desativa itens do seu usuário e de todos os usuários (o mesmo mecanismo do Gerenciador de Tarefas; os de todos os usuários pedem administrador). As tarefas do Agendador de Tarefas também (menos as da Microsoft). Nada é apagado e dá para reverter aqui.",
     cannotToggle: "Tarefa da Microsoft: faz parte do Windows e o Klyn não altera.",
-    needsAdmin: "Pede administrador (UAC)",
+    needsAdmin: "Requer admin",
+    needsAdminNote: "Alterar este item abre o pedido de permissão do Windows (UAC).",
+    heavy: "Pesado",
+    heavyNote:
+      "Em uso agora: 200 MiB ou mais de memória, ou 30 s ou mais de CPU. Pode atrasar o início do Windows; desativar aqui só impede que abra no próximo login.",
+    summaryHeavy: "{{count}} pesado(s)",
     changeFailed: "Não foi possível alterar: {{reason}}",
     nowEnabled: "{{name}} vai iniciar com o Windows.",
     nowDisabled: "{{name}} não vai mais iniciar com o Windows.",

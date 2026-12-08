@@ -9,6 +9,8 @@ import { PageTitle } from "../components/ui/Page";
 import { SearchField } from "../components/ui/SearchField";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { Select } from "../components/ui/Select";
+import { isHeavy } from "../lib/startupHeavy";
+import { CleanBootPanel } from "./CleanBootPanel";
 
 export function StartupPage() {
   const { t, i18n } = useTranslation();
@@ -57,6 +59,7 @@ export function StartupPage() {
   }, [items, filter, query, sort, locale]);
   const enabledCount = (items ?? []).filter((i) => i.enabled).length;
   const running = (items ?? []).filter((i) => i.impact);
+  const heavyCount = (items ?? []).filter(isHeavy).length;
   const runningBytes = running.reduce((n, i) => n + (i.impact?.workingSetBytes ?? 0), 0);
 
   const toggle = async (item: Item, enabled: boolean) => {
@@ -109,8 +112,10 @@ export function StartupPage() {
                       memory: formatBytes(runningBytes, locale),
                     })
                   : ""}
+                {heavyCount > 0 ? ` · ${t("startup.summaryHeavy", { count: heavyCount })}` : ""}
               </span>
             </p>
+            <CleanBootPanel items={items} reload={load} />
             <div className="mt-4 flex flex-wrap items-end gap-4">
               <SegmentedControl
                 label={t("startup.filter")}
@@ -165,7 +170,7 @@ export function StartupPage() {
                         {i.command}
                       </p>
                     </div>
-                    <p
+                    <div
                       className="col-span-2 row-start-2 text-xs text-muted min-[900px]:col-span-1 min-[900px]:row-start-auto"
                       title={t("startup.impactNote")}
                     >
@@ -176,7 +181,16 @@ export function StartupPage() {
                             count: i.impact.processes,
                           })
                         : t("startup.impactNone")}
-                    </p>
+
+                      {isHeavy(i) && (
+                        <span
+                          className="mt-1 inline-block rounded border border-text px-1.5 py-0.5 text-text"
+                          title={t("startup.heavyNote")}
+                        >
+                          {t("startup.heavy")}
+                        </span>
+                      )}
+                    </div>
                     <div className="flex flex-col items-end gap-1">
                       {i.canToggle ? (
                         <>
@@ -187,7 +201,12 @@ export function StartupPage() {
                             onCheckedChange={(v) => void toggle(i, v)}
                           />
                           {i.needsAdmin && (
-                            <span className="text-xs text-muted">{t("startup.needsAdmin")}</span>
+                            <span
+                              className="rounded border border-border px-1.5 py-0.5 text-xs text-muted"
+                              title={t("startup.needsAdminNote")}
+                            >
+                              {t("startup.needsAdmin")}
+                            </span>
                           )}
                         </>
                       ) : (

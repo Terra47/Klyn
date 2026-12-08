@@ -189,6 +189,14 @@ export const en: Messages = {
       'Flag: process with resident memory (working set) of {{limit}} or more. That is the only criterion; it does not mean the process has a problem. Per-process memory and CPU are real system values (CPU: processor time used since the previous reading, divided by elapsed time and by the cores; 100% = all cores). "Apps" hides protected processes and internal Windows components. "Group by app" joins processes of the same executable and adds up memory, CPU and threads.',
   },
   services: {
+    filters: "Service list filters",
+    fRunning: "Running",
+    fAutomatic: "Automatic",
+    fChanged: "Changed by Klyn",
+    fHideProtected: "Hide protected",
+    needsAdmin: "Requires admin",
+    sessionGroup:
+      "{{count}} instances of the current session (Windows creates one per sign-in; they are not separate services to manage)",
     title: "Services",
     intro:
       "Windows services and each one's start type. Klyn keeps the previous state so you can go back.",
@@ -202,7 +210,7 @@ export const en: Messages = {
     mode: { automatic: "Automatic", manual: "Manual", disabled: "Disabled" },
     protected: "protected",
     changeMode: "Start type of {{name}}",
-    restore: "Back to {{mode}}",
+    restore: "Revert to {{mode}}",
     confirmTitle: "Change {{name}}?",
     confirmBody: "Windows will ask for administrator permission. The current state is kept.",
     confirmStrong:
@@ -736,6 +744,21 @@ export const en: Messages = {
     kind: { win32: "Installer", msix: "Microsoft Store" },
     sizeNote: "The size is the estimate the installer itself reports; it may be wrong or missing.",
   },
+  cleanBoot: {
+    open: "Clean start ({{count}} suggestions)",
+    title: "Clean start",
+    intro:
+      "Items of your user that open with Windows and are not from Microsoft. Nothing is checked: pick what does not need to open at sign-in. You can undo with the button below or with each item's switch.",
+    before: "Now: {{count}} items running, using {{memory}}.",
+    after: "{{count}} items disabled, using {{memory}} right now.",
+    afterNote:
+      "The gain shows at the next sign-in: Klyn does not close what is already open, it only stops it from opening again.",
+    failed: "{{count}} could not be changed.",
+    apply: "Disable selected ({{count}})",
+    undo: "Undo clean start ({{count}})",
+    undone: "{{count}} items will start with Windows again.",
+    close: "Close",
+  },
   startup: {
     summary: "{{count}} items, {{on}} enabled",
     summaryRunning: "{{count}} running, {{memory}} of memory now",
@@ -774,7 +797,12 @@ export const en: Messages = {
     disabled: "Disabled",
     help: "Klyn enables and disables items for your user and for all users (the same mechanism as Task Manager; all-users items ask for administrator rights). Task Scheduler tasks too (except Microsoft's). Nothing is deleted and you can undo it here.",
     cannotToggle: "Microsoft task: part of Windows, Klyn does not change it.",
-    needsAdmin: "Asks for administrator (UAC)",
+    needsAdmin: "Requires admin",
+    needsAdminNote: "Changing this item opens the Windows permission prompt (UAC).",
+    heavy: "Heavy",
+    heavyNote:
+      "In use now: 200 MiB or more of memory, or 30 s or more of CPU. It can slow down Windows start; disabling it here only stops it from opening at the next sign-in.",
+    summaryHeavy: "{{count}} heavy",
     changeFailed: "Could not change it: {{reason}}",
     nowEnabled: "{{name}} will start with Windows.",
     nowDisabled: "{{name}} will no longer start with Windows.",
