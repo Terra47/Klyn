@@ -204,6 +204,10 @@ pub struct ProcessDto {
     pub partly_denied: bool,
     /// Processo essencial do sistema: a interface não oferece encerrá-lo e o núcleo recusa mesmo assim.
     pub protected: bool,
+    /// O Klyn congelou este processo (suspendeu as threads) e ainda não o retomou.
+    pub frozen: bool,
+    /// O Klyn pôs este processo em Modo de Eficiência (prioridade baixa + EcoQoS).
+    pub efficiency: bool,
 }
 
 fn available<T>(a: Access<T>) -> (Option<T>, bool) {
@@ -235,6 +239,8 @@ impl From<ProcessInfo> for ProcessDto {
             high_cpu_seconds: None,
             partly_denied: d1 || d2 || d3 || d4 || d5,
             protected: true,
+            frozen: false,
+            efficiency: false,
         }
     }
 }

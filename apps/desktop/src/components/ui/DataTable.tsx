@@ -29,6 +29,8 @@ type Props<T> = {
   presorted?: boolean;
   /** Classe extra por linha (por exemplo, para recuar as filhas de um grupo). */
   rowClassName?: (row: T) => string;
+  /** Clique na linha ou botão direito sobre ela (cliques em botões da própria linha não contam). */
+  onRowActivate?: (row: T) => void;
 };
 
 export type Sort = { id: string; dir: "asc" | "desc" } | null;
@@ -46,6 +48,7 @@ export function DataTable<T>({
   onSortChange,
   presorted,
   rowClassName,
+  onRowActivate,
 }: Props<T>) {
   const [own, setOwn] = useState<Sort>(initialSort);
   const sort = controlled !== undefined ? controlled : own;
@@ -138,6 +141,22 @@ export function DataTable<T>({
               aria-rowindex={first + i + 2}
               className={`border-t border-border ${rowClassName?.(row) ?? ""}`}
               style={{ height: rowHeight }}
+              onClick={
+                onRowActivate
+                  ? (e) => {
+                      if (!(e.target as HTMLElement).closest("button, a, input"))
+                        onRowActivate(row);
+                    }
+                  : undefined
+              }
+              onContextMenu={
+                onRowActivate
+                  ? (e) => {
+                      e.preventDefault();
+                      onRowActivate(row);
+                    }
+                  : undefined
+              }
             >
               {columns.map((c) => (
                 <td
