@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" role="img" aria-label="Klyn. Cuide do seu PC sem adivinhação.">
-  <rect width="1280" height="320" fill="#0a0a0a"/>
-  <g transform="translate(120 60) scale(3.125)" fill="#f5f5f5"><path d="M30 6A26 26 0 0 0 6.4 41L30 30Z"/><path d="M34 6A26 26 0 0 1 58 26L34 30Z"/><path d="M58 32A26 26 0 0 1 36 58L34 34Z"/><path d="M30 58A26 26 0 0 1 8 44.5L28 34Z"/></g>
-  <g font-family="Geist, Inter, 'Segoe UI', Arial, sans-serif" fill="#f5f5f5">
-    <text x="360" y="162" font-size="96" font-weight="600" letter-spacing="-2">Klyn</text>
-    <text x="362" y="212" font-size="28" fill="#a3a3a3">Cuide do seu PC sem adivinhação.</text>
-    <text x="362" y="252" font-size="18" fill="#737373" letter-spacing="1">MONITORAMENTO · MANUTENÇÃO · 100% LOCAL · GRATUITO</text>
-  </g>
-</svg>

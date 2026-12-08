@@ -1,12 +1,17 @@
 <p align="center">
-  <img src="docs/images/banner.svg" alt="Klyn. Cuide do seu PC sem adivinhação." width="100%">
+  <img src="docs/images/hero.svg" alt="Klyn. Entenda o seu PC. Só mude o que você aprovar." width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Terra47/Klyn/releases/download/v0.4.2/Klyn_0.4.2_x64-setup.exe"><img src="docs/images/baixar.svg" alt="Baixar o Klyn 0.4.2 para Windows" width="300"></a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="Licença: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/licen%C3%A7a-PolyForm%20Noncommercial-444444"></a>
   <a href="https://github.com/Terra47/Klyn/releases/latest"><img alt="Última versão" src="https://img.shields.io/github/v/release/Terra47/Klyn?color=444444"></a>
-  <img alt="Plataforma: Windows 10 e 11" src="https://img.shields.io/badge/plataforma-Windows%2010%20%C2%B7%2011-444444">
+  <img alt="Windows 10 e 11" src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-444444">
   <img alt="Linux: planejado" src="https://img.shields.io/badge/Linux-planejado-444444">
+  <img alt="Sem telemetria" src="https://img.shields.io/badge/telemetria-nenhuma-444444">
 </p>
 
 <p align="center">
@@ -15,63 +20,82 @@
 
 # Klyn
 
-O Klyn é um aplicativo gratuito para Windows que mostra o que está acontecendo no seu computador e ajuda a mantê-lo em ordem. Você vê CPU, memória, GPU e disco em tempo real, descobre o que ocupa espaço, o que abre junto com o Windows e o que pode ser limpo, e só muda alguma coisa depois de ver a prévia.
+O Klyn mostra o que acontece no seu PC com Windows e ajuda a mantê-lo em ordem. Você vê CPU, memória, GPU e disco ao vivo, descobre o que ocupa espaço e o que abre junto com o Windows, e limpa o que não precisa. Nada é alterado antes de você ver o que vai mudar.
 
-Ele foi feito para quem quer entender o PC sem precisar de um monte de programas, e sem aquele medo de "otimizadores" que prometem milagres. Tudo roda no seu computador: não tem conta, não tem telemetria, e nenhum dado seu sai da máquina.
+É gratuito, roda inteiro no seu computador e não precisa de conta. O código está aberto para leitura neste repositório.
 
-**Nesta página:** [Por que existe](#por-que-existe) · [Instalação](#instalação) · [O que ele faz](#o-que-ele-faz) · [Como ele trabalha](#como-ele-trabalha) · [Segurança e privacidade](#segurança-e-privacidade) · [Perguntas frequentes](#perguntas-frequentes) · [Desenvolvimento](#desenvolvimento) · [Licença](#licença-e-créditos)
-
-## Capturas
-
-<p align="center">
-  <img src="docs/images/captura-painel.png" alt="Painel do Klyn: o disco do logo preenchido pelo uso de CPU, memória, GPU e disco, com a mensagem Tudo em ordem." width="100%">
-</p>
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/images/captura-desempenho.png" alt="Tela Desempenho com gráficos de CPU, memória e GPU e a lista de processos."></td>
-    <td width="50%"><img src="docs/images/captura-memoria.png" alt="Tela Memória com o anel de uso, cache e memória livre e o commit."></td>
-  </tr>
-</table>
-
-<p align="center"><sub>Capturas com dados de demonstração, feitas para este README. Os números não são medições de um computador real.</sub></p>
+[Baixar](#instalação) · [Capturas](#o-klyn-por-dentro) · [O que ele faz](#o-que-ele-faz) · [Como ele trabalha](#como-ele-trabalha) · [Segurança](#segurança-e-privacidade) · [Roadmap](#roadmap) · [FAQ](#perguntas-frequentes) · [Licença](#licença-e-créditos)
 
 ## Por que existe
 
-Os programas de "limpeza" costumam prometer mais do que entregam: limpam a memória (o que não ajuda), apagam coisas sem avisar e escondem de onde vem cada número. O Klyn faz o contrário. Mede do mesmo jeito que o Gerenciador de Tarefas, diz de onde veio cada dado, e quando uma leitura não existe no seu computador ele escreve "indisponível" e explica o motivo, em vez de inventar um valor.
+Muitos programas de limpeza prometem limpar a memória, escondem de onde vem cada número e apagam arquivos sem mostrar a lista. O Klyn parte do contrário. Cada valor vem do próprio Windows e diz a fonte. Se uma leitura não existe no seu PC, a tela escreve "indisponível" e explica o motivo, em vez de mostrar um número inventado.
 
-## Instalação
+| O Klyn | Na prática |
+|---|---|
+| **Mede, não estima** | Usa os mesmos contadores do Gerenciador de Tarefas e mostra a fonte de cada dado. |
+| **Prévia antes de mudar** | Apagar, desinstalar ou desligar algo sempre mostra o que vai acontecer, antes. |
+| **Quarentena por padrão** | O que você limpa vai para uma pasta de onde dá para restaurar. Apagar de vez é uma opção que você liga. |
+| **Sem "limpar a RAM"** | Isso não acelera nada. O Klyn lista programas que dá para fechar com segurança. |
+| **Sem driver de kernel** | Nunca instala nem carrega driver. Sem sensor disponível, a temperatura aparece como indisponível. |
+| **Tudo local** | Sem conta, sem telemetria, sem envio de dados. |
 
-Você precisa de Windows 10 (22H2) ou Windows 11.
+## O Klyn por dentro
 
-1. Abra a [página de versões](https://github.com/Terra47/Klyn/releases/latest) e baixe o arquivo `Klyn_..._x64-setup.exe`.
-2. Execute o instalador. Se já tinha uma versão antiga, desinstale-a antes.
-3. Se o Windows mostrar **"O Windows protegeu o computador"**, clique em **Mais informações** e depois em **Executar assim mesmo**.
+As capturas abaixo usam dados de demonstração, feitos para este README. Os números não são medições de um computador real.
 
-### Sobre o aviso do Windows
+### Painel
 
-O Klyn é gratuito e não usa certificado de assinatura de código, que é pago e anual. Por isso o SmartScreen, que desconfia de qualquer programa novo e sem assinatura, mostra esse aviso. Ele não quer dizer que o arquivo seja perigoso. Baixe só desta página e, se quiser conferir, compare o SHA-256 do instalador com o do arquivo `SHA256SUMS.txt` da mesma versão. O código-fonte inteiro está neste repositório.
+O disco do logo mostra CPU, memória, GPU e disco ao mesmo tempo, cada um no seu quarto, preenchido conforme o uso. Com tudo normal, a tela diz "Tudo em ordem." Quando uma regra de alerta é atingida, ela diz qual foi e qual era o limite.
 
-Para desinstalar, use **Configurações do Windows → Aplicativos**, como qualquer programa.
+<p align="center">
+  <img src="docs/images/captura-painel.png" alt="Painel do Klyn: o disco do logo preenchido pelo uso de CPU, memória, GPU e disco, com a mensagem Tudo em ordem, tempo ligado, memória em uso e temperaturas." width="100%">
+</p>
+
+### Desempenho
+
+Gráficos de CPU, memória e GPU, em tempo real (30 segundos) ou nos últimos 120 segundos, e a lista de processos com consumo de CPU e memória. Programas que passam do limite ficam marcados, e dá para encerrar um processo depois de uma confirmação. Processos protegidos do sistema não podem ser encerrados pelo Klyn.
+
+<p align="center">
+  <img src="docs/images/captura-desempenho.png" alt="Tela Desempenho: gráficos de CPU, memória e GPU e a lista de processos com botão Encerrar." width="100%">
+</p>
+
+### Memória
+
+O anel mostra memória em uso, em cache e livre. Memória "em uso" alta é normal no Windows, porque ele usa a RAM livre como cache e a devolve quando um programa pede. O que conta é o commit (a memória que o sistema já prometeu aos programas) e a paginação, e é isso que a tela explica. Para liberar memória de verdade, há uma lista fechada de programas dispensáveis (por exemplo Xbox, Widgets e Phone Link) que só aparecem quando não têm janela aberta, com prévia e confirmação.
+
+<p align="center">
+  <img src="docs/images/captura-memoria.png" alt="Tela Memória: anel de uso com memória em uso, em cache e livre, e a barra de commit." width="100%">
+</p>
+
+### Inicialização
+
+Tudo o que abre junto com o Windows, com a origem (registro, pasta, Agendador de Tarefas), o fabricante, a assinatura e o que cada item consome hoje. Você liga e desliga cada um. Os serviços ficam na mesma tela e o Klyn guarda a configuração anterior de cada serviço que você muda, para restaurar.
+
+<p align="center">
+  <img src="docs/images/captura-inicializacao.png" alt="Tela Inicialização: lista de programas que abrem com o Windows, com fabricante, origem, consumo e chave para ligar ou desligar." width="100%">
+</p>
+
+### Aplicativos
+
+Os programas instalados, tradicionais e da Microsoft Store, com tamanho, versão e editor. A desinstalação usa o desinstalador do próprio programa. Depois, o Klyn sugere restos para limpar (pastas e registros) e só mostra a lista, sem apagar sozinho. Existe uma lista de itens protegidos que ele se recusa a desinstalar.
+
+<p align="center">
+  <img src="docs/images/captura-aplicativos.png" alt="Tela Aplicativos: lista de programas instalados com versão, editor, tamanho e botão Desinstalar." width="100%">
+</p>
 
 ## O que ele faz
 
-| Tela | O que você encontra |
+| Área | Recursos |
 |---|---|
-| **Painel** | O disco do logo mostra CPU, memória, GPU e disco ao vivo. Diz "Tudo em ordem." ou o que merece atenção. |
-| **Desempenho** | Gráficos de CPU, memória e GPU (tempo real ou últimos 120 s) e os processos que mais consomem. |
-| **Memória** | Cache, memória comprometida e paginação. Lista revisada de programas dispensáveis para liberar memória, com prévia. |
-| **Armazenamento** | Visão geral, varredura (rápida, completa, por disco ou por pasta), arquivos duplicados, pesquisa, limpeza com prévia, quarentena com restauração, saúde dos discos (SMART) e previsão de quando o disco enche. |
-| **Inicialização** | O que abre com o Windows, com o impacto medido e a assinatura de cada item, e os serviços, com a configuração anterior guardada para restaurar. |
-| **Aplicativos** | Programas instalados, com desinstalação pelo desinstalador do próprio programa e sugestão de restos para limpar. |
-| **Ferramentas** | Hardware, bateria, eventos críticos do Windows, guia de reparo do sistema (SFC e DISM) e um relatório sem dados pessoais. |
-| **Configurações** | Tema claro ou escuro, idioma (português e inglês), animação de abertura, modo administrador, segundo plano e backup das preferências. |
-
-Outros detalhes que valem saber:
-
-- **Temperatura.** O Windows não entrega a temperatura da CPU sem um driver do fabricante, e o Klyn nunca instala nem carrega drivers de kernel. Ele lê a temperatura quando você já tem um programa de sensores aberto (HWiNFO, Core Temp, LibreHardwareMonitor), na GPU NVIDIA, ou pela zona térmica do Windows (aproximada). Sem nenhuma fonte, aparece "indisponível" e um guia para ativar.
-- **Segundo plano.** Fechar pelo **X** deixa o Klyn na bandeja, ao lado do relógio (em "Mostrar ícones ocultos"). Pelo menu do ícone você abre ou sai de verdade. Dá para desligar isso em Configurações.
-- **Limpeza automática.** É opcional e vem desligada. Quando ligada, roda com o Klyn fechado, só nas categorias que você permitir, nunca apaga de forma definitiva e por padrão só mexe em arquivos com mais de 7 dias.
+| **Monitoramento** | CPU, memória, GPU e disco ao vivo; gráficos de 30 e 120 segundos; processos por CPU e memória; tempo ligado; atividade recente do próprio Klyn. |
+| **Memória** | Cache, commit, paginação e compressão; avaliação de pressão com a regra e o limite à vista; liberar memória por lista revisada; encerrar processo pesado com confirmação. |
+| **Armazenamento** | Visão geral por disco; varredura rápida, completa, por disco ou por pasta; arquivos duplicados por conteúdo (SHA-256); pesquisa de arquivos; limpeza com prévia; quarentena com restauração e prazo configurável; previsão de quando o disco enche; limpeza automática opcional. |
+| **Saúde dos discos** | Estado de cada disco como o Windows informa, com atributos SMART quando o disco os fornece (a tabela completa exige administrador). |
+| **Inicialização e serviços** | Itens de inicialização com impacto medido e assinatura; ligar e desligar; serviços com configuração anterior guardada; ponto de restauração opcional antes de mudar serviços. |
+| **Aplicativos** | Lista unificada; desinstalar pelo desinstalador do programa ou pelo sistema (Store); sugestão de restos depois. |
+| **Ferramentas** | Hardware, bateria, eventos críticos do Windows, guia de reparo (SFC e DISM) e relatório do sistema sem dados pessoais. |
+| **Temperatura** | CPU e GPU quando há fonte (NVIDIA, HWiNFO, Core Temp, LibreHardwareMonitor e outras); zona térmica do Windows como aproximação. Sem fonte, indisponível e um guia para ativar. |
+| **Preferências** | Tema claro ou escuro, português e inglês, animação de abertura, modo administrador, segundo plano na bandeja, backup e restauração das preferências. |
 
 ## Como ele trabalha
 
@@ -79,33 +103,81 @@ Outros detalhes que valem saber:
   <img src="docs/images/fluxo.svg" alt="Cinco passos: medir, explicar, prévia, confirmar, desfazer." width="100%">
 </p>
 
-1. **Medir.** Lê o que o próprio Windows informa e diz de onde veio cada número.
-2. **Explicar.** Cada tela diz o que o valor significa. Memória "em uso" alta, por exemplo, costuma ser normal.
-3. **Prévia.** Antes de apagar, desinstalar ou desligar algo, o Klyn mostra o que vai mudar.
-4. **Confirmar.** Quem decide é você. O Klyn só pede permissão de administrador (UAC) quando uma ação realmente precisa.
-5. **Desfazer.** Por padrão a limpeza vai para uma quarentena e pode ser restaurada. Apagar de vez é uma opção que você liga.
+1. **Medir.** Lê o que o Windows informa e diz de onde veio cada número.
+2. **Explicar.** Cada tela diz o que o valor significa e quando ele importa.
+3. **Prévia.** Antes de apagar, desinstalar ou desligar, mostra o que vai mudar.
+4. **Confirmar.** Você decide. O Klyn só pede permissão de administrador (UAC) para a ação que precisa dela.
+5. **Desfazer.** A limpeza vai para a quarentena e pode ser restaurada dentro do prazo.
+
+### O que ele recusa fazer
+
+- Limpar pastas do sistema ou os seus documentos pessoais, ou encerrar processos e serviços críticos. Existe uma lista de itens protegidos.
+- Apagar sem prévia.
+- Instalar ou carregar driver de kernel.
+- Baixar nada sozinho. Para ativar sensores, ele só abre a página oficial do programa no seu navegador, quando você clica.
+
+## Instalação
+
+Você precisa de Windows 10 (22H2) ou Windows 11.
+
+1. [Baixe o instalador](https://github.com/Terra47/Klyn/releases/download/v0.4.2/Klyn_0.4.2_x64-setup.exe) (`Klyn_0.4.2_x64-setup.exe`, 3,9 MB). Se já tinha uma versão antiga, desinstale-a antes.
+2. Abra o arquivo baixado.
+3. Se aparecer **"O Windows protegeu o computador"**, clique em **Mais informações** e depois em **Executar assim mesmo**.
+4. Siga o instalador. Ele pergunta se o Klyn deve abrir sempre como administrador. A resposta padrão é não, e dá para mudar depois em Configurações.
+
+### Sobre o aviso do Windows
+
+O Klyn é gratuito e não usa certificado de assinatura de código, que é pago e renovado todo ano. O SmartScreen desconfia de qualquer programa novo e sem assinatura, então mostra o aviso. Ele não quer dizer que o arquivo seja perigoso. Baixe só desta página e confira o arquivo se quiser.
+
+### Conferir o arquivo (opcional)
+
+Na mesma página de versões há o `SHA256SUMS.txt`. No PowerShell, na pasta do download:
+
+```powershell
+Get-FileHash .\Klyn_0.4.2_x64-setup.exe -Algorithm SHA256
+```
+
+O resultado deve ser igual ao do arquivo.
+
+### Desinstalar
+
+Em **Configurações do Windows → Aplicativos**, como qualquer programa. O desinstalador também remove a tarefa da limpeza automática, se você a tiver ligado.
 
 ## Segurança e privacidade
 
-- Sem conta, sem telemetria e sem conexão de rede para enviar dados. A única vez que algo abre a internet é quando você clica para abrir a página oficial de um programa de sensores, no seu navegador.
-- Existe uma lista de itens protegidos (pastas do sistema, processos e serviços críticos) que o Klyn se recusa a mexer, mesmo que você peça.
-- O app abre sem permissões de administrador. Um ajudante separado pede elevação só para o que precisa.
-- Sem driver de kernel, nunca.
+- **Sem conta e sem telemetria.** Nenhum dado seu sai do computador. A única vez que algo abre a internet é quando você clica para abrir a página oficial de um programa de sensores, no seu navegador.
+- **Lista de itens protegidos.** Pastas do sistema, seus documentos pessoais, processos e serviços críticos ficam fora do alcance do Klyn.
+- **Permissões mínimas.** O app abre sem administrador. Um ajudante separado pede elevação (UAC) só para o que precisa, e mostra o que vai mudar.
+- **Sem driver de kernel**, nunca.
+- **Diário de alterações.** Tudo o que o Klyn muda fica registrado e aparece em "Atividade recente". Se o diário não abre, nenhuma alteração é feita.
 - Para relatar uma falha de segurança, veja [SECURITY.md](SECURITY.md).
+
+## Roadmap
+
+| | Estado |
+|---|---|
+| Windows 10 22H2 e Windows 11 | Disponível (versão 0.4.2). Testado numa máquina real com Windows 10; mais testes no Windows 11 e em outros computadores estão em andamento. |
+| Limpeza automática com o Klyn fechado | Disponível, desligada por padrão. Ainda precisa de mais testes em computadores diferentes. |
+| Linux | Planejado, sem data. Hoje o código só lê CPU, memória e processos no Linux. |
+| Assinatura de código | Não planejada. O projeto é gratuito e não usa certificado. |
 
 ## Perguntas frequentes
 
-**É seguro?** O código está aberto para leitura e o app protege os itens críticos do sistema. Ainda assim, é uma versão inicial, testada principalmente no Windows 10. Se for apagar algo importante, use a quarentena, que é o padrão.
+**É seguro?** O código está aberto para leitura e o Klyn protege os itens críticos do sistema. Ainda assim, é uma versão inicial. Se for apagar algo importante, deixe a quarentena como destino, que é o padrão.
 
-**Por que não limpa a RAM?** Porque não adianta. O Windows usa a memória livre como cache e a devolve quando um programa pede. Forçar a limpeza só faz o computador recarregar dados do disco. O Klyn oferece, no lugar, uma lista de programas que dá para fechar com segurança.
+**Por que não limpa a RAM?** Porque não adianta. O Windows usa a memória livre como cache e a devolve quando um programa pede. Forçar a limpeza só faz o computador reler dados do disco. O Klyn oferece uma lista de programas que dá para fechar com segurança.
 
 **Por que o Windows avisou na instalação?** Veja [Sobre o aviso do Windows](#sobre-o-aviso-do-windows).
 
+**Por que a temperatura aparece como indisponível?** O Windows não entrega a temperatura da CPU sem um driver do fabricante, e o Klyn não usa driver de kernel. Se você tem o HWiNFO, o Core Temp ou o LibreHardwareMonitor aberto, ele lê dali. Em placas NVIDIA, lê pelo driver da placa. A tela explica como ativar.
+
 **Funciona no Windows 11?** Foi feito para os dois, mas até agora só foi testado numa máquina real com Windows 10.
 
-**E no Linux?** Está planejado, mas ainda não existe versão. Hoje o código só lê CPU, memória e processos no Linux.
+**E no Linux?** Está planejado, sem data. Ainda não existe versão.
 
 **Posso usar na minha empresa?** A licença não permite uso comercial. Veja abaixo.
+
+**Encontrei um erro. O que faço?** Abra uma [issue](https://github.com/Terra47/Klyn/issues) dizendo a versão, o que aconteceu e o que esperava. Para falhas de segurança, use o [SECURITY.md](SECURITY.md).
 
 ## Desenvolvimento
 
@@ -123,6 +195,6 @@ Para contribuir, leia [CONTRIBUTING.md](CONTRIBUTING.md) e o [CLA](CLA.md) (aind
 
 ## Licença e créditos
 
-O código é **source-available** sob a [PolyForm Noncommercial 1.0.0](LICENSE): você pode ler, usar e modificar para fins não comerciais, mas não pode vender nem tirar os créditos. Não é software open source no sentido da OSI. O nome e a marca **Klyn** são protegidos separadamente (veja [TRADEMARKS.md](TRADEMARKS.md)).
+O código é **source-available** sob a [PolyForm Noncommercial 1.0.0](LICENSE): dá para ler, usar e modificar para fins não comerciais, mas não para vender nem remover os créditos. Não é software open source no sentido da OSI. O nome e a marca **Klyn** são protegidos separadamente (veja [TRADEMARKS.md](TRADEMARKS.md)).
 
 Feito por [Terra](https://github.com/Terra47).
