@@ -130,7 +130,10 @@ fn copy_and_verify(src: &Path, part: &Path, expected_len: u64) -> Result<(), Str
     if copied != expected_len {
         return Err("a cópia saiu com tamanho diferente (o arquivo mudou durante a cópia)".into());
     }
-    File::open(part)
+    // No Windows, FlushFileBuffers exige acesso de escrita; abrir só para leitura falha.
+    fs::OpenOptions::new()
+        .write(true)
+        .open(part)
         .and_then(|f| f.sync_all())
         .map_err(|e| format!("falha ao gravar no disco: {e}"))?;
     let (a, la) = hash_file(src).map_err(|e| format!("falha ao reler a origem: {e}"))?;
