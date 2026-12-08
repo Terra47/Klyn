@@ -13,7 +13,7 @@ import { Select } from "../components/ui/Select";
 import { TextField } from "../components/ui/TextField";
 import { useFileCleanup } from "../lib/useFileCleanup";
 import { scanSuggestions } from "../lib/scanSuggestions";
-import { formatBytes, formatCount } from "../format";
+import { formatBytes, formatCount, formatNumber } from "../format";
 import { FileHitList, formatDate } from "./FileHitList";
 
 type Mode = "quick" | "complete" | "disk" | "custom";
@@ -134,6 +134,7 @@ export function ScanPanel() {
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<View>("summary");
+  const [kindFilter, setKindFilter] = useState<string | null>(null);
 
   useEffect(() => {
     void commands.listVolumes().then((r) => {
@@ -306,7 +307,10 @@ export function ScanPanel() {
               label: t(`scan.views.${v}`),
             }))}
             value={view}
-            onValueChange={setView}
+            onValueChange={(v) => {
+              setKindFilter(null);
+              setView(v);
+            }}
           />
           {view === "summary" && (
             <div className="flex flex-col gap-6">
@@ -334,7 +338,13 @@ export function ScanPanel() {
                             {t(`scan.suggest.${s.id}.why`)} · {t(`scan.risk.${s.risk}`)}
                           </p>
                         </div>
-                        <Button variant="secondary" onClick={() => setView(s.view)}>
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            setKindFilter(s.kind ?? null);
+                            setView(s.view);
+                          }}
+                        >
                           {t("scan.see")}
                         </Button>
                       </li>
@@ -385,6 +395,43 @@ export function ScanPanel() {
                   )}
                 </div>
               )}
+              {report.topFolders.length > 0 && (
+                <div>
+                  <h3 className="text-xs font-medium uppercase tracking-widest text-muted">
+                    {t("scan.topFolders")}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted">{t("scan.topFoldersHint")}</p>
+                  <ul className="mt-2 flex flex-col gap-2">
+                    {report.topFolders.slice(0, 12).map((f) => (
+                      <li key={f.path}>
+                        <div className="flex justify-between gap-3 text-sm">
+                          <span className="selectable min-w-0 truncate" title={f.path}>
+                            {f.path}
+                          </span>
+                          <span className="shrink-0 tabular-nums text-muted">
+                            {formatBytes(f.bytes ?? 0, locale)} ·{" "}
+                            {formatNumber(
+                              (report.bytes ?? 0) > 0
+                                ? ((f.bytes ?? 0) / (report.bytes ?? 1)) * 100
+                                : 0,
+                              locale,
+                            )}{" "}
+                            %
+                          </span>
+                        </div>
+                        <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-border">
+                          <div
+                            className="h-full bg-text"
+                            style={{
+                              width: `${Math.min(100, (report.bytes ?? 0) > 0 ? ((f.bytes ?? 0) / (report.bytes ?? 1)) * 100 : 0)}%`,
+                            }}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div>
                 <h3 className="text-xs font-medium uppercase tracking-widest text-muted">
                   {t("scan.byKind")}
@@ -411,7 +458,30 @@ export function ScanPanel() {
               </div>
             </div>
           )}
-          {view === "files" && <FileHitList hits={report.bigFiles} onCleaned={again} />}
+          {view === "files" && (
+            <>
+              {kindFilter && (
+                <p className="mb-3 flex flex-wrap items-center gap-3 text-xs text-muted">
+                  {t("scan.filtering", { kind: t(`search.kind.${kindFilter}`) })}
+                  <Button
+                    variant="ghost"
+                    className="px-2 py-1 text-xs"
+                    onClick={() => setKindFilter(null)}
+                  >
+                    {t("scan.clearFilter")}
+                  </Button>
+                </p>
+              )}
+              <FileHitList
+                hits={
+                  kindFilter
+                    ? report.bigFiles.filter((f) => f.kind === kindFilter)
+                    : report.bigFiles
+                }
+                onCleaned={again}
+              />
+            </>
+          )}
           {view === "old" &&
             (report.oldFiles.length === 0 ? (
               <p className="text-sm text-muted">{t("scan.oldNone")}</p>

@@ -1256,6 +1256,8 @@ export type ScanReportDto_Deserialize = {
 	byKind: ScanKindDto[],
 	bigFiles: FileHitDto_Deserialize[],
 	bigFolders: ScanFolderDto[],
+	/**  Pastas logo abaixo da raiz varrida, com o tamanho total de cada uma. */
+	topFolders: ScanFolderDto[],
 	oldFiles: FileHitDto_Deserialize[],
 	duplicates: ScanDuplicateDto_Deserialize[],
 	unreadableDirs: number | null,
@@ -1275,6 +1277,8 @@ export type ScanReportDto_Serialize = {
 	byKind: ScanKindDto[],
 	bigFiles: FileHitDto_Serialize[],
 	bigFolders: ScanFolderDto[],
+	/**  Pastas logo abaixo da raiz varrida, com o tamanho total de cada uma. */
+	topFolders: ScanFolderDto[],
 	oldFiles: FileHitDto_Serialize[],
 	duplicates: ScanDuplicateDto_Serialize[],
 	unreadableDirs: number | null,

@@ -409,6 +409,11 @@ export const en: Messages = {
       doneBody: "{{size}} in {{files}} files analysed. See the result in Storage.",
       failedBody: "Open Storage to see why.",
     },
+    filtering: "Showing only: {{kind}} (among the largest files found).",
+    clearFilter: "Show all types",
+    topFolders: "Largest top-level folders",
+    topFoldersHint:
+      "How much each first-level folder weighs in what was scanned. Shows where most of the space is.",
     mode: "Scan type",
     modes: {
       quick: {
@@ -498,6 +503,8 @@ export const en: Messages = {
     anyAge: "Any date",
     olderThan: "more than {{days}} days",
     kinds: "Types (none ticked = all)",
+    openFolder: "Open location",
+    openFolderAria: "Open the folder of {{path}}",
     kind: {
       image: "Image",
       video: "Video",
@@ -506,7 +513,7 @@ export const en: Messages = {
       archive: "Archive",
       installer: "Installer",
       diskImage: "Disk image",
-      log: "Log",
+      log: "Log files",
       other: "Other",
     },
     run: "Search",

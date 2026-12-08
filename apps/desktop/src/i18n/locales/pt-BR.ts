@@ -414,6 +414,11 @@ export const ptBR = {
       doneBody: "{{size}} em {{files}} arquivos analisados. Veja o resultado em Armazenamento.",
       failedBody: "Abra Armazenamento para ver o motivo.",
     },
+    filtering: "Mostrando só: {{kind}} (dos maiores arquivos encontrados).",
+    clearFilter: "Ver todos os tipos",
+    topFolders: "Maiores pastas na raiz",
+    topFoldersHint:
+      "Quanto cada pasta de primeiro nível pesa no que foi varrido. Mostra onde está o grosso do espaço.",
     mode: "Tipo de varredura",
     modes: {
       quick: {
@@ -506,6 +511,8 @@ export const ptBR = {
     anyAge: "Qualquer data",
     olderThan: "mais de {{days}} dias",
     kinds: "Tipos (nenhum marcado = todos)",
+    openFolder: "Abrir local",
+    openFolderAria: "Abrir a pasta de {{path}}",
     kind: {
       image: "Imagem",
       video: "Vídeo",
@@ -514,7 +521,7 @@ export const ptBR = {
       archive: "Compactado",
       installer: "Instalador",
       diskImage: "Imagem de disco",
-      log: "Registro",
+      log: "Registros e logs",
       other: "Outro",
     },
     run: "Pesquisar",

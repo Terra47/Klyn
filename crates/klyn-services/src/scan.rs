@@ -105,6 +105,8 @@ pub struct ScanReport {
     pub by_kind: Vec<KindTotal>,
     pub big_files: Vec<BigFile>,
     pub big_folders: Vec<FolderSize>,
+    /// Pastas logo abaixo de cada raiz, com o tamanho total (todas, em ordem decrescente).
+    pub top_folders: Vec<FolderSize>,
     pub old_files: Vec<BigFile>,
     pub duplicates: Vec<DuplicateSet>,
     pub unreadable_dirs: u64,
@@ -123,6 +125,7 @@ struct Collector {
     big: Vec<BigFile>,
     old: Vec<BigFile>,
     folders: Vec<FolderSize>,
+    top: Vec<FolderSize>,
     by_size: HashMap<u64, Copies>,
     /// Maior pasta filha já terminada, por profundidade (percurso em pós-ordem).
     child_max: HashMap<usize, u64>,
@@ -179,6 +182,13 @@ impl Visitor for Collector {
         let entry = self.child_max.entry(depth).or_insert(0);
         *entry = (*entry).max(bytes);
         let is_root = self.roots.iter().any(|r| r.eq_ignore_ascii_case(path));
+        if self.is_top_level(path) {
+            self.top.push(FolderSize {
+                path: path.to_owned(),
+                bytes,
+                files,
+            });
+        }
         // Só pastas onde o espaço realmente se espalha: se uma subpasta tem 80% ou mais, é ela
         // que interessa, não a pasta de cima. A raiz escolhida nunca entra.
         if !is_root && bytes > 0 && biggest_child.saturating_mul(10) < bytes.saturating_mul(8) {
@@ -195,6 +205,18 @@ impl Visitor for Collector {
 }
 
 impl Collector {
+    /// A pasta está logo abaixo de uma das raízes varridas?
+    fn is_top_level(&self, path: &str) -> bool {
+        let trim = |s: &str| s.trim_end_matches(['\\', '/']).to_owned();
+        let Some((parent, _)) = path.trim_end_matches(['\\', '/']).rsplit_once(['\\', '/']) else {
+            return false;
+        };
+        let parent = trim(parent);
+        self.roots
+            .iter()
+            .any(|r| trim(r).eq_ignore_ascii_case(&parent))
+    }
+
     fn trim_folders(&mut self) {
         self.folders
             .sort_by(|a, b| b.bytes.cmp(&a.bytes).then(a.path.cmp(&b.path)));
@@ -305,6 +327,7 @@ pub fn scan(
         big: Vec::new(),
         old: Vec::new(),
         folders: Vec::new(),
+        top: Vec::new(),
         by_size: HashMap::new(),
         child_max: HashMap::new(),
         roots: opts.roots.clone(),
@@ -330,6 +353,9 @@ pub fn scan(
     trim_files(&mut c.big);
     trim_files(&mut c.old);
     c.trim_folders();
+    c.top
+        .sort_by(|a, b| b.bytes.cmp(&a.bytes).then(a.path.cmp(&b.path)));
+    c.top.truncate(KEEP_FOLDERS);
     let mut by_kind: Vec<KindTotal> = c
         .kinds
         .into_values()
@@ -343,6 +369,7 @@ pub fn scan(
         by_kind,
         big_files: c.big,
         big_folders: c.folders,
+        top_folders: c.top,
         old_files: c.old,
         duplicates,
         unreadable_dirs: unreadable,
@@ -448,6 +475,20 @@ mod tests {
         let paths: Vec<&str> = r.big_folders.iter().map(|f| f.path.as_str()).collect();
         assert!(paths.contains(&"C:\\r\\a"));
         assert!(!paths.contains(&"C:\\r"));
+    }
+
+    #[test]
+    fn top_folders_are_the_direct_children_of_the_root_with_their_total() {
+        let r = run(false);
+        let paths: Vec<&str> = r.top_folders.iter().map(|f| f.path.as_str()).collect();
+        assert!(paths.contains(&"C:\\r\\a"));
+        assert!(paths.contains(&"C:\\r\\b"));
+        // nada fora do primeiro nível e a própria raiz não entra
+        assert!(paths.iter().all(|p| p.matches('\\').count() == 2));
+        let sum: u64 = r.top_folders.iter().map(|f| f.bytes).sum();
+        assert!(sum <= r.bytes);
+        // em ordem decrescente
+        assert!(r.top_folders.windows(2).all(|w| w[0].bytes >= w[1].bytes));
     }
 
     #[test]

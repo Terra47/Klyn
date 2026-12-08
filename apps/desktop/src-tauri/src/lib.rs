@@ -1802,6 +1802,15 @@ async fn start_full_scan(
                 files: f.files as f64,
             })
             .collect(),
+        top_folders: r
+            .top_folders
+            .into_iter()
+            .map(|f| dto::ScanFolderDto {
+                path: f.path,
+                bytes: f.bytes as f64,
+                files: f.files as f64,
+            })
+            .collect(),
         old_files: r
             .old_files
             .into_iter()
