@@ -327,6 +327,12 @@ export const en: Messages = {
     },
   },
   report: {
+    compareLast: "Compare with the previous report",
+    compareFile: "Compare with a file…",
+    noPrevious: "There is no previous report saved in this app yet.",
+    noChanges: "Nothing changed between the two reports.",
+    compareNote:
+      "Compares line by line, without the generation date. Struck through = no longer there; plain = new or changed.",
     saved: "File {{name}} generated. Windows puts it in the downloads folder.",
     summaryTitle: "State summary",
     summaryNoSnapshot: "Klyn had no reading of the computer yet when the report was generated.",
@@ -352,6 +358,22 @@ export const en: Messages = {
     heading: "Klyn report",
     generated: "Generated at",
     privacy: "Does not include user name, computer name, file paths or serial numbers.",
+  },
+  bottleneck: {
+    title: "Where the bottleneck is now",
+    intro:
+      "Crosses what Klyn already reads (memory, system disk, processes and critical events) and summarizes the main point of attention. It runs nothing.",
+    run: "See the point of attention",
+    running: "Analyzing…",
+    main: "Main",
+    also: "Also:",
+    none: "No rule was reached now: system disk has room, memory and CPU are below the limits and there are no critical events in the last 7 days.",
+    disk: "The system disk ({{mount}}) has only {{free}} % free; below 10 % Windows and programs slow down.",
+    memory: "Memory is at {{percent}} % use. The process using the most is {{top}} ({{topBytes}}).",
+    cpu: "CPU is at {{percent}} %. The process using the most is {{top}}.",
+    events:
+      "There are {{count}} critical event(s) in the last 7 days; see the details in Critical events.",
+    note: "A reading of the moment, with fixed limits (disk < 10 % free, memory ≥ 85 %, CPU ≥ 80 %). It does not prove the cause of a slowdown.",
   },
   repair: {
     copySequence: "Copy sequence",

@@ -329,6 +329,12 @@ export const ptBR = {
     },
   },
   report: {
+    compareLast: "Comparar com o relatório anterior",
+    compareFile: "Comparar com um arquivo…",
+    noPrevious: "Ainda não há relatório anterior guardado neste app.",
+    noChanges: "Nada mudou entre os dois relatórios.",
+    compareNote:
+      "Compara linha a linha, sem a data de geração. Riscado = deixou de existir; sem risco = apareceu ou mudou.",
     saved: "Arquivo {{name}} gerado. O Windows o coloca na pasta de downloads.",
     summaryTitle: "Resumo do estado",
     summaryNoSnapshot:
@@ -356,6 +362,23 @@ export const ptBR = {
     generated: "Gerado em",
     privacy:
       "Não inclui nome de usuário, nome do computador, caminhos de arquivos nem números de série.",
+  },
+  bottleneck: {
+    title: "Onde está o gargalo agora",
+    intro:
+      "Cruza o que o Klyn já lê (memória, disco do sistema, processos e eventos críticos) e resume o principal ponto de atenção. Não executa nada.",
+    run: "Ver o ponto de atenção",
+    running: "Analisando…",
+    main: "Principal",
+    also: "Também:",
+    none: "Nenhuma regra foi atingida agora: disco do sistema com espaço, memória e CPU abaixo dos limites e sem eventos críticos nos últimos 7 dias.",
+    disk: "O disco do sistema ({{mount}}) tem só {{free}} % livre; abaixo de 10 % o Windows e os programas ficam lentos.",
+    memory:
+      "A memória está em {{percent}} % de uso. O processo que mais ocupa é {{top}} ({{topBytes}}).",
+    cpu: "A CPU está em {{percent}} %. O processo que mais usa é {{top}}.",
+    events:
+      "Há {{count}} evento(s) crítico(s) nos últimos 7 dias; veja os detalhes em Eventos críticos.",
+    note: "É uma leitura do momento, com limites fixos (disco < 10 % livre, memória ≥ 85 %, CPU ≥ 80 %). Não prova a causa de uma lentidão.",
   },
   repair: {
     copySequence: "Copiar sequência",
