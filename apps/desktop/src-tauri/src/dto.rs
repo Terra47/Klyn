@@ -1684,3 +1684,21 @@ pub struct FocusSummaryDto {
     pub standby: String,
     pub freed_bytes: Option<f64>,
 }
+
+/// Resultado de um arquivo na mudança para outro disco ou pasta.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MoveItemDto {
+    pub path: String,
+    /// `moved`, `copiedOriginalKept` ou `failed`.
+    pub status: String,
+    pub bytes: f64,
+    pub dest: Option<String>,
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct MoveFilesDto {
+    pub items: Vec<MoveItemDto>,
+}

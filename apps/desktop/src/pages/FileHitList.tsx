@@ -6,6 +6,7 @@ import { Select } from "../components/ui/Select";
 import { commands } from "../bindings";
 import { useToast } from "../components/ui/Toast";
 import { useFileCleanup } from "../lib/useFileCleanup";
+import { MoveFilesDialog } from "./MoveFilesDialog";
 import { formatBytes } from "../format";
 
 export type Hit = {
@@ -58,6 +59,7 @@ export function FileHitList({
   const toast = useToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [order, setOrder] = useState<Order>("size");
+  const [moving, setMoving] = useState(false);
   const hits = useMemo(() => (sortable ? ordered(input, order) : input), [input, order, sortable]);
   const cleanup = useFileCleanup(() => {
     setSelected(new Set());
@@ -98,6 +100,9 @@ export function FileHitList({
             />
           </div>
         )}
+        <Button variant="secondary" disabled={selected.size === 0} onClick={() => setMoving(true)}>
+          {t("move.open")}
+        </Button>
         <Button disabled={selected.size === 0} onClick={() => void cleanup.ask([...selected])}>
           {t("search.review", { count: selected.size, size: formatBytes(total, locale) })}
         </Button>
@@ -147,6 +152,18 @@ export function FileHitList({
         ))}
       </ul>
       {cleanup.dialog}
+      {moving && (
+        <MoveFilesDialog
+          paths={[...selected]}
+          totalBytes={total}
+          onClose={() => setMoving(false)}
+          onDone={() => {
+            setMoving(false);
+            setSelected(new Set());
+            onCleaned();
+          }}
+        />
+      )}
     </div>
   );
 }

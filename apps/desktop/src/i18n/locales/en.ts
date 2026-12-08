@@ -494,6 +494,30 @@ export const en: Messages = {
     dupKeepOldest: "Keep only the oldest of each",
     dupSet: "{{count}} copies of {{size}} · {{wasted}} to recover",
   },
+  move: {
+    open: "Move to another disk…",
+    title: "Move {{count}} files ({{size}})",
+    intro:
+      "Each file is copied, read back and compared with the original. The original is removed only after the copy is confirmed identical. If anything fails, it stays where it was.",
+    where: "Destination",
+    free: "{{size}} free",
+    otherFolder: "Other folder (full path)",
+    folder: "Folder at the destination",
+    folderPath: "Folder path",
+    to: "Will be moved to: {{path}}",
+    noSpace: "The chosen disk does not have enough free space for these files.",
+    cancel: "Cancel",
+    confirm: "Move and verify",
+    moving: "Copying and verifying…",
+    failed: "Could not move: {{reason}}",
+    result: "{{ok}} of {{total}} files moved and verified.",
+    reportTitle: "What was not fully moved",
+    reportHint:
+      "Nothing was lost: what shows here is still at its origin or has a copy at the destination.",
+    keptCopy: "Copied and checked; the original could not be removed (in use or locked)",
+    notMoved: "Not moved; the original is still in place",
+    close: "Close",
+  },
   search: {
     title: "Search files",
     intro:

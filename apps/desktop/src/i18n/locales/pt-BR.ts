@@ -502,6 +502,30 @@ export const ptBR = {
     dupKeepOldest: "Manter só a mais antiga de cada",
     dupSet: "{{count}} cópias de {{size}} · sobram {{wasted}}",
   },
+  move: {
+    open: "Mover para outro disco…",
+    title: "Mover {{count}} arquivos ({{size}})",
+    intro:
+      "Cada arquivo é copiado, relido e comparado com o original. Só depois de conferir que a cópia é idêntica o original sai do lugar. Se algo falhar, ele continua onde estava.",
+    where: "Destino",
+    free: "{{size}} livres",
+    otherFolder: "Outra pasta (caminho completo)",
+    folder: "Pasta no destino",
+    folderPath: "Caminho da pasta",
+    to: "Será movido para: {{path}}",
+    noSpace: "O disco escolhido não tem espaço livre suficiente para esses arquivos.",
+    cancel: "Cancelar",
+    confirm: "Mover e verificar",
+    moving: "Copiando e verificando…",
+    failed: "Não foi possível mover: {{reason}}",
+    result: "{{ok}} de {{total}} arquivos movidos e verificados.",
+    reportTitle: "O que não foi movido por completo",
+    reportHint:
+      "Nada foi perdido: o que aparece aqui continua no lugar de origem ou tem cópia no destino.",
+    keptCopy: "Copiado e conferido; o original não pôde ser removido (em uso ou bloqueado)",
+    notMoved: "Não movido; o original continua no lugar",
+    close: "Fechar",
+  },
   search: {
     title: "Pesquisar arquivos",
     intro:

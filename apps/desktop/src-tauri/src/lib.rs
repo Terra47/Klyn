@@ -1024,6 +1024,61 @@ fn open_item_folder(path: String) -> Result<(), String> {
     }
 }
 
+/// Move arquivos escolhidos para outra pasta ou outro disco. Cada arquivo é copiado, relido e
+/// comparado (tamanho e SHA-256) antes de o original ser removido; se algo falhar, o original
+/// fica onde estava. Origem e destino passam pela política de caminhos protegidos.
+#[tauri::command]
+#[specta::specta]
+async fn move_files_verified(
+    paths: Vec<String>,
+    dest_dir: String,
+) -> Result<dto::MoveFilesDto, String> {
+    use klyn_core::policy::Verdict;
+    use klyn_services::relocate::{move_verified, MoveStatus};
+    let policy = platform::policy();
+    let dest = dest_dir.trim().to_string();
+    if dest.is_empty() {
+        return Err("escolha a pasta de destino".into());
+    }
+    if let Verdict::Deny(reason) = policy.check_path(&dest) {
+        return Err(format!("destino não permitido: {reason:?}"));
+    }
+    let mut items: Vec<dto::MoveItemDto> = Vec::new();
+    let mut allowed: Vec<String> = Vec::new();
+    for p in paths {
+        match policy.check_path(&p) {
+            Verdict::Deny(reason) => items.push(dto::MoveItemDto {
+                path: p,
+                status: "failed".into(),
+                bytes: 0.0,
+                dest: None,
+                detail: Some(format!("protegido: {reason:?}")),
+            }),
+            _ => allowed.push(p),
+        }
+    }
+    let moved = tauri::async_runtime::spawn_blocking(move || {
+        move_verified(&allowed, std::path::Path::new(&dest))
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    items.extend(moved.into_iter().map(|o| {
+        dto::MoveItemDto {
+            path: o.path,
+            status: match o.status {
+                MoveStatus::Moved => "moved",
+                MoveStatus::CopiedOriginalKept => "copiedOriginalKept",
+                MoveStatus::Failed => "failed",
+            }
+            .into(),
+            bytes: o.bytes as f64,
+            dest: o.dest,
+            detail: o.detail,
+        }
+    }));
+    Ok(dto::MoveFilesDto { items })
+}
+
 /// Programas em segundo plano, sem janela, que o Klyn sugere encerrar para liberar memória.
 /// Só leitura: a lista nasce de uma regra fechada (`klyn-core::relief`) e nada é encerrado aqui.
 fn relief_now() -> Result<Vec<klyn_core::relief::Candidate>, String> {
@@ -2569,7 +2624,8 @@ fn builder() -> Builder<tauri::Wry> {
         procactions::trim_review,
         procactions::trim_apply,
         io::io_rates,
-        open_item_folder
+        open_item_folder,
+        move_files_verified
     ])
 }
 

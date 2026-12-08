@@ -4,6 +4,7 @@
 pub mod autoclean;
 pub mod cleanup;
 pub mod cleanup_scan;
+pub mod relocate;
 pub mod residue_scan;
 pub mod restore_point;
 pub mod scan;
