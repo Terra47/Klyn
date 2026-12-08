@@ -16,9 +16,9 @@ export function StartupPage() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
-  const [filter, setFilter] = useState<"all" | "on" | "off">("all");
+  const [filter, setFilter] = useState<"all" | "running" | "on" | "off">("all");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("name");
+  const [sort, setSort] = useState("active");
 
   const load = async () => {
     const r = await commands.listStartupItems();
@@ -38,13 +38,22 @@ export function StartupPage() {
     const q = query.trim().toLowerCase();
     const list = (items ?? []).filter(
       (i) =>
-        (filter === "all" || (filter === "on") === i.enabled) &&
+        (filter === "all" ||
+          (filter === "running" ? !!i.impact : (filter === "on") === i.enabled)) &&
         (!q || `${i.name} ${i.publisher ?? ""} ${i.command}`.toLowerCase().includes(q)),
     );
     const mem = (i: Item) => i.impact?.workingSetBytes ?? -1;
-    return list.sort((a, b) =>
-      sort === "impact" ? mem(b) - mem(a) : a.name.localeCompare(b.name, locale),
-    );
+    return list.sort((a, b) => {
+      if (sort === "impact") return mem(b) - mem(a);
+      if (sort === "active") {
+        // Em execução primeiro (maior memória antes), depois os ativados, depois o resto.
+        const rank = (i: Item) => (i.impact ? 2 : i.enabled ? 1 : 0);
+        const d = rank(b) - rank(a);
+        if (d !== 0) return d;
+        if (rank(a) === 2) return mem(b) - mem(a);
+      }
+      return a.name.localeCompare(b.name, locale);
+    });
   }, [items, filter, query, sort, locale]);
   const enabledCount = (items ?? []).filter((i) => i.enabled).length;
   const running = (items ?? []).filter((i) => i.impact);
@@ -105,7 +114,7 @@ export function StartupPage() {
             <div className="mt-4 flex flex-wrap items-end gap-4">
               <SegmentedControl
                 label={t("startup.filter")}
-                options={(["all", "on", "off"] as const).map((f) => ({
+                options={(["all", "running", "on", "off"] as const).map((f) => ({
                   value: f,
                   label: t(`startup.filters.${f}`),
                 }))}
@@ -122,6 +131,7 @@ export function StartupPage() {
                 label={t("startup.sort")}
                 hideLabel
                 options={[
+                  { value: "active", label: t("startup.sortActive") },
                   { value: "name", label: t("startup.sortName") },
                   { value: "impact", label: t("startup.sortImpact") },
                 ]}
