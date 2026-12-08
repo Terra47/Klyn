@@ -123,6 +123,16 @@ export const en: Messages = {
       InUse: "The process is in use.",
       Other: "Unexpected failure.",
     },
+    filter: "List filter",
+    filters: {
+      apps: "Apps",
+      all: "All",
+      high: "Highlighted (> 1 GiB)",
+      focus: "Focus Mode",
+    },
+    group: "Group by app",
+    expandGroup: "Show the processes of {{name}}",
+    collapseGroup: "Hide the processes of {{name}}",
     highMemory: "High memory",
     search: "Search by name, path or PID",
     loading: "Loading processes…",
@@ -132,7 +142,7 @@ export const en: Messages = {
     denied: "Windows denied access to this value",
     deniedShort: "Denied",
     criterion:
-      "Flag: process with resident memory (working set) of {{limit}} or more. That is the only criterion; it does not mean the process has a problem. Per-process memory is a real system value; per-process CPU usage is not shown yet.",
+      'Flag: process with resident memory (working set) of {{limit}} or more. That is the only criterion; it does not mean the process has a problem. Per-process memory and CPU are real system values (CPU: processor time used since the previous reading, divided by elapsed time and by the cores; 100% = all cores). "Apps" hides protected processes and internal Windows components. "Group by app" joins processes of the same executable and adds up memory, CPU and threads.',
   },
   services: {
     title: "Services",

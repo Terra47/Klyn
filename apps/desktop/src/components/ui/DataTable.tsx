@@ -18,9 +18,20 @@ type Props<T> = {
   /** Altura fixa da área rolável, em px. A tabela só desenha as linhas visíveis. */
   height?: number;
   rowHeight?: number;
+  /** Ordenação inicial (só quando a tabela cuida dela). */
+  initialSort?: Sort;
+  /**
+   * Ordenação controlada por quem usa a tabela. Com `presorted`, as linhas já chegam na ordem
+   * (útil quando há grupos) e a tabela só mostra a seta e avisa em `onSortChange`.
+   */
+  sort?: Sort;
+  onSortChange?: (sort: Sort) => void;
+  presorted?: boolean;
+  /** Classe extra por linha (por exemplo, para recuar as filhas de um grupo). */
+  rowClassName?: (row: T) => string;
 };
 
-type Sort = { id: string; dir: "asc" | "desc" } | null;
+export type Sort = { id: string; dir: "asc" | "desc" } | null;
 
 /** Tabela com ordenação e virtualização simples (linhas de altura fixa). */
 export function DataTable<T>({
@@ -30,20 +41,31 @@ export function DataTable<T>({
   caption,
   height = 360,
   rowHeight = 36,
+  initialSort = null,
+  sort: controlled,
+  onSortChange,
+  presorted,
+  rowClassName,
 }: Props<T>) {
-  const [sort, setSort] = useState<Sort>(null);
+  const [own, setOwn] = useState<Sort>(initialSort);
+  const sort = controlled !== undefined ? controlled : own;
+  const setSort = (next: Sort | ((s: Sort) => Sort)) => {
+    const value = typeof next === "function" ? next(sort) : next;
+    if (controlled === undefined) setOwn(value);
+    onSortChange?.(value);
+  };
   const [scrollTop, setScrollTop] = useState(0);
 
   const sorted = useMemo(() => {
     const col = columns.find((c) => c.id === sort?.id);
-    if (!sort || !col?.sortValue) return rows;
+    if (presorted || !sort || !col?.sortValue) return rows;
     const get = col.sortValue;
     const factor = sort.dir === "asc" ? 1 : -1;
     return [...rows].sort((a, b) => {
       const [x, y] = [get(a), get(b)];
       return (x < y ? -1 : x > y ? 1 : 0) * factor;
     });
-  }, [rows, columns, sort]);
+  }, [rows, columns, sort, presorted]);
 
   const overscan = 4;
   const first = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
@@ -114,7 +136,7 @@ export function DataTable<T>({
             <tr
               key={rowKey(row)}
               aria-rowindex={first + i + 2}
-              className="border-t border-border"
+              className={`border-t border-border ${rowClassName?.(row) ?? ""}`}
               style={{ height: rowHeight }}
             >
               {columns.map((c) => (

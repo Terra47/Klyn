@@ -37,3 +37,62 @@ describe("filterProcesses", () => {
     expect(filterProcesses(rows, "  ")).toHaveLength(2);
   });
 });
+
+import { applyProcessFilter, groupProcesses, isSystemProcess, sortBy } from "./processes";
+
+const mk = (over: Partial<Process>): Process =>
+  ({
+    pid: 1,
+    name: "a.exe",
+    path: "C:\\Program Files\\A\\a.exe",
+    workingSetBytes: 100,
+    cpuPercent: 1,
+    threads: 2,
+    partlyDenied: false,
+    protected: false,
+    ...over,
+  }) as Process;
+
+describe("filtros e grupos", () => {
+  const rows = [
+    mk({ pid: 1, name: "chrome.exe", workingSetBytes: 2 * 1024 ** 3 }),
+    mk({ pid: 2, name: "chrome.exe", workingSetBytes: 500, cpuPercent: 3, threads: 4 }),
+    mk({ pid: 3, name: "csrss.exe", protected: true, path: null }),
+    mk({ pid: 4, name: "svchost.exe", path: "C:\\Windows\\System32\\svchost.exe" }),
+    mk({ pid: 5, name: "denied.exe", workingSetBytes: null, cpuPercent: null }),
+  ];
+
+  it("Aplicativos esconde protegidos, sem caminho e pasta do Windows", () => {
+    expect(rows.filter(isSystemProcess).map((p) => p.pid)).toEqual([3, 4]);
+    const apps = applyProcessFilter(rows, "apps", new Set());
+    expect(apps.map((p) => p.pid)).toEqual([1, 2, 5]);
+    expect(applyProcessFilter(rows, "all", new Set())).toHaveLength(5);
+  });
+
+  it("Destaque e Modo Foco", () => {
+    expect(applyProcessFilter(rows, "high", new Set()).map((p) => p.pid)).toEqual([1]);
+    expect(applyProcessFilter(rows, "focus", new Set(["chrome.exe"])).map((p) => p.pid)).toEqual([
+      1, 2,
+    ]);
+  });
+
+  it("agrupa pelo executável e soma sem inventar valores", () => {
+    const groups = groupProcesses(rows);
+    const g = groups.find((x) => x.key === "chrome.exe");
+    if (!g) throw new Error("grupo ausente");
+    expect(g.members).toHaveLength(2);
+    expect(g.workingSetBytes).toBe(2 * 1024 ** 3 + 500);
+    expect(g.cpuPercent).toBe(4);
+    expect(g.threads).toBe(6);
+    const d = groups.find((x) => x.key === "denied.exe");
+    if (!d) throw new Error("grupo ausente");
+    expect(d.workingSetBytes).toBeNull();
+    expect(d.cpuPercent).toBeNull();
+  });
+
+  it("ordena com ausentes sempre no fim", () => {
+    expect(sortBy(rows, "memory", "desc").map((p) => p.pid)[0]).toBe(1);
+    expect(sortBy(rows, "memory", "desc").at(-1)?.pid).toBe(5);
+    expect(sortBy(rows, "memory", "asc").at(-1)?.pid).toBe(5);
+  });
+});

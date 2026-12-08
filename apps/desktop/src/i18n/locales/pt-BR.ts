@@ -119,6 +119,16 @@ export const ptBR = {
       InUse: "O processo está em uso.",
       Other: "Falha inesperada.",
     },
+    filter: "Filtro da lista",
+    filters: {
+      apps: "Aplicativos",
+      all: "Todos",
+      high: "Destaque (> 1 GiB)",
+      focus: "Modo Foco",
+    },
+    group: "Agrupar por app",
+    expandGroup: "Mostrar os processos de {{name}}",
+    collapseGroup: "Ocultar os processos de {{name}}",
     highMemory: "Memória alta",
     search: "Buscar por nome, caminho ou PID",
     loading: "Carregando processos…",
@@ -128,7 +138,7 @@ export const ptBR = {
     denied: "O Windows negou o acesso a este dado",
     deniedShort: "Negado",
     criterion:
-      "Destaque: processo com memória residente (working set) a partir de {{limit}}. O critério é só este; ele não significa que o processo esteja com problema. Memória por processo é um valor real do sistema; uso de CPU por processo ainda não é exibido.",
+      'Destaque: processo com memória residente (working set) a partir de {{limit}}. O critério é só este; ele não significa que o processo esteja com problema. Memória e CPU por processo são valores reais do sistema (CPU: tempo de processador usado desde a leitura anterior, dividido pelo tempo decorrido e pelos núcleos; 100 % = todos os núcleos). "Aplicativos" esconde processos protegidos e componentes internos do Windows. "Agrupar por app" junta os processos de mesmo executável e soma memória, CPU e threads.',
   },
   services: {
     title: "Serviços",
