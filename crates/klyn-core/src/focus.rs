@@ -295,7 +295,7 @@ mod tests {
             focus_apps: vec!["game.exe".into()],
             ..FocusConfig::default()
         };
-        assert!(!wants_focus(&[p(1, None)], &cfg, false));
+        assert!(!wants_focus(&[p(1, "a.exe", None)], &cfg, false));
         assert!(wants_focus(&[p(1, "GAME.exe", None)], &cfg, false));
         assert!(wants_focus(&[], &cfg, true));
     }
