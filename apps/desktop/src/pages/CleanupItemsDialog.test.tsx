@@ -34,10 +34,10 @@ describe("CleanupItemsDialog", () => {
       .filter((b) => /quarentena|de vez|quarantine|for good/i.test(b.textContent ?? ""));
     expect(buttons).toHaveLength(2);
     expect(buttons.every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
-    fireEvent.click(screen.getAllByRole("checkbox")[0]!);
+    fireEvent.click(screen.getAllByRole("checkbox").at(0) as HTMLElement);
     expect(buttons.every((b) => !(b as HTMLButtonElement).disabled)).toBe(true);
-    fireEvent.click(buttons[0]!);
-    fireEvent.click(buttons[1]!);
+    fireEvent.click(buttons.at(0) as HTMLElement);
+    fireEvent.click(buttons.at(1) as HTMLElement);
     expect(onReview.mock.calls).toEqual([["quarantine"], ["permanent"]]);
   });
 });
