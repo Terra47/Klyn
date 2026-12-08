@@ -158,6 +158,10 @@ export const commands = {
 	 *  (HWiNFO, LibreHardwareMonitor, MSI Afterburner, Core Temp, GPU-Z, HWMonitor); o Klyn não baixa nem instala nada.
 	 */
 	openSensorPage: (tool: string) => typedError<null, string>(__TAURI_INVOKE("open_sensor_page", { tool })),
+	focusGet: () => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_get")),
+	focusSetConfig: (input: FocusConfigDto) => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_set_config", { input })),
+	focusStart: () => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_start")),
+	focusStop: () => typedError<FocusSummaryDto_Serialize, string>(__TAURI_INVOKE("focus_stop")),
 	/**
 	 *  Abre no Explorer a pasta onde um item estava (só a pasta, nunca o item). Usado pelo pop-up
 	 *  de restauração da Atividade recente.
@@ -671,6 +675,108 @@ export type FindingDto_Serialize = {
 	module: string,
 };
 
+/**  Sessão do Modo Foco em andamento. */
+export type FocusActiveDto = FocusActiveDto_Serialize | FocusActiveDto_Deserialize;
+
+/**  Sessão do Modo Foco em andamento. */
+export type FocusActiveDto_Deserialize = {
+	startedMs: number | null,
+	/**  Ligada sozinha (app em foco ou tela cheia) e não pela pessoa. */
+	auto: boolean,
+	processCount: number,
+	/**  Nomes distintos dos programas rebaixados. */
+	programs: string[],
+	powerPlanSwitched: boolean,
+	/**  O que o passo de memória fez: `notNeeded`, `done` ou `failed`. */
+	memoryStep: string,
+	trimmed: number,
+	/**  `none`, `purged` ou o motivo da recusa (ex.: exige administrador). */
+	standby: string,
+	/**  Memória disponível depois menos antes do passo de memória (medida). */
+	freedBytes?: number | null,
+};
+
+/**  Sessão do Modo Foco em andamento. */
+export type FocusActiveDto_Serialize = {
+	startedMs: number | null,
+	/**  Ligada sozinha (app em foco ou tela cheia) e não pela pessoa. */
+	auto: boolean,
+	processCount: number,
+	/**  Nomes distintos dos programas rebaixados. */
+	programs: string[],
+	powerPlanSwitched: boolean,
+	/**  O que o passo de memória fez: `notNeeded`, `done` ou `failed`. */
+	memoryStep: string,
+	trimmed: number,
+	/**  `none`, `purged` ou o motivo da recusa (ex.: exige administrador). */
+	standby: string,
+	/**  Memória disponível depois menos antes do passo de memória (medida). */
+	freedBytes: number | null,
+};
+
+/**  Configuração do Modo Foco. */
+export type FocusConfigDto = {
+	auto: boolean,
+	powerPlan: boolean,
+	focusApps: string[],
+	secondaryApps: string[],
+};
+
+export type FocusDto = FocusDto_Serialize | FocusDto_Deserialize;
+
+export type FocusDto_Deserialize = {
+	supported: boolean,
+	config: FocusConfigDto,
+	active?: FocusActiveDto_Deserialize | null,
+	/**  Resumo da última sessão desta execução do Klyn. */
+	last?: FocusSummaryDto_Deserialize | null,
+};
+
+export type FocusDto_Serialize = {
+	supported: boolean,
+	config: FocusConfigDto,
+	active: FocusActiveDto_Serialize | null,
+	/**  Resumo da última sessão desta execução do Klyn. */
+	last: FocusSummaryDto_Serialize | null,
+};
+
+/**  Resumo mostrado ao desligar o Modo Foco. */
+export type FocusSummaryDto = FocusSummaryDto_Serialize | FocusSummaryDto_Deserialize;
+
+/**  Resumo mostrado ao desligar o Modo Foco. */
+export type FocusSummaryDto_Deserialize = {
+	/**  Quando o Modo Foco foi desligado (ms desde 1970). */
+	endedMs: number | null,
+	/**  Foi desligado sozinho (já não havia app em foco nem tela cheia) e não pela pessoa. */
+	auto: boolean,
+	adjusted: number,
+	restored: number,
+	/**  Processos que já tinham fechado ou que o Windows não deixou restaurar. */
+	notRestored: number,
+	durationSeconds: number | null,
+	powerPlanRestored: boolean,
+	trimmed: number,
+	standby: string,
+	freedBytes?: number | null,
+};
+
+/**  Resumo mostrado ao desligar o Modo Foco. */
+export type FocusSummaryDto_Serialize = {
+	/**  Quando o Modo Foco foi desligado (ms desde 1970). */
+	endedMs: number | null,
+	/**  Foi desligado sozinho (já não havia app em foco nem tela cheia) e não pela pessoa. */
+	auto: boolean,
+	adjusted: number,
+	restored: number,
+	/**  Processos que já tinham fechado ou que o Windows não deixou restaurar. */
+	notRestored: number,
+	durationSeconds: number | null,
+	powerPlanRestored: boolean,
+	trimmed: number,
+	standby: string,
+	freedBytes: number | null,
+};
+
 export type GpuDto = GpuDto_Serialize | GpuDto_Deserialize;
 
 export type GpuDto_Deserialize = {
@@ -955,20 +1061,30 @@ export type ReliefItemDto = ReliefItemDto_Serialize | ReliefItemDto_Deserialize;
 export type ReliefItemDto_Deserialize = {
 	pid: number,
 	name: string,
-	/**  `succeeded`, `skipped` ou `failed`. */
+	/**
+	 *  `succeeded` (conferido: o processo não existe mais), `reopened` (encerrado, mas o programa
+	 *  abriu de novo sozinho), `skipped` ou `failed`.
+	 */
 	status: string,
-	/**  Tipo da falha (`AccessDenied`, `TargetChanged`...), quando falhou. */
+	/**  Tipo da falha (`AccessDenied`, `TargetChanged`, `StillRunning`...), quando falhou. */
 	failure?: string | null,
+	/**  Explicação do Windows para a falha, quando há. */
+	detail?: string | null,
 };
 
 /**  O que aconteceu com um programa da lista de Liberar memória. */
 export type ReliefItemDto_Serialize = {
 	pid: number,
 	name: string,
-	/**  `succeeded`, `skipped` ou `failed`. */
+	/**
+	 *  `succeeded` (conferido: o processo não existe mais), `reopened` (encerrado, mas o programa
+	 *  abriu de novo sozinho), `skipped` ou `failed`.
+	 */
 	status: string,
-	/**  Tipo da falha (`AccessDenied`, `TargetChanged`...), quando falhou. */
+	/**  Tipo da falha (`AccessDenied`, `TargetChanged`, `StillRunning`...), quando falhou. */
 	failure: string | null,
+	/**  Explicação do Windows para a falha, quando há. */
+	detail: string | null,
 };
 
 /**  Resultado de Liberar memória: o que foi encerrado e a memória realmente liberada, medida. */

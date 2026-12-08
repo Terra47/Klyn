@@ -160,6 +160,16 @@ function ReliefResult({ result, locale }: { result: ReliefResultDto_Serialize; l
             ? t("relief.freed", { size: formatBytes(freed, locale) })
             : t("relief.freedNone")}
       </p>
+      <ul className="mt-2 flex flex-col gap-1 text-xs">
+        {result.items.map((i) => (
+          <li key={i.pid}>
+            <span className="font-medium">{i.name || `PID ${i.pid}`}</span>
+            {" · "}
+            {t(`relief.itemStatus.${i.status}`, { defaultValue: i.status })}
+            {i.detail ? <span className="text-muted">{` · ${i.detail}`}</span> : null}
+          </li>
+        ))}
+      </ul>
       <p className="text-xs text-muted">{t("relief.mayReopen")}</p>
     </div>
   );

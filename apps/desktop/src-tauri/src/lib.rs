@@ -2,6 +2,7 @@
 
 mod auto_clean;
 mod dto;
+mod focus;
 mod platform;
 mod tray;
 
@@ -161,6 +162,7 @@ fn hide_to_tray(
 #[tauri::command]
 #[specta::specta]
 fn quit_app(app: tauri::AppHandle) {
+    focus::shutdown(&app);
     app.exit(0);
 }
 
@@ -1076,6 +1078,7 @@ async fn memory_relief_apply(
         .await
         .map_err(|e| e.to_string())??;
     let before = available_memory_bytes();
+    let known_pids: std::collections::HashSet<u32> = current.iter().map(|c| c.pid).collect();
     let mut items = Vec::new();
     for pid in pids {
         let Some(c) = current.iter().find(|c| c.pid == pid) else {
@@ -1084,19 +1087,50 @@ async fn memory_relief_apply(
                 name: String::new(),
                 status: "skipped".into(),
                 failure: Some("TargetChanged".into()),
+                detail: Some(
+                    "o programa mudou desde que a lista foi feita; nada foi encerrado".into(),
+                ),
             });
             continue;
         };
-        let outcome = end_process_inner(pid, false, &plans, &journal)?;
-        items.push(ReliefItemDto {
-            pid,
-            name: c.name.clone(),
-            status: outcome.status,
-            failure: outcome.failure,
-        });
+        // Um erro em um programa não pode esconder o resultado dos outros.
+        match end_process_inner(pid, false, &plans, &journal) {
+            Ok(outcome) => items.push(ReliefItemDto {
+                pid,
+                name: c.name.clone(),
+                status: outcome.status,
+                failure: outcome.failure,
+                detail: outcome.detail,
+            }),
+            Err(e) => items.push(ReliefItemDto {
+                pid,
+                name: c.name.clone(),
+                status: "failed".into(),
+                failure: Some("Other".into()),
+                detail: Some(e),
+            }),
+        }
     }
-    // O Windows leva um instante para devolver a memória.
+    // O Windows leva um instante para devolver a memória (e para o programa, se ele se reabrir).
     tokio::time::sleep(Duration::from_millis(1500)).await;
+    // Não basta o Windows dizer "encerrado": confere se o processo sumiu e se o programa voltou.
+    if let Ok(now) = platform::process_source().processes() {
+        for it in items.iter_mut().filter(|i| i.status == "succeeded") {
+            let still = now.iter().any(|p| p.pid == it.pid);
+            let came_back = now.iter().any(|p| {
+                p.image_name.eq_ignore_ascii_case(&it.name) && !known_pids.contains(&p.pid)
+            });
+            if still {
+                it.status = "failed".into();
+                it.failure = Some("StillRunning".into());
+                it.detail =
+                    Some("o Windows aceitou o encerramento, mas o processo continua aberto".into());
+            } else if came_back {
+                it.status = "reopened".into();
+                it.detail = Some("encerrado, mas o programa abriu de novo sozinho".into());
+            }
+        }
+    }
     let freed = match (before, available_memory_bytes()) {
         (Some(b), Some(a)) => Some(a as f64 - b as f64),
         _ => None,
@@ -2423,6 +2457,10 @@ fn builder() -> Builder<tauri::Wry> {
         memory_relief_apply,
         temperatures,
         open_sensor_page,
+        focus::focus_get,
+        focus::focus_set_config,
+        focus::focus_start,
+        focus::focus_stop,
         open_item_folder
     ])
 }
@@ -2476,6 +2514,7 @@ pub fn run() {
             }
         })
         .manage(Plans::default())
+        .manage(focus::FocusState::default())
         .manage(ProcessCpu::default())
         .manage(StorageScan::default())
         .manage(FileSearch::default())
@@ -2504,6 +2543,7 @@ pub fn run() {
                 .map(|d| d.join("quarantine").to_string_lossy().into_owned())
                 .unwrap_or_default();
             app.manage(QuarantineDir(qdir));
+            focus::boot(app.handle());
             Ok(())
         })
         .run(tauri::generate_context!());
