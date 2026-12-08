@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/Button";
 
-const COMMANDS = ["sfc /scannow", "DISM /Online /Cleanup-Image /RestoreHealth"] as const;
+// Ordem recomendada: DISM repara a imagem que o SFC usa como fonte; depois o SFC confere os arquivos.
+const COMMANDS = ["DISM /Online /Cleanup-Image /RestoreHealth", "sfc /scannow"] as const;
+const SEQUENCE = COMMANDS.join("\n");
 
 /**
  * SFC e DISM são ferramentas do próprio Windows que pedem administrador e demoram.
@@ -16,6 +18,15 @@ export function RepairPanel() {
     try {
       await navigator.clipboard.writeText(cmd);
       setCopied(cmd);
+    } catch {
+      setCopied(null);
+    }
+  };
+
+  const copySequence = async () => {
+    try {
+      await navigator.clipboard.writeText(SEQUENCE);
+      setCopied("sequence");
     } catch {
       setCopied(null);
     }
@@ -42,6 +53,12 @@ export function RepairPanel() {
           </li>
         ))}
       </ul>
+      <div className="mt-3">
+        <Button variant="secondary" onClick={() => void copySequence()}>
+          {copied === "sequence" ? t("repair.copied") : t("repair.copySequence")}
+        </Button>
+        <p className="mt-1 text-xs text-muted">{t("repair.sequenceNote")}</p>
+      </div>
       <p className="mt-4 text-xs text-muted">{t("repair.footnote")}</p>
     </section>
   );

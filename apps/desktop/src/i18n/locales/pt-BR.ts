@@ -329,6 +329,20 @@ export const ptBR = {
     },
   },
   report: {
+    saved: "Arquivo {{name}} gerado. O Windows o coloca na pasta de downloads.",
+    summaryTitle: "Resumo do estado",
+    summaryNoSnapshot:
+      "O Klyn ainda não tinha uma leitura do computador quando o relatório foi gerado.",
+    uptime: "Ligado há",
+    uptimeDays: "{{d}} d {{h}} h",
+    uptimeHours: "{{h}} h {{m}} min",
+    uptimeMinutes: "{{m}} min",
+    memoryUse: "Memória em uso",
+    free: "{{mount}}: {{free}} livres de {{total}}",
+    findings: "Alertas do Klyn",
+    findingsNone: "nenhum",
+    finding: { cpu_high: "CPU alta", memory_high: "memória alta", disk_full: "disco cheio" },
+    recent: "Ações do Klyn nos últimos 7 dias: {{total}} ({{ok}} concluídas, {{failed}} com falha)",
     title: "Relatório do sistema",
     intro:
       "Junta equipamento, discos, bateria e eventos críticos num texto para você copiar ou salvar (por exemplo, para pedir ajuda). Fica só no seu computador até você enviar.",
@@ -344,14 +358,17 @@ export const ptBR = {
       "Não inclui nome de usuário, nome do computador, caminhos de arquivos nem números de série.",
   },
   repair: {
+    copySequence: "Copiar sequência",
+    sequenceNote:
+      "Copia os dois comandos, um por linha, na ordem certa: DISM primeiro, SFC depois. Cole num Prompt aberto como administrador; o Klyn não executa nada.",
     title: "Reparar arquivos do Windows",
     intro:
       "O SFC e o DISM são ferramentas do próprio Windows que verificam e consertam arquivos do sistema. Pedem administrador e demoram, por isso o Klyn não os executa sozinho.",
     step1:
       "Abra o menu Iniciar, digite “cmd”, clique com o botão direito em Prompt de Comando e escolha “Executar como administrador”.",
-    step2: "Cole o primeiro comando abaixo e aguarde terminar (pode levar vários minutos).",
+    step2: "Cole o primeiro comando (DISM) e aguarde terminar; pode levar vários minutos.",
     step3:
-      "Se o SFC avisar que não conseguiu reparar, rode o segundo comando e depois o primeiro de novo.",
+      "Depois cole o segundo comando (SFC). Se o SFC ainda avisar que não conseguiu reparar, reinicie o computador e rode o SFC de novo.",
     copy: "Copiar",
     copied: "Copiado",
     footnote:

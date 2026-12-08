@@ -327,6 +327,19 @@ export const en: Messages = {
     },
   },
   report: {
+    saved: "File {{name}} generated. Windows puts it in the downloads folder.",
+    summaryTitle: "State summary",
+    summaryNoSnapshot: "Klyn had no reading of the computer yet when the report was generated.",
+    uptime: "Up for",
+    uptimeDays: "{{d}} d {{h}} h",
+    uptimeHours: "{{h}} h {{m}} min",
+    uptimeMinutes: "{{m}} min",
+    memoryUse: "Memory in use",
+    free: "{{mount}}: {{free}} free of {{total}}",
+    findings: "Klyn alerts",
+    findingsNone: "none",
+    finding: { cpu_high: "high CPU", memory_high: "high memory", disk_full: "disk full" },
+    recent: "Klyn actions in the last 7 days: {{total}} ({{ok}} done, {{failed}} failed)",
     title: "System report",
     intro:
       "Gathers hardware, disks, battery and critical events into text you can copy or save (for example, to ask for help). It stays on your computer until you send it.",
@@ -341,13 +354,17 @@ export const en: Messages = {
     privacy: "Does not include user name, computer name, file paths or serial numbers.",
   },
   repair: {
+    copySequence: "Copy sequence",
+    sequenceNote:
+      "Copies both commands, one per line, in the right order: DISM first, SFC after. Paste into a Prompt opened as administrator; Klyn runs nothing.",
     title: "Repair Windows files",
     intro:
       "SFC and DISM are Windows' own tools to check and fix system files. They need administrator rights and take a while, so Klyn does not run them by itself.",
     step1:
       "Open the Start menu, type “cmd”, right-click Command Prompt and choose “Run as administrator”.",
-    step2: "Paste the first command below and wait for it to finish (it can take several minutes).",
-    step3: "If SFC says it could not repair, run the second command and then the first again.",
+    step2: "Paste the first command (DISM) and wait for it to finish; it can take several minutes.",
+    step3:
+      "Then paste the second command (SFC). If SFC still says it could not repair, restart the computer and run SFC again.",
     copy: "Copy",
     copied: "Copied",
     footnote:

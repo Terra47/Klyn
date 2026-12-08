@@ -3,10 +3,15 @@ import { useTranslation } from "react-i18next";
 import { commands } from "../bindings";
 import { Button } from "../components/ui/Button";
 import { buildReport } from "./report";
+import { buildSummary } from "../lib/reportSummary";
+import { useSnapshot } from "../lib/snapshot";
+import { useToast } from "../components/ui/Toast";
 
 /** Junta o que as outras ferramentas mostram num relatório de texto que a pessoa copia ou salva. */
 export function ReportPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  const { snapshot } = useSnapshot();
   const [text, setText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -14,13 +19,15 @@ export function ReportPanel() {
   const generate = async () => {
     setBusy(true);
     setNote(null);
-    const [hw, disks, battery, events] = await Promise.all([
+    const [hw, disks, battery, events, activity] = await Promise.all([
       commands.getHardware(),
       commands.getDiskHealth(),
       commands.getBattery(),
       commands.getCriticalEvents(),
+      commands.recentActivity(200),
     ]);
     setBusy(false);
+    const now = new Date();
     setText(
       buildReport(
         {
@@ -28,9 +35,19 @@ export function ReportPanel() {
           disks: disks.status === "ok" ? disks.data : null,
           battery: battery.status === "ok" ? battery.data : undefined,
           events: events.status === "ok" ? events.data : null,
+          summary: buildSummary(
+            {
+              snapshot,
+              activity: activity.status === "ok" ? activity.data : null,
+              nowMs: now.getTime(),
+              locale: i18n.language,
+            },
+            t as never,
+          ),
         },
         t as never,
-        new Date(),
+        now,
+        i18n.language,
       ),
     );
   };
@@ -40,8 +57,10 @@ export function ReportPanel() {
     try {
       await navigator.clipboard.writeText(text);
       setNote(t("report.copied"));
+      toast("success", t("report.copied"));
     } catch {
       setNote(t("report.copyFailed"));
+      toast("failure", t("report.copyFailed"));
     }
   };
 
@@ -50,9 +69,12 @@ export function ReportPanel() {
     const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "klyn-relatorio.md";
+    const name = `klyn-relatorio-${new Date().toISOString().slice(0, 10)}.md`;
+    a.download = name;
     a.click();
     URL.revokeObjectURL(url);
+    setNote(t("report.saved", { name }));
+    toast("success", t("report.saved", { name }));
   };
 
   return (

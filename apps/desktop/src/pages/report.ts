@@ -6,6 +6,8 @@ export type ReportData = {
   disks: DiskHealthDto[] | null;
   battery: BatteryDto | null | undefined;
   events: EventGroupDto[] | null;
+  /** Linhas do resumo do estado atual (ver `buildSummary`); omitido se não houver. */
+  summary?: string[];
 };
 
 type T = (key: string, opts?: Record<string, unknown>) => string;
@@ -20,9 +22,17 @@ const unit = (v: number | null | undefined, u: string) =>
  * Monta o relatório em Markdown. Inclui só o que as telas já mostram (equipamento, discos,
  * bateria, eventos). Nunca inclui nome do usuário, nome do computador, caminhos ou números de série.
  */
-export function buildReport(data: ReportData, t: T, now: Date): string {
+export function buildReport(data: ReportData, t: T, now: Date, locale?: string): string {
   const out: string[] = [];
-  out.push(`# ${t("report.heading")}`, "", `${t("report.generated")}: ${now.toISOString()}`, "");
+  out.push(
+    `# ${t("report.heading")}`,
+    "",
+    `${t("report.generated")}: ${now.toLocaleString(locale)} (${now.toISOString()})`,
+    "",
+  );
+  if (data.summary && data.summary.length > 0) {
+    out.push(`## ${t("report.summaryTitle")}`, "", ...data.summary, "");
+  }
   const hw = data.hardware;
   if (hw) {
     out.push(`## ${t("hardware.title")}`, "");
