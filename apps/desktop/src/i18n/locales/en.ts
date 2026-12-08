@@ -378,6 +378,11 @@ export const en: Messages = {
     lastTitle: "Last automatic cleanup",
     lastSummary:
       "{{count}} items moved ({{size}}); {{failed}} could not be moved; {{recent}} stayed because they are recent.",
+    lastMoved: "Moved to quarantine: {{count}} items ({{size}}).",
+    lastFailed:
+      "Not moved: {{count}} (in use, locked or no permission; they stay in place and join the next round).",
+    lastRecent:
+      "Kept because they are recent: {{count}} (below the age limit; on purpose, Klyn does not touch new files).",
     undo: "To undo, restore the items from the Quarantine list below.",
   },
   growth: {
@@ -860,6 +865,10 @@ export const en: Messages = {
       title: "Cleanup candidates",
       intro:
         "Only these documented categories can be cleaned, and only after you review each item and approve.",
+      foldersFirst: "{{count}} folders, heaviest first:",
+      looseGroup: "Loose files: {{count}} ({{size}})",
+      looseShow: "Show loose files one by one",
+      looseHide: "Hide loose files",
       dialogHint:
         "Tick what you want to clean and choose where it goes. You still see the final list before anything happens.",
       selectAll: "Select all ({{count}})",
@@ -931,6 +940,13 @@ export const en: Messages = {
     title: "Possible app leftovers",
     intro:
       "Folders in AppData that match no installed application. This is a guess, not proof: portable programs, Microsoft Store apps and drivers can have folders like this. That is why Klyn only shows them and does not offer to delete. Check before any action.",
+    reviewNote:
+      'Manual review: check each folder before any action. Portable, Microsoft Store and driver programs can have folders like these, so Klyn deletes nothing from here. Use "Open location" to look inside.',
+    filter: "Confidence",
+    filterAll: "All",
+    filterMedium: "Medium only",
+    showAll: "Show all ({{count}})",
+    showTop: "Show only the largest {{count}}",
     search: "Look for leftovers",
     searching: "Searching...",
     none: "No suspicious folders found.",
