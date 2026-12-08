@@ -10,9 +10,9 @@ name = "klyn-helper"
 path = "src/main.rs"
 
 [dependencies]
-klyn-core = { version = "0.7.3", path = "../klyn-core" }
-klyn-elevation = { version = "0.7.3", path = "../klyn-elevation" }
-klyn-platform-windows = { version = "0.7.3", path = "../klyn-platform-windows" }
+klyn-core = { version = "0.7.4", path = "../klyn-core" }
+klyn-elevation = { version = "0.7.4", path = "../klyn-elevation" }
+klyn-platform-windows = { version = "0.7.4", path = "../klyn-platform-windows" }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Pipes"] }

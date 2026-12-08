@@ -186,6 +186,12 @@ export const commands = {
 	 *  de restauração da Atividade recente.
 	 */
 	openItemFolder: (path: string) => typedError<null, string>(__TAURI_INVOKE("open_item_folder", { path })),
+	/**
+	 *  Move arquivos escolhidos para outra pasta ou outro disco. Cada arquivo é copiado, relido e
+	 *  comparado (tamanho e SHA-256) antes de o original ser removido; se algo falhar, o original
+	 *  fica onde estava. Origem e destino passam pela política de caminhos protegidos.
+	 */
+	moveFilesVerified: (paths: string[], destDir: string) => typedError<MoveFilesDto_Serialize, string>(__TAURI_INVOKE("move_files_verified", { paths, destDir })),
 };
 
 /* Types */
@@ -998,6 +1004,39 @@ export type MemoryModuleDto_Serialize = {
 	capacityBytes: number | null,
 	speedMhz: number | null,
 	manufacturer: string | null,
+};
+
+export type MoveFilesDto = MoveFilesDto_Serialize | MoveFilesDto_Deserialize;
+
+export type MoveFilesDto_Deserialize = {
+	items: MoveItemDto_Deserialize[],
+};
+
+export type MoveFilesDto_Serialize = {
+	items: MoveItemDto_Serialize[],
+};
+
+/**  Resultado de um arquivo na mudança para outro disco ou pasta. */
+export type MoveItemDto = MoveItemDto_Serialize | MoveItemDto_Deserialize;
+
+/**  Resultado de um arquivo na mudança para outro disco ou pasta. */
+export type MoveItemDto_Deserialize = {
+	path: string,
+	/**  `moved`, `copiedOriginalKept` ou `failed`. */
+	status: string,
+	bytes: number | null,
+	dest?: string | null,
+	detail?: string | null,
+};
+
+/**  Resultado de um arquivo na mudança para outro disco ou pasta. */
+export type MoveItemDto_Serialize = {
+	path: string,
+	/**  `moved`, `copiedOriginalKept` ou `failed`. */
+	status: string,
+	bytes: number | null,
+	dest: string | null,
+	detail: string | null,
 };
 
 /**  Um motivo da avaliação de pressão. `code`: `commit_high`, `low_available` ou `heavy_paging`. */
