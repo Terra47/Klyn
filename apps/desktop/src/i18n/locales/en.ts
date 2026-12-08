@@ -401,6 +401,14 @@ export const en: Messages = {
     title: "Scan",
     intro:
       "Finds what takes the most space, what has sat untouched for a long time and, if you ask, duplicate files. Read-only: nothing is deleted until you see the list and confirm. It runs slowly on purpose so it does not get in the way.",
+    notify: {
+      running: "Scan in progress",
+      doneTitle: "Scan finished",
+      cancelledTitle: "Scan cancelled",
+      failedTitle: "The scan failed",
+      doneBody: "{{size}} in {{files}} files analysed. See the result in Storage.",
+      failedBody: "Open Storage to see why.",
+    },
     mode: "Scan type",
     modes: {
       quick: {
@@ -522,6 +530,9 @@ export const en: Messages = {
       "Shows the state of each disk as Windows itself reports it. Read-only; changes nothing on the disk.",
     check: "Check disks",
     checking: "Checking…",
+    summaryTitle: "Summary",
+    summaryState: "Windows reports: {{state}}",
+    notProvided: "not provided by the drive",
     error: "Could not check the disks: {{reason}}",
     none: "Windows did not list any physical disk.",
     state: {
@@ -808,6 +819,10 @@ export const en: Messages = {
     error: "Could not analyze: {{reason}}",
     volumes: "Choose what to analyze",
     used: "used",
+    volumeLine: "{{used}} of {{total}} used · {{free}} free",
+    volumeBar: "Usage of disk {{mount}}",
+    tight: "disk getting tight",
+    mapDisk: "Map {{mount}}",
     readOnly:
       "Links and junctions are not followed and no file is opened; only the sizes reported by the system are read.",
     scanning: "Analyzing {{root}}: {{files}} files, {{size}} so far.",

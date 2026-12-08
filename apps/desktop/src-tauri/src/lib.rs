@@ -1640,11 +1640,62 @@ fn folder_growth_since_last(
     }
 }
 
+/// Eventos da varredura: o app mostra o andamento no canto e avisa quando termina.
+const SCAN_STARTED_EVENT: &str = "klyn-scan-started";
+const SCAN_FINISHED_EVENT: &str = "klyn-scan-finished";
+
+/// Resumo do fim da varredura (vai no evento; o relatório completo vem de `full_scan_status`).
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ScanFinishedDto {
+    cancelled: bool,
+    failed: bool,
+    files: f64,
+    bytes: f64,
+}
+
+impl ScanFinishedDto {
+    fn from_outcome(outcome: &Result<klyn_services::scan::ScanReport, String>) -> Self {
+        match outcome {
+            Ok(r) => Self {
+                cancelled: r.cancelled,
+                failed: false,
+                files: r.files as f64,
+                bytes: r.bytes as f64,
+            },
+            Err(_) => Self {
+                cancelled: false,
+                failed: true,
+                files: 0.0,
+                bytes: 0.0,
+            },
+        }
+    }
+}
+
+/// Mostra uma notificação do Windows. O texto vem da interface (já traduzido) e é escapado no
+/// envio; falha (notificações desligadas, por exemplo) só vira erro devolvido, nunca trava nada.
+#[tauri::command]
+#[specta::specta]
+fn notify_windows(title: String, body: String) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        let cut = |s: String| s.chars().take(200).collect::<String>();
+        klyn_platform_windows::toast::show_toast(&cut(title), &cut(body))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (title, body);
+        Err("notificações do Windows só existem no Windows".into())
+    }
+}
+
 /// Varredura somente leitura: `quick`, `complete`, `disk` ou `custom`. Uma por vez.
 #[tauri::command]
 #[specta::specta]
 async fn start_full_scan(
     request: ScanRequestDto,
+    app: tauri::AppHandle,
     scan: State<'_, FullScan>,
     journal: State<'_, JournalState>,
 ) -> Result<(), String> {
@@ -1684,6 +1735,7 @@ async fn start_full_scan(
         st.status = Arc::new(klyn_services::scan::ScanStatus::default());
         (st.control.clone(), st.progress.clone(), st.status.clone())
     };
+    let _ = app.emit(SCAN_STARTED_EVENT, ());
     let opts = klyn_services::scan::ScanOptions {
         roots,
         duplicates,
@@ -1714,6 +1766,7 @@ async fn start_full_scan(
         ),
         _ => (Vec::new(), None),
     };
+    let finished = ScanFinishedDto::from_outcome(&outcome);
     let mut st = scan
         .0
         .lock()
@@ -1776,12 +1829,25 @@ async fn start_full_scan(
         cancelled: r.cancelled,
         duplicates_checked: duplicates,
     });
+    drop(st);
+    let _ = app.emit(SCAN_FINISHED_EVENT, finished);
     Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
 fn full_scan_status(scan: State<'_, FullScan>) -> Result<ScanStatusDto, String> {
+    scan_status_dto(&scan, true)
+}
+
+/// Andamento da varredura sem o relatório (leve): é o que o indicador do canto consulta a cada segundo.
+#[tauri::command]
+#[specta::specta]
+fn scan_activity(scan: State<'_, FullScan>) -> Result<ScanStatusDto, String> {
+    scan_status_dto(&scan, false)
+}
+
+fn scan_status_dto(scan: &FullScan, with_report: bool) -> Result<ScanStatusDto, String> {
     use klyn_services::scan::Phase;
     let st = scan
         .0
@@ -1805,7 +1871,7 @@ fn full_scan_status(scan: State<'_, FullScan>) -> Result<ScanStatusDto, String> 
         } else {
             0.0
         },
-        report: st.report.clone(),
+        report: if with_report { st.report.clone() } else { None },
     })
 }
 
@@ -2460,6 +2526,8 @@ fn builder() -> Builder<tauri::Wry> {
         disk_growth,
         start_full_scan,
         full_scan_status,
+        scan_activity,
+        notify_windows,
         pause_full_scan,
         cancel_full_scan,
         file_search_status,
