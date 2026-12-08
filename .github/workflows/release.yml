@@ -1,0 +1,57 @@
+name: Publicar versão (Windows)
+
+# Gera o instalador do Windows a partir da main e publica um Release no GitHub com ele.
+# Disparo manual, com a versão (ex.: v0.4.2). O instalador não é assinado (D13).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Versão a publicar, igual à do Cargo.toml (ex.: v0.4.2)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Instalador e Release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir a versão
+        shell: pwsh
+        run: |
+          $tag = "${{ inputs.tag }}"
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($tag -ne "v$v") { throw "A tag $tag não bate com a versão $v do Cargo.toml" }
+          if (-not (Test-Path "docs/release/NOTAS_DA_VERSAO_$v.md")) { throw "Faltam as notas docs/release/NOTAS_DA_VERSAO_$v.md" }
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Instalar toolchain fixada em rust-toolchain.toml
+        run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - name: Compilar o klyn-helper (vai junto no instalador)
+        run: cargo build --release -p klyn-helper
+      - name: Gerar instalador
+        working-directory: apps/desktop
+        run: pnpm tauri build --bundles nsis --config src-tauri/tauri.installer.conf.json
+      - name: SHA-256 e publicação
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          "$hash  $($exe.Name)" | Set-Content -Encoding ascii target/release/bundle/nsis/SHA256SUMS.txt
+          $v = "${{ inputs.tag }}".TrimStart("v")
+          gh release create "${{ inputs.tag }}" $exe.FullName target/release/bundle/nsis/SHA256SUMS.txt `
+            --target "${{ github.sha }}" `
+            --title "Klyn $v" `
+            --notes-file "docs/release/NOTAS_DA_VERSAO_$v.md"

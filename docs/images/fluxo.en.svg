@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 260" role="img" aria-label="How Klyn works: measure, explain, preview, confirm, undo">
+<rect width="1280" height="260" fill="#0a0a0a"/>
+<g font-family="Geist, Inter, 'Segoe UI', Arial, sans-serif">
+<rect x="40" y="50" width="200" height="150" rx="10" fill="none" stroke="#3a3a3a"/>
+<text x="60" y="92" font-size="14" fill="#737373" letter-spacing="1">01</text>
+<text x="60" y="128" font-size="24" font-weight="600" fill="#f5f5f5">Measure</text>
+<text x="60" y="156" font-size="15" fill="#a3a3a3">Reads what Windows</text>
+<text x="60" y="178" font-size="15" fill="#a3a3a3">reports, no guessing</text>
+<path d="M248 125H282m-8 -6l8 6l-8 6" fill="none" stroke="#737373" stroke-width="1.5"/>
+<rect x="290" y="50" width="200" height="150" rx="10" fill="none" stroke="#3a3a3a"/>
+<text x="310" y="92" font-size="14" fill="#737373" letter-spacing="1">02</text>
+<text x="310" y="128" font-size="24" font-weight="600" fill="#f5f5f5">Explain</text>
+<text x="310" y="156" font-size="15" fill="#a3a3a3">Says what it means</text>
+<text x="310" y="178" font-size="15" fill="#a3a3a3">and where it comes from</text>
+<path d="M498 125H532m-8 -6l8 6l-8 6" fill="none" stroke="#737373" stroke-width="1.5"/>
+<rect x="540" y="50" width="200" height="150" rx="10" fill="none" stroke="#3a3a3a"/>
+<text x="560" y="92" font-size="14" fill="#737373" letter-spacing="1">03</text>
+<text x="560" y="128" font-size="24" font-weight="600" fill="#f5f5f5">Preview</text>
+<text x="560" y="156" font-size="15" fill="#a3a3a3">Shows what will</text>
+<text x="560" y="178" font-size="15" fill="#a3a3a3">change, before it does</text>
+<path d="M748 125H782m-8 -6l8 6l-8 6" fill="none" stroke="#737373" stroke-width="1.5"/>
+<rect x="790" y="50" width="200" height="150" rx="10" fill="none" stroke="#3a3a3a"/>
+<text x="810" y="92" font-size="14" fill="#737373" letter-spacing="1">04</text>
+<text x="810" y="128" font-size="24" font-weight="600" fill="#f5f5f5">Confirm</text>
+<text x="810" y="156" font-size="15" fill="#a3a3a3">You decide; admin</text>
+<text x="810" y="178" font-size="15" fill="#a3a3a3">only when needed</text>
+<path d="M998 125H1032m-8 -6l8 6l-8 6" fill="none" stroke="#737373" stroke-width="1.5"/>
+<rect x="1040" y="50" width="200" height="150" rx="10" fill="none" stroke="#3a3a3a"/>
+<text x="1060" y="92" font-size="14" fill="#737373" letter-spacing="1">05</text>
+<text x="1060" y="128" font-size="24" font-weight="600" fill="#f5f5f5">Undo</text>
+<text x="1060" y="156" font-size="15" fill="#a3a3a3">Quarantine with</text>
+<text x="1060" y="178" font-size="15" fill="#a3a3a3">restore</text>
+</g></svg>
