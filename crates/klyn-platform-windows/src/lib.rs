@@ -143,3 +143,6 @@ pub mod procctl;
 mod iorates;
 #[cfg(windows)]
 pub use iorates::{IoReading, WindowsIoRates};
+
+#[cfg(windows)]
+pub mod toast;

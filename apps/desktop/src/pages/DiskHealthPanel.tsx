@@ -165,6 +165,36 @@ export function DiskHealthPanel() {
         <p className="mt-3 text-sm text-muted">{t("diskHealth.none")}</p>
       )}
       {disks !== null && disks.length > 0 && (
+        <div className="mt-5" role="status">
+          <h3 className="text-xs font-medium uppercase tracking-widest text-muted">
+            {t("diskHealth.summaryTitle")}
+          </h3>
+          <ul className="mt-2 flex flex-col gap-1 text-sm">
+            {disks.map((d, i) => {
+              const state = ["Healthy", "Warning", "Unhealthy"].includes(d.health)
+                ? d.health
+                : "Unknown";
+              const none = t("diskHealth.notProvided");
+              return (
+                <li key={`${d.name}-${i}`}>
+                  <span className="font-medium">{d.name}</span>
+                  {" · "}
+                  {t("diskHealth.summaryState", { state: t(`diskHealth.state.${state}`) })}
+                  {" · "}
+                  {t("diskHealth.wear")}:{" "}
+                  {d.wearPercent == null ? none : `${formatNumber(d.wearPercent, i18n.language)}%`}
+                  {" · "}
+                  {t("diskHealth.temperature")}:{" "}
+                  {d.temperatureC == null
+                    ? none
+                    : `${formatNumber(d.temperatureC, i18n.language)} °C`}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {disks !== null && disks.length > 0 && (
         <ul className="mt-5 flex flex-col gap-5">
           {disks.map((d, i) => (
             <DiskCard key={`${d.name}-${i}`} d={d} locale={i18n.language} />

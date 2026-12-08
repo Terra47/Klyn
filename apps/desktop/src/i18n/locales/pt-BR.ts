@@ -406,6 +406,14 @@ export const ptBR = {
     title: "Varredura",
     intro:
       "Levanta o que mais ocupa espaço, o que está parado há muito tempo e, se você pedir, arquivos duplicados. Só lê: nada é apagado sem você ver a lista e confirmar. Roda devagar de propósito, para não atrapalhar o uso do computador.",
+    notify: {
+      running: "Varredura em andamento",
+      doneTitle: "Varredura concluída",
+      cancelledTitle: "Varredura cancelada",
+      failedTitle: "A varredura falhou",
+      doneBody: "{{size}} em {{files}} arquivos analisados. Veja o resultado em Armazenamento.",
+      failedBody: "Abra Armazenamento para ver o motivo.",
+    },
     mode: "Tipo de varredura",
     modes: {
       quick: {
@@ -530,6 +538,9 @@ export const ptBR = {
       "Mostra o estado de cada disco como o próprio Windows informa. Só consulta; não altera nada no disco.",
     check: "Verificar discos",
     checking: "Consultando…",
+    summaryTitle: "Resumo",
+    summaryState: "Windows informa: {{state}}",
+    notProvided: "não informado pela unidade",
     error: "Não foi possível consultar os discos: {{reason}}",
     none: "O Windows não listou nenhum disco físico.",
     state: {
@@ -818,6 +829,10 @@ export const ptBR = {
     error: "Não foi possível analisar: {{reason}}",
     volumes: "Escolha o que analisar",
     used: "em uso",
+    volumeLine: "{{used}} de {{total}} em uso · {{free}} livres",
+    volumeBar: "Ocupação do disco {{mount}}",
+    tight: "disco ficando apertado",
+    mapDisk: "Mapear {{mount}}",
     readOnly:
       "Links e junctions não são seguidos e nenhum arquivo é aberto; só os tamanhos informados pelo sistema são lidos.",
     scanning: "Analisando {{root}}: {{files}} arquivos, {{size}} até agora.",

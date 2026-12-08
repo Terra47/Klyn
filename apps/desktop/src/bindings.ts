@@ -99,6 +99,13 @@ export const commands = {
 	/**  Varredura somente leitura: `quick`, `complete`, `disk` ou `custom`. Uma por vez. */
 	startFullScan: (request: ScanRequestDto_Deserialize) => typedError<null, string>(__TAURI_INVOKE("start_full_scan", { request })),
 	fullScanStatus: () => typedError<ScanStatusDto_Serialize, string>(__TAURI_INVOKE("full_scan_status")),
+	/**  Andamento da varredura sem o relatório (leve): é o que o indicador do canto consulta a cada segundo. */
+	scanActivity: () => typedError<ScanStatusDto_Serialize, string>(__TAURI_INVOKE("scan_activity")),
+	/**
+	 *  Mostra uma notificação do Windows. O texto vem da interface (já traduzido) e é escapado no
+	 *  envio; falha (notificações desligadas, por exemplo) só vira erro devolvido, nunca trava nada.
+	 */
+	notifyWindows: (title: string, body: string) => typedError<null, string>(__TAURI_INVOKE("notify_windows", { title, body })),
 	/**  Pausa ou retoma a varredura em andamento. */
 	pauseFullScan: (paused: boolean) => typedError<null, string>(__TAURI_INVOKE("pause_full_scan", { paused })),
 	cancelFullScan: () => typedError<null, string>(__TAURI_INVOKE("cancel_full_scan")),

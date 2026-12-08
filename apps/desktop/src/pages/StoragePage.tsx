@@ -232,26 +232,58 @@ export function StoragePage() {
           {volumes === null ? (
             <p className="mt-3 text-sm text-muted">{t("cpu.waiting")}</p>
           ) : (
-            <ul className="mt-3 flex flex-wrap gap-3">
-              {volumes.map((v) => (
-                <li key={v.mount}>
-                  <Button
-                    variant="secondary"
-                    disabled={running}
-                    onClick={() => void start(v.mount)}
-                  >
-                    {v.mount} · {formatBytes((v.totalBytes ?? 0) - (v.freeBytes ?? 0), locale)}{" "}
-                    {t("storage.used")}
-                  </Button>
-                </li>
-              ))}
+            <ul className="mt-3 flex flex-col gap-5">
+              {volumes.map((v) => {
+                const total = v.totalBytes ?? 0;
+                const free = v.freeBytes ?? 0;
+                const used = Math.max(0, total - free);
+                const pct = total > 0 ? Math.min(100, (used / total) * 100) : 0;
+                return (
+                  <li key={v.mount}>
+                    <div className="flex flex-wrap items-baseline justify-between gap-3 text-sm">
+                      <span className="font-medium">{v.mount}</span>
+                      <span className="tabular-nums text-muted">
+                        {t("storage.volumeLine", {
+                          used: formatBytes(used, locale),
+                          total: formatBytes(total, locale),
+                          free: formatBytes(free, locale),
+                        })}
+                      </span>
+                    </div>
+                    <div
+                      className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-border"
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(pct)}
+                      aria-label={t("storage.volumeBar", { mount: v.mount })}
+                    >
+                      <div className="h-full bg-text" style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <span className="text-xs text-muted">
+                        {formatNumber(pct, locale)} % {t("storage.used")}
+                        {pct >= 90 ? ` · ${t("storage.tight")}` : ""}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        className="px-2 py-1 text-xs"
+                        disabled={running}
+                        onClick={() => void start(v.mount)}
+                      >
+                        {t("storage.mapDisk", { mount: v.mount })}
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
           <p className="mt-3 text-xs text-muted">{t("storage.readOnly")}</p>
         </section>
       )}
 
-      {tab === "overview" && <DiskGrowthPanel />}
+      {tab === "overview" && <DiskGrowthPanel volumes={volumes} />}
 
       {tab === "overview" && <DiskHealthPanel />}
 
