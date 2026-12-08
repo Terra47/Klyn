@@ -918,6 +918,11 @@ export type MemoryDetailDto_Deserialize = {
 	commitPercent?: number | null,
 	availablePercent?: number | null,
 	source: string,
+	/**
+	 *  Maior taxa de paginação (páginas lidas do disco por segundo) vista desde que o Klyn abriu,
+	 *  só enquanto a tela Memória estava aberta.
+	 */
+	pagesInputPeak?: number | null,
 };
 
 /**  Memória em detalhe e a avaliação de pressão, com as regras e limites à vista. */
@@ -941,6 +946,11 @@ export type MemoryDetailDto_Serialize = {
 	commitPercent: number | null,
 	availablePercent: number | null,
 	source: string,
+	/**
+	 *  Maior taxa de paginação (páginas lidas do disco por segundo) vista desde que o Klyn abriu,
+	 *  só enquanto a tela Memória estava aberta.
+	 */
+	pagesInputPeak: number | null,
 };
 
 export type MemoryDto = MemoryDto_Serialize | MemoryDto_Deserialize;
@@ -1003,6 +1013,10 @@ export type ProcessDto_Deserialize = {
 	growthBytesPerMinute?: number | null,
 	/**  Quantos minutos de leituras sustentam esse indício. */
 	growthObservedMinutes?: number | null,
+	/**  Minutos de leitura já coletados para o indício de vazamento (quando ainda não há indício). */
+	growthCollectingMinutes?: number | null,
+	/**  Variação da memória privada nesse período, em bytes (pode ser negativa). */
+	growthDeltaBytes?: number | null,
 	threads?: number | null,
 	/**  Uso de CPU desde a leitura anterior (100 % = todos os núcleos). `None` até haver duas leituras. */
 	cpuPercent?: number | null,
@@ -1034,6 +1048,10 @@ export type ProcessDto_Serialize = {
 	growthBytesPerMinute: number | null,
 	/**  Quantos minutos de leituras sustentam esse indício. */
 	growthObservedMinutes: number | null,
+	/**  Minutos de leitura já coletados para o indício de vazamento (quando ainda não há indício). */
+	growthCollectingMinutes: number | null,
+	/**  Variação da memória privada nesse período, em bytes (pode ser negativa). */
+	growthDeltaBytes: number | null,
 	threads: number | null,
 	/**  Uso de CPU desde a leitura anterior (100 % = todos os núcleos). `None` até haver duas leituras. */
 	cpuPercent: number | null,

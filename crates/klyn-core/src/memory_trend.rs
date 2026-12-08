@@ -29,6 +29,15 @@ pub struct Growth {
     pub observed_minutes: f64,
 }
 
+/// Andamento da coleta de um processo, antes (ou sem) o indício de vazamento.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Progress {
+    /// Minutos já cobertos pelas leituras guardadas.
+    pub span_minutes: f64,
+    /// Variação da memória privada entre a primeira e a última leitura guardada (pode ser negativa).
+    pub delta_bytes: f64,
+}
+
 #[derive(Debug, Default)]
 pub struct GrowthTracker {
     samples: HashMap<u32, VecDeque<(i64, f64)>>,
@@ -59,6 +68,16 @@ impl GrowthTracker {
             q.pop_front();
         }
         evaluate(q)
+    }
+
+    /// Quanto da janela já foi coletada e como a memória variou nela. `None` sem duas leituras.
+    pub fn progress(&self, pid: u32) -> Option<Progress> {
+        let q = self.samples.get(&pid)?;
+        let (first, last) = (q.front()?, q.back()?);
+        (last.0 > first.0).then(|| Progress {
+            span_minutes: (last.0 - first.0) as f64 / 60_000.0,
+            delta_bytes: last.1 - first.1,
+        })
     }
 
     pub fn retain_alive(&mut self, alive: &[u32]) {
@@ -180,5 +199,23 @@ mod tests {
         assert!(t.observe(2, 49 * 15_000, Some(300 * MIB)).is_none());
         t.retain_alive(&[2]);
         assert!(t.observe(1, 50 * 15_000, Some(500 * MIB)).is_none());
+    }
+}
+
+#[cfg(test)]
+mod progress_tests {
+    use super::*;
+
+    #[test]
+    fn progress_reports_span_and_delta_before_the_rule_is_met() {
+        let mut t = GrowthTracker::default();
+        let mib = 1024 * 1024u64;
+        assert!(t.progress(7).is_none());
+        t.observe(7, 0, Some(100 * mib));
+        assert!(t.progress(7).is_none(), "uma leitura só não é andamento");
+        t.observe(7, 4 * 60_000, Some(108 * mib));
+        let p = t.progress(7).expect("andamento");
+        assert!((p.span_minutes - 4.0).abs() < 1e-9);
+        assert!((p.delta_bytes - (8 * mib) as f64).abs() < 1e-9);
     }
 }

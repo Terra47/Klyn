@@ -1927,7 +1927,7 @@ dependencies = [
 
 [[package]]
 name = "klyn-core"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -1935,7 +1935,7 @@ dependencies = [
 
 [[package]]
 name = "klyn-desktop"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "klyn-core",
  "klyn-platform",
@@ -1955,7 +1955,7 @@ dependencies = [
 
 [[package]]
 name = "klyn-elevation"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "klyn-core",
  "serde",
@@ -1965,7 +1965,7 @@ dependencies = [
 
 [[package]]
 name = "klyn-helper"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "klyn-core",
  "klyn-elevation",
@@ -1975,7 +1975,7 @@ dependencies = [
 
 [[package]]
 name = "klyn-platform"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "klyn-core",
  "serde",
@@ -1984,7 +1984,7 @@ dependencies = [
 
 [[package]]
 name = "klyn-platform-linux"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "klyn-core",
  "klyn-platform",
@@ -1992,7 +1992,7 @@ dependencies = [
 
 [[package]]
 name = "klyn-platform-windows"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "klyn-core",
  "klyn-elevation",
@@ -2005,7 +2005,7 @@ dependencies = [
 
 [[package]]
 name = "klyn-services"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "klyn-core",
  "klyn-platform",
@@ -2016,7 +2016,7 @@ dependencies = [
 
 [[package]]
 name = "klyn-store"
-version = "0.5.3"
+version = "0.6.0"
 dependencies = [
  "klyn-core",
  "rusqlite",

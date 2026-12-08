@@ -782,6 +782,14 @@ export const en: Messages = {
     colWorking: "In RAM",
     colAction: "Action",
     colGrowth: "Growth",
+    leakBadge: "Likely leak · +{{size}}/{{minutes}} min",
+    collecting: "collecting ({{minutes}} min)",
+    collectingWhy:
+      "The leak hint needs 10 minutes of readings. It only counts while Klyn is reading, with this screen open.",
+    stable: "stable",
+    pagingPeak: "Paging peak",
+    pagingPeakWhy:
+      "Highest rate seen since Klyn opened, measured only with this screen open. A high peak means the PC ran short of RAM at that moment.",
     growing: "+{{rate}}/min for {{minutes}} min {{seconds}} s",
     growthRule:
       "Leak hint: private memory rose at least 50 MiB over 10 min or more, steadily (R² ≥ 0.9). It is a hint, not proof: a program may just be loading data. Klyn closes nothing on its own; if you decide to close one, use Performance, which shows what will be affected. Critical Windows processes are protected and can never be ended.",
@@ -1171,6 +1179,8 @@ export const en: Messages = {
     intro:
       "Klyn looks for background programs that Windows often restarts by itself (Xbox, Widgets, Phone Link, old Skype and Edge with no window open) and that have no window right now. You see the list first, tick what you want and confirm. Nothing is ended on its own.",
     look: "See what can be freed",
+    lookPreview: "See what can be freed ({{count}} idle apps · ~{{size}})",
+    lookNone: "See what can be freed (nothing idle right now)",
     loading: "Looking for background programs...",
     applying: "Ending the selected programs...",
     error: "Could not build the list: {{reason}}",

@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import {
   commands,
   type MemoryDetailDto_Deserialize as Detail,
-  type ProcessDto_Serialize as Proc,
+  type ProcessDto_Deserialize as Proc,
+  type ReliefCandidateDto,
 } from "../bindings";
 import { formatBytes, formatNumber } from "../format";
 import { MemoryRing, type RingPiece } from "../components/MemoryRing";
@@ -12,7 +13,8 @@ import { ErrorState, LoadingState } from "../components/ui/states";
 import { useSnapshot } from "../lib/snapshot";
 import { useSmoothedValues } from "../lib/smooth";
 import { useEndProcess } from "../lib/useEndProcess";
-import { Button } from "../components/ui/Button";
+import { MemoryProcessTable } from "../components/MemoryProcessTable";
+import { useFocus } from "../lib/useFocus";
 import { ReliefPanel } from "./ReliefPanel";
 
 type Reading = Detail["standbyBytes"];
@@ -60,6 +62,8 @@ export function MemoryPage() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [procs, setProcs] = useState<Proc[] | null>(null);
+  const [relief, setRelief] = useState<ReliefCandidateDto[] | null>(null);
+  const { focus, setFocus } = useFocus();
 
   const reload = useRef<() => Promise<void>>(async () => {});
   const { ask: askToEnd, dialog: endDialog } = useEndProcess(() => void reload.current());
@@ -68,7 +72,11 @@ export function MemoryPage() {
     let alive = true;
     const load = async () => {
       if (document.hidden) return;
-      const [result, list] = await Promise.all([commands.memoryDetail(), commands.listProcesses()]);
+      const [result, list, candidates] = await Promise.all([
+        commands.memoryDetail(),
+        commands.listProcesses(),
+        commands.memoryReliefCandidates(),
+      ]);
       if (!alive) return;
       if (result.status === "ok") {
         setDetail(result.data);
@@ -76,7 +84,9 @@ export function MemoryPage() {
       } else {
         setError(result.error);
       }
-      if (list.status === "ok") setProcs(list.data);
+      if (list.status === "ok") setProcs(list.data as Proc[]);
+      // A contagem do botão "Liberar memória" vem de uma leitura real feita agora.
+      setRelief(candidates.status === "ok" ? candidates.data : null);
     };
     reload.current = load;
     void load();
@@ -89,16 +99,9 @@ export function MemoryPage() {
 
   const commitPct = detail?.commitPercent ?? null;
   const paging = detail?.pagesInputPerSec.value ?? null;
-  const top = (procs ?? [])
-    .filter((p) => (p.privateBytes ?? p.workingSetBytes) != null)
-    .sort(
-      (a, b) =>
-        (b.privateBytes ?? b.workingSetBytes ?? 0) - (a.privateBytes ?? a.workingSetBytes ?? 0),
-    )
-    .slice(0, 15);
 
   // Anel: em uso = total - disponível; o disponível se divide em cache e livre quando o Windows informa os dois.
-  const total = snapshot?.memory.totalBytes ?? detail?.physicalTotalBytes ?? null;
+  const total = detail?.physicalTotalBytes ?? snapshot?.memory.totalBytes ?? null;
   const avail = detail?.availableBytes ?? null;
   const free = detail?.freeBytes.value ?? null;
   const pieces: RingPiece[] = [];
@@ -121,7 +124,12 @@ export function MemoryPage() {
       pieces.push({ key: "avail", label: t("memory.available"), bytes: avail, tone: "line" });
     }
   }
-  const usedPct = snapshot?.memory.usedPercent.value ?? null;
+  // Um único conjunto de leituras (`detail`) alimenta o anel, o commit e a grade; o fluxo de
+  // amostras do Painel só serve de reserva enquanto a primeira leitura detalhada não chega.
+  const usedPct =
+    total != null && avail != null && total > 0
+      ? ((total - avail) / total) * 100
+      : (snapshot?.memory.usedPercent.value ?? null);
   const [usedShown] = useSmoothedValues([usedPct]);
 
   return (
@@ -193,6 +201,10 @@ export function MemoryPage() {
             <p className="mt-3 max-w-2xl text-sm text-muted">
               {t("memory.commitWhy", { peak: fmt(detail.commitPeakBytes, locale) })}
             </p>
+          </Section>
+
+          <Section title={t("relief.title")}>
+            <ReliefPanel candidates={relief} onDone={() => void reload.current()} />
           </Section>
 
           <Section title={t("memory.detailsTitle")}>
@@ -268,90 +280,42 @@ export function MemoryPage() {
                     )
                   }
                 />
+                <Row
+                  label={t("memory.pagingPeak")}
+                  hint={t("memory.pagingPeakWhy")}
+                  value={
+                    detail.pagesInputPeak == null
+                      ? t("cpu.unavailable")
+                      : `${formatNumber(detail.pagesInputPeak, locale)} ${t("memory.pagesPerSecond")}`
+                  }
+                />
               </div>
             </div>
           </Section>
 
           <Section title={t("memory.processes")}>
-            <p className="mb-3 max-w-2xl text-sm text-muted">{t("memory.processesWhy")}</p>
             {procs === null ? (
               <LoadingState title={t("cpu.waiting")} />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="text-xs text-muted">
-                      <th className="py-1 pr-3 font-medium">{t("memory.colName")}</th>
-                      <th className="py-1 pr-3 text-right font-medium">{t("memory.colPrivate")}</th>
-                      <th className="py-1 pr-3 text-right font-medium">{t("memory.colWorking")}</th>
-                      <th className="py-1 pr-3 font-medium">{t("memory.colGrowth")}</th>
-                      <th className="py-1 text-right font-medium">
-                        <span className="sr-only">{t("memory.colAction")}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {top.map((p) => (
-                      <tr key={p.pid} className="border-t border-border">
-                        <td className="py-2 pr-3">
-                          {p.name} <span className="text-xs text-muted">({p.pid})</span>
-                        </td>
-                        <td className="py-2 pr-3 text-right tabular-nums">
-                          {p.privateBytes == null ? "—" : fmt(p.privateBytes, locale)}
-                        </td>
-                        <td className="py-2 pr-3 text-right tabular-nums">
-                          {p.workingSetBytes == null ? "—" : fmt(p.workingSetBytes, locale)}
-                        </td>
-                        <td className="py-2 pr-3">
-                          {p.growthBytesPerMinute != null && p.growthObservedMinutes != null ? (
-                            <span className="border-b border-text text-xs">
-                              {t("memory.growing", {
-                                rate: fmt(p.growthBytesPerMinute, locale),
-                                minutes: formatNumber(p.growthObservedMinutes, locale),
-                              })}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-muted">—</span>
-                          )}
-                        </td>
-                        <td className="py-2 text-right">
-                          {p.protected ? (
-                            <span
-                              className="px-2 text-xs text-muted"
-                              title={t("performance.protectedWhy")}
-                            >
-                              {t("performance.protected")}
-                            </span>
-                          ) : (
-                            <Button
-                              variant="ghost"
-                              className="px-2 py-1"
-                              aria-label={t("performance.endAria", { name: p.name, pid: p.pid })}
-                              onClick={() => void askToEnd(p.pid)}
-                            >
-                              {t("performance.end")}
-                            </Button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <MemoryProcessTable
+                procs={procs}
+                locale={locale}
+                focusConfig={focus?.config}
+                onFocusConfig={(config) => setFocus((f) => (f ? { ...f, config } : f))}
+                onEnd={(pid) => void askToEnd(pid)}
+                onChanged={() => void reload.current()}
+              />
             )}
-            <p className="mt-3 text-xs text-muted">{t("memory.growthRule")}</p>
           </Section>
 
           {endDialog}
 
-          <Section title={t("relief.title")}>
-            <ReliefPanel onDone={() => void reload.current()} />
-          </Section>
-
-          <Section title={t("memory.explainTitle")}>
-            <p className="max-w-2xl text-sm">{t("memory.explainUsed")}</p>
-            <p className="mt-2 max-w-2xl text-sm">{t("memory.explainNoClean")}</p>
-          </Section>
+          <Disclosure label={t("memory.explainTitle")}>
+            <p className="max-w-2xl">{t("memory.explainUsed")}</p>
+            <p className="mt-2 max-w-2xl">{t("memory.explainNoClean")}</p>
+            <p className="mt-2 max-w-2xl">{t("memory.processesWhy")}</p>
+            <p className="mt-2 max-w-2xl">{t("memory.growthRule")}</p>
+          </Disclosure>
 
           <Disclosure label={t("dashboard.details")}>
             <p>{t("memory.rules")}</p>
