@@ -793,6 +793,14 @@ export const ptBR = {
     colWorking: "Em RAM",
     colAction: "Ação",
     colGrowth: "Crescimento",
+    leakBadge: "Vazamento provável · +{{size}}/{{minutes}} min",
+    collecting: "coletando ({{minutes}} min)",
+    collectingWhy:
+      "O indício de vazamento precisa de 10 minutos de leituras. Só conta enquanto o Klyn está lendo, com esta tela aberta.",
+    stable: "estável",
+    pagingPeak: "Pico de paginação",
+    pagingPeakWhy:
+      "Maior taxa vista desde que o Klyn abriu, medida só com esta tela aberta. Pico alto indica que o PC faltou RAM naquele momento.",
     growing: "+{{rate}}/min há {{minutes}} min {{seconds}} s",
     growthRule:
       "Indício de vazamento: a memória privada subiu pelo menos 50 MiB em 10 min ou mais, de forma estável (R² ≥ 0,9). É um indício, não prova: um programa pode estar só carregando dados. O Klyn não fecha nada sozinho; se decidir fechar, use a tela Desempenho, que mostra o que será afetado. Processos críticos do Windows são protegidos e nunca podem ser encerrados.",
@@ -1187,6 +1195,8 @@ export const ptBR = {
     intro:
       "O Klyn procura programas em segundo plano que o Windows costuma reabrir sozinho (Xbox, Widgets, Phone Link, Skype antigo e o Edge sem nenhuma janela aberta) e que não têm janela agora. Você vê a lista antes, marca o que quiser e confirma. Nada é encerrado sozinho.",
     look: "Ver o que dá para liberar",
+    lookPreview: "Ver o que dá para liberar ({{count}} apps parados · ~{{size}})",
+    lookNone: "Ver o que dá para liberar (nada parado agora)",
     loading: "Procurando programas em segundo plano...",
     applying: "Encerrando os programas marcados...",
     error: "Não foi possível montar a lista: {{reason}}",

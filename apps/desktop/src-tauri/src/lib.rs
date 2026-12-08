@@ -891,6 +891,9 @@ async fn list_processes(
         if let Some(g) = growth.observe(p.pid, now_ms as i64, p.private_bytes.map(|b| b as u64)) {
             p.growth_bytes_per_minute = Some(g.bytes_per_minute);
             p.growth_observed_minutes = Some(g.observed_minutes);
+        } else if let Some(pr) = growth.progress(p.pid) {
+            p.growth_collecting_minutes = Some(pr.span_minutes);
+            p.growth_delta_bytes = Some(pr.delta_bytes);
         }
         p.high_cpu_seconds = diagnostics
             .observe(p.pid, now_ms as i64, p.cpu_percent)
@@ -1168,7 +1171,24 @@ async fn memory_detail() -> Result<MemoryDetailDto, String> {
             _ => None,
         },
     });
-    Ok(MemoryDetailDto::new(detail, assessment))
+    let mut dto = MemoryDetailDto::new(detail, assessment);
+    dto.pages_input_peak = note_paging_peak(dto.pages_input_per_sec.value);
+    Ok(dto)
+}
+
+/// Maior taxa de paginação vista nesta execução (bits de um f64 não negativo mais 1, que ordenam como inteiros; 0 = nenhuma leitura).
+static PAGING_PEAK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Guarda a leitura se for a maior até agora e devolve o pico (`None` enquanto nunca houve leitura).
+fn note_paging_peak(current: Option<f64>) -> Option<f64> {
+    use std::sync::atomic::Ordering::Relaxed;
+    if let Some(v) = current.filter(|v| v.is_finite() && *v >= 0.0) {
+        PAGING_PEAK.fetch_max(v.to_bits() + 1, Relaxed);
+    }
+    match PAGING_PEAK.load(Relaxed) {
+        0 => None,
+        bits => Some(f64::from_bits(bits - 1)),
+    }
 }
 
 /// Últimas ações registradas no diário. Sem diário, a lista vem vazia com o motivo no erro.
@@ -2569,6 +2589,16 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn paging_peak_keeps_the_highest_reading_and_never_invents_one() {
+        assert_eq!(note_paging_peak(None), None);
+        assert_eq!(note_paging_peak(Some(f64::NAN)), None);
+        assert_eq!(note_paging_peak(Some(0.0)), Some(0.0));
+        assert_eq!(note_paging_peak(Some(120.5)), Some(120.5));
+        assert_eq!(note_paging_peak(Some(30.0)), Some(120.5));
+        assert_eq!(note_paging_peak(None), Some(120.5));
+    }
 
     /// Regenera `src/bindings.ts`. O CI roda `git diff --exit-code` depois dos testes, então os
     /// tipos da interface nunca divergem do contrato em Rust.

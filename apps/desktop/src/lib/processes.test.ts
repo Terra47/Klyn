@@ -98,3 +98,31 @@ describe("filtros e grupos", () => {
     expect(sortBy(rows, "memory", "asc").at(-1)?.pid).toBe(5);
   });
 });
+
+import { groupGrowthState, growthState } from "./processes";
+
+describe("coluna Crescimento", () => {
+  const MIB = 1024 * 1024;
+  it("indício, coleta em andamento, estável e sem dado", () => {
+    expect(growthState(mk({ growthBytesPerMinute: 8 * MIB, growthObservedMinutes: 10 })).kind).toBe(
+      "leak",
+    );
+    expect(growthState(mk({ growthCollectingMinutes: 4, growthDeltaBytes: 8 * MIB }))).toEqual({
+      kind: "collecting",
+      minutes: 4,
+    });
+    expect(growthState(mk({ growthCollectingMinutes: 12, growthDeltaBytes: 2 * MIB }))).toEqual({
+      kind: "delta",
+      bytes: 2 * MIB,
+    });
+    expect(growthState(mk({})).kind).toBe("none");
+  });
+
+  it("um filho com indício sobe para a linha do app", () => {
+    const g = groupGrowthState([
+      mk({ pid: 1, growthCollectingMinutes: 3 }),
+      mk({ pid: 2, growthBytesPerMinute: 5 * MIB, growthObservedMinutes: 11 }),
+    ]);
+    expect(g).toEqual({ kind: "leak", bytesPerMinute: 5 * MIB, minutes: 11 });
+  });
+});

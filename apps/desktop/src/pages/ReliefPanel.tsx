@@ -21,7 +21,14 @@ type Phase =
  * janela aberta, de uma lista fechada do núcleo. Nada é marcado à força: o Edge começa desmarcado.
  * Depois de encerrar, mostra a memória realmente liberada (medida), sem número inventado.
  */
-export function ReliefPanel({ onDone }: { onDone: () => void }) {
+export function ReliefPanel({
+  onDone,
+  candidates,
+}: {
+  onDone: () => void;
+  /** Leitura de agora dos candidatos (só para mostrar a contagem no botão); `null` se ainda não veio. */
+  candidates?: readonly ReliefCandidateDto[] | null;
+}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
@@ -64,7 +71,17 @@ export function ReliefPanel({ onDone }: { onDone: () => void }) {
       {(phase.kind === "idle" || phase.kind === "done" || phase.kind === "error") && (
         <div>
           <Button variant="secondary" onClick={() => void look()}>
-            {t("relief.look")}
+            {candidates == null
+              ? t("relief.look")
+              : candidates.length === 0
+                ? t("relief.lookNone")
+                : t("relief.lookPreview", {
+                    count: candidates.length,
+                    size: formatBytes(
+                      candidates.reduce((sum, c) => sum + (c.privateBytes ?? 0), 0),
+                      locale,
+                    ),
+                  })}
           </Button>
         </div>
       )}

@@ -191,6 +191,10 @@ pub struct ProcessDto {
     pub growth_bytes_per_minute: Option<f64>,
     /// Quantos minutos de leituras sustentam esse indício.
     pub growth_observed_minutes: Option<f64>,
+    /// Minutos de leitura já coletados para o indício de vazamento (quando ainda não há indício).
+    pub growth_collecting_minutes: Option<f64>,
+    /// Variação da memória privada nesse período, em bytes (pode ser negativa).
+    pub growth_delta_bytes: Option<f64>,
     pub threads: Option<u32>,
     /// Tempo de CPU acumulado, em unidades de 100 ns (a interface não o mostra; o percentual vem do Rust).
     #[serde(skip)]
@@ -233,6 +237,8 @@ impl From<ProcessInfo> for ProcessDto {
             private_bytes: private.map(|b| b as f64),
             growth_bytes_per_minute: None,
             growth_observed_minutes: None,
+            growth_collecting_minutes: None,
+            growth_delta_bytes: None,
             threads,
             cpu_time_100ns: cpu_time,
             cpu_percent: None,
@@ -378,6 +384,9 @@ pub struct MemoryDetailDto {
     pub commit_percent: Option<f64>,
     pub available_percent: Option<f64>,
     pub source: String,
+    /// Maior taxa de paginação (páginas lidas do disco por segundo) vista desde que o Klyn abriu,
+    /// só enquanto a tela Memória estava aberta.
+    pub pages_input_peak: Option<f64>,
 }
 
 impl MemoryDetailDto {
@@ -423,6 +432,7 @@ impl MemoryDetailDto {
             commit_percent: a.commit_percent,
             available_percent: a.available_percent,
             source: d.source,
+            pages_input_peak: None,
         }
     }
 }

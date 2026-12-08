@@ -61,6 +61,8 @@ export type ProcessGroup = {
   /** Nome mostrado (o do primeiro processo, com a grafia original). */
   name: string;
   members: Process[];
+  /** Soma da memória privada (a que o processo não compartilha). `null` se nenhum respondeu. */
+  privateBytes: number | null;
   /** Soma da memória, sem contar processos que o Windows negou. `null` se nenhum respondeu. */
   workingSetBytes: number | null;
   cpuPercent: number | null;
@@ -85,10 +87,63 @@ export function groupProcesses(rows: readonly Process[]): ProcessGroup[] {
     key,
     name: members[0]?.name ?? key,
     members,
+    privateBytes: sum(members.map((m) => m.privateBytes)),
     workingSetBytes: sum(members.map((m) => m.workingSetBytes)),
     cpuPercent: sum(members.map((m) => m.cpuPercent)),
     threads: sum(members.map((m) => m.threads)),
   }));
+}
+
+/** Estado da coluna "Crescimento" de um processo (indício de vazamento por PID). */
+export type GrowthState =
+  | { kind: "leak"; bytesPerMinute: number; minutes: number }
+  | { kind: "collecting"; minutes: number }
+  | { kind: "delta"; bytes: number }
+  | { kind: "none" };
+
+/** Abaixo disto a variação em 10 min é chamada de "estável" (ruído normal de um programa). */
+export const STABLE_DELTA_BYTES = 5 * 1024 * 1024;
+/** Janela do critério de vazamento, em minutos (a mesma do núcleo). */
+export const GROWTH_WINDOW_MINUTES = 10;
+
+export function growthState(p: Process): GrowthState {
+  if (p.growthBytesPerMinute != null && p.growthObservedMinutes != null) {
+    return {
+      kind: "leak",
+      bytesPerMinute: p.growthBytesPerMinute,
+      minutes: p.growthObservedMinutes,
+    };
+  }
+  const span = p.growthCollectingMinutes;
+  if (span == null) return { kind: "none" };
+  if (span < GROWTH_WINDOW_MINUTES) return { kind: "collecting", minutes: span };
+  return { kind: "delta", bytes: p.growthDeltaBytes ?? 0 };
+}
+
+/** Estado do grupo: um filho com indício sobe para a linha do app; senão resume o andamento. */
+export function groupGrowthState(members: readonly Process[]): GrowthState {
+  const states = members.map(growthState);
+  const leaks = states.filter(
+    (s): s is Extract<GrowthState, { kind: "leak" }> => s.kind === "leak",
+  );
+  if (leaks.length) {
+    return {
+      kind: "leak",
+      bytesPerMinute: leaks.reduce((a, s) => a + s.bytesPerMinute, 0),
+      minutes: Math.max(...leaks.map((s) => s.minutes)),
+    };
+  }
+  const collecting = states.filter(
+    (s): s is Extract<GrowthState, { kind: "collecting" }> => s.kind === "collecting",
+  );
+  if (collecting.length) {
+    return { kind: "collecting", minutes: Math.min(...collecting.map((s) => s.minutes)) };
+  }
+  const deltas = states.filter(
+    (s): s is Extract<GrowthState, { kind: "delta" }> => s.kind === "delta",
+  );
+  if (deltas.length) return { kind: "delta", bytes: deltas.reduce((a, s) => a + s.bytes, 0) };
+  return { kind: "none" };
 }
 
 type Sortable = {

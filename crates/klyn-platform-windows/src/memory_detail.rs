@@ -231,7 +231,7 @@ impl MemoryDetailSource for WindowsMemoryDetail {
             free_bytes: free,
             compressed_bytes: compressed,
             pages_input_per_sec: paging,
-            source: "GetPerformanceInfo + PDH \\Memory (alternativa: kernel)".into(),
+            source: "GetPerformanceInfo + PDH \\Memory (alternativa: NtQuerySystemInformation, em modo usuário)".into(),
         })
     }
 }
