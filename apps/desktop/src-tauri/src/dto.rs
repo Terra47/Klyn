@@ -1483,6 +1483,8 @@ pub struct ScanReportDto {
     pub by_kind: Vec<ScanKindDto>,
     pub big_files: Vec<FileHitDto>,
     pub big_folders: Vec<ScanFolderDto>,
+    /// Pastas logo abaixo da raiz varrida, com o tamanho total de cada uma.
+    pub top_folders: Vec<ScanFolderDto>,
     pub old_files: Vec<FileHitDto>,
     pub duplicates: Vec<ScanDuplicateDto>,
     pub unreadable_dirs: f64,

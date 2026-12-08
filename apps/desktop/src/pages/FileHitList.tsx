@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/Button";
 import { Checkbox } from "../components/ui/Checkbox";
+import { commands } from "../bindings";
+import { useToast } from "../components/ui/Toast";
 import { useFileCleanup } from "../lib/useFileCleanup";
 import { formatBytes } from "../format";
 
@@ -26,6 +28,7 @@ export function formatDate(ms: number | null | undefined, locale: string): strin
 export function FileHitList({ hits, onCleaned }: { hits: Hit[]; onCleaned: () => void }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
+  const toast = useToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const cleanup = useFileCleanup(() => {
     setSelected(new Set());
@@ -83,6 +86,18 @@ export function FileHitList({ hits, onCleaned }: { hits: Hit[]; onCleaned: () =>
                 {h.blocked ? ` · ${t(`search.blocked.${h.blocked}`)}` : ""}
               </p>
             </div>
+            <Button
+              variant="ghost"
+              className="shrink-0 px-2 py-1 text-xs"
+              aria-label={t("search.openFolderAria", { path: h.path })}
+              onClick={() =>
+                void commands.openItemFolder(h.path).then((r) => {
+                  if (r.status === "error") toast("failure", r.error);
+                })
+              }
+            >
+              {t("search.openFolder")}
+            </Button>
             <span className="shrink-0 text-sm tabular-nums">
               {formatBytes(h.sizeBytes ?? 0, locale)}
             </span>

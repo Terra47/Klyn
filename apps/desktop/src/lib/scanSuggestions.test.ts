@@ -28,6 +28,20 @@ describe("scanSuggestions", () => {
     expect(out.map((s) => s.id)).toEqual(["installers", "old"]);
   });
 
+  it("cada sugestão de arquivos abre a lista já filtrada pelo seu tipo", () => {
+    const out = scanSuggestions({
+      ...base,
+      kinds: [
+        { kind: "installer", bytes: 900 * MB },
+        { kind: "log", bytes: 400 * MB },
+      ],
+    });
+    expect(out.map((s) => [s.id, s.kind])).toEqual([
+      ["installers", "installer"],
+      ["logs", "log"],
+    ]);
+  });
+
   it("marks reviewed-by-hand groups as medium risk and clutter as low", () => {
     const out = scanSuggestions({
       ...base,

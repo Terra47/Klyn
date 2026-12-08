@@ -16,6 +16,8 @@ export type Suggestion = {
   risk: "low" | "medium";
   /** Aba de resultados onde o usuário vê e escolhe os itens. */
   view: "duplicates" | "old" | "files";
+  /** Tipo de arquivo que a lista aberta já vem filtrando (só na aba de arquivos). */
+  kind?: string;
 };
 
 const MB = 1024 * 1024;
@@ -40,16 +42,34 @@ export function scanSuggestions(f: ScanFacts): Suggestion[] {
     out.push({ id: "old", bytes: f.oldBytes, count: f.oldCount, risk: "medium", view: "old" });
   }
   if (bytes("installer") >= 500 * MB) {
-    out.push({ id: "installers", bytes: bytes("installer"), risk: "low", view: "files" });
+    out.push({
+      id: "installers",
+      bytes: bytes("installer"),
+      risk: "low",
+      view: "files",
+      kind: "installer",
+    });
   }
   if (bytes("diskImage") >= 1024 * MB) {
-    out.push({ id: "diskImages", bytes: bytes("diskImage"), risk: "low", view: "files" });
+    out.push({
+      id: "diskImages",
+      bytes: bytes("diskImage"),
+      risk: "low",
+      view: "files",
+      kind: "diskImage",
+    });
   }
   if (bytes("log") >= 200 * MB) {
-    out.push({ id: "logs", bytes: bytes("log"), risk: "low", view: "files" });
+    out.push({ id: "logs", bytes: bytes("log"), risk: "low", view: "files", kind: "log" });
   }
   if (bytes("archive") >= 1024 * MB) {
-    out.push({ id: "archives", bytes: bytes("archive"), risk: "low", view: "files" });
+    out.push({
+      id: "archives",
+      bytes: bytes("archive"),
+      risk: "low",
+      view: "files",
+      kind: "archive",
+    });
   }
   return out.sort((a, b) => b.bytes - a.bytes);
 }
