@@ -698,6 +698,17 @@ export const ptBR = {
     },
   },
   apps: {
+    tag: { driver: "Driver", system: "Componente do sistema", xbox: "Componente Xbox" },
+    tagNote: {
+      driver:
+        "Parece um driver ou software de equipamento. Remover pode afetar vídeo, som, rede ou o desempenho do equipamento.",
+      system:
+        "Parece um componente que outros programas usam. Remover pode impedir que eles abram.",
+      xbox: "Faz parte do ecossistema Xbox. Remover pode afetar jogos, entrada na conta e a Xbox Game Bar.",
+    },
+    noSize: "não informado",
+    noSizeNote:
+      "O instalador ou o pacote não informou o tamanho. O Klyn não estima sem medir a pasta, então o tamanho não entra na soma.",
     summary: "{{count}} aplicativos · cerca de {{size}} no total",
     filter: "Tipo",
     filters: { all: "Todos", win32: "Programas", msix: "Da loja" },

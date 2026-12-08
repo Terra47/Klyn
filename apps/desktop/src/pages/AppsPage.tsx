@@ -14,6 +14,7 @@ import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { Select } from "../components/ui/Select";
 import { formatBytes, formatCount } from "../format";
 import { PageTitle } from "../components/ui/Page";
+import { appTag } from "../lib/appTags";
 
 export function AppsPage() {
   const { t, i18n } = useTranslation();
@@ -22,7 +23,7 @@ export function AppsPage() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "win32" | "msix">("all");
-  const [sort, setSort] = useState("name");
+  const [sort, setSort] = useState("size");
   const toast = useToast();
   const [pending, setPending] = useState<UninstallReviewDto | null>(null);
   const [target, setTarget] = useState<App | null>(null);
@@ -177,6 +178,14 @@ export function AppsPage() {
                         {[a.publisher, a.version, t(`apps.kind.${a.kind}`)]
                           .filter(Boolean)
                           .join(" · ")}
+                        {appTag(a) && (
+                          <span
+                            className="ml-2 rounded border border-border px-1.5 py-0.5 text-text"
+                            title={t(`apps.tagNote.${appTag(a)}`)}
+                          >
+                            {t(`apps.tag.${appTag(a)}`)}
+                          </span>
+                        )}
                       </p>
                       {a.installLocation && (
                         <p
@@ -187,10 +196,12 @@ export function AppsPage() {
                         </p>
                       )}
                     </div>
-                    <p className="hidden text-right text-sm tabular-nums text-muted min-[900px]:block">
-                      {a.estimatedSizeBytes == null
-                        ? "—"
-                        : formatBytes(a.estimatedSizeBytes, locale)}
+                    <p className="hidden text-right text-xs tabular-nums text-muted min-[900px]:block">
+                      {a.estimatedSizeBytes == null ? (
+                        <span title={t("apps.noSizeNote")}>{t("apps.noSize")}</span>
+                      ) : (
+                        formatBytes(a.estimatedSizeBytes, locale)
+                      )}
                     </p>
                     <Button
                       variant="secondary"

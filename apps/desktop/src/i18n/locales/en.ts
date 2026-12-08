@@ -690,6 +690,16 @@ export const en: Messages = {
     },
   },
   apps: {
+    tag: { driver: "Driver", system: "System component", xbox: "Xbox component" },
+    tagNote: {
+      driver:
+        "Looks like a driver or hardware software. Removing it can affect video, sound, network or device performance.",
+      system: "Looks like a component other programs use. Removing it can stop them from opening.",
+      xbox: "Part of the Xbox ecosystem. Removing it can affect games, sign-in and the Xbox Game Bar.",
+    },
+    noSize: "not reported",
+    noSizeNote:
+      "The installer or package did not report a size. Klyn does not estimate without measuring the folder, so it is left out of the total.",
     summary: "{{count}} apps · about {{size}} in total",
     filter: "Type",
     filters: { all: "All", win32: "Programs", msix: "Store" },

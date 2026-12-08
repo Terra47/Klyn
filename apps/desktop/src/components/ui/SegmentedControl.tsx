@@ -55,7 +55,7 @@ export function SegmentedControl<T extends string>({
             title={iconOnly ? o.label : undefined}
             tabIndex={checked ? 0 : -1}
             onClick={() => onValueChange(o.value)}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-sm px-3 py-1.5 text-sm transition-colors ${
+            className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-sm px-3 py-1.5 text-sm transition-colors ${
               checked ? "bg-surface-2 text-text" : "text-muted hover:text-text"
             }`}
           >
