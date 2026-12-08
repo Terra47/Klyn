@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type ProcessDto_Deserialize as Process } from "../bindings";
-import { Button } from "../components/ui/Button";
 import { Column, DataTable, type Sort } from "../components/ui/DataTable";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { Switch } from "../components/ui/Switch";
@@ -21,6 +20,8 @@ import {
   type SortKey,
 } from "../lib/processes";
 import { useFocus } from "../lib/useFocus";
+import { useProcessActions } from "../lib/useProcessActions";
+import { ProcessMenu } from "../components/ProcessMenu";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { PageTitle } from "../components/ui/Page";
 import { LineChart } from "../components/ui/LineChart";
@@ -90,7 +91,8 @@ export function PerformancePage() {
   const [grouped, setGrouped] = useState<boolean>(() => savedGroup());
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [sort, setSort] = useState(DEFAULT_SORT);
-  const { focus } = useFocus();
+  const { focus, setFocus } = useFocus();
+  const [menuKey, setMenuKey] = useState<string | null>(null);
   const { history } = useSnapshot();
   const [win, setWin] = useState<ChartWindow>(() => savedWindow());
   const seconds = CHART_WINDOWS[win],
@@ -120,6 +122,11 @@ export function PerformancePage() {
   }, [load]);
 
   const { ask: askToEnd, dialog: endDialog } = useEndProcess(() => void load());
+  const actions = useProcessActions(
+    focus?.config,
+    (config) => setFocus((f) => (f ? { ...f, config } : f)),
+    () => void load(),
+  );
 
   const dash = "—";
   const focusNames = useMemo(
@@ -201,6 +208,14 @@ export function PerformancePage() {
         return (
           <span title={p.path ?? undefined} className={isHighMemory(p) ? "font-semibold" : ""}>
             {p.name}
+            {p.frozen && (
+              <span className="ml-2 text-xs text-muted">{t("performance.actions.frozenTag")}</span>
+            )}
+            {p.efficiency && (
+              <span className="ml-2 text-xs text-muted">
+                {t("performance.actions.efficiencyTag")}
+              </span>
+            )}
             {p.highCpuSeconds != null && (
               <span className="ml-2 text-xs text-muted" title={t("performance.highCpuRule")}>
                 {t("performance.highCpu", {
@@ -268,19 +283,17 @@ export function PerformancePage() {
       cell: (r) => {
         if (r.kind === "group") return null;
         const p = r.p;
-        return p.protected ? (
-          <span className="px-2 text-xs text-muted" title={t("performance.protectedWhy")}>
-            {t("performance.protected")}
-          </span>
-        ) : (
-          <Button
-            variant="ghost"
-            className="px-2 py-1"
-            aria-label={t("performance.endAria", { name: p.name, pid: p.pid })}
-            onClick={() => void askToEnd(p.pid)}
-          >
-            {t("performance.end")}
-          </Button>
+        const k = String(p.pid);
+        return (
+          <ProcessMenu
+            p={p}
+            open={menuKey === k}
+            onOpenChange={(o) => setMenuKey(o ? k : null)}
+            focusConfig={focus?.config}
+            onAction={actions.run}
+            onFocusList={actions.toggleFocusList}
+            onEnd={(x) => void askToEnd(x.pid)}
+          />
         );
       },
     },
@@ -409,11 +422,15 @@ export function PerformancePage() {
           sort={tableSort}
           onSortChange={onSort}
           presorted
+          onRowActivate={(r) => {
+            if (r.kind === "proc") setMenuKey(String(r.p.pid));
+          }}
           height={480}
         />
       )}
 
       {endDialog}
+      {actions.dialog}
 
       <p className="text-xs text-muted">
         {t("performance.criterion", { limit: formatBytes(HIGH_MEMORY_BYTES, locale) })}

@@ -10,6 +10,8 @@ const p = (over: Partial<Process>): Process => ({
   threads: 1,
   partlyDenied: false,
   protected: false,
+  frozen: false,
+  efficiency: false,
   ...over,
 });
 

@@ -120,6 +120,7 @@ mod windows_impl {
                     "open" => show_main(app),
                     "quit" => {
                         crate::focus::shutdown(app);
+                        crate::procactions::shutdown(app);
                         app.exit(0)
                     }
                     _ => {}

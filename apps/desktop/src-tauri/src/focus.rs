@@ -392,7 +392,7 @@ pub fn tick(store: &Store, state: &FocusState) -> bool {
 /// Evento para a interface atualizar o botão e o resumo.
 pub const CHANGED_EVENT: &str = "klyn-focus-changed";
 
-fn with_store<T>(
+pub(crate) fn with_store<T>(
     journal: &JournalState,
     f: impl FnOnce(&Store) -> Result<T, String>,
 ) -> Result<T, String> {

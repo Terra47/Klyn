@@ -135,3 +135,6 @@ pub use temperature::WindowsTemperature;
 
 #[cfg(windows)]
 pub mod focus;
+
+#[cfg(windows)]
+pub mod procctl;

@@ -4,6 +4,7 @@ mod auto_clean;
 mod dto;
 mod focus;
 mod platform;
+mod procactions;
 mod tray;
 
 use dto::{
@@ -163,6 +164,7 @@ fn hide_to_tray(
 #[specta::specta]
 fn quit_app(app: tauri::AppHandle) {
     focus::shutdown(&app);
+    procactions::shutdown(&app);
     app.exit(0);
 }
 
@@ -859,7 +861,10 @@ fn change_service(
 /// Lista os processos agora. A coleta roda fora da thread de interface.
 #[tauri::command]
 #[specta::specta]
-async fn list_processes(cpu: State<'_, ProcessCpu>) -> Result<Vec<ProcessDto>, String> {
+async fn list_processes(
+    cpu: State<'_, ProcessCpu>,
+    acts: State<'_, procactions::ProcActions>,
+) -> Result<Vec<ProcessDto>, String> {
     let list = tauri::async_runtime::spawn_blocking(|| platform::process_source().processes())
         .await
         .map_err(|e| e.to_string())?
@@ -890,6 +895,7 @@ async fn list_processes(cpu: State<'_, ProcessCpu>) -> Result<Vec<ProcessDto>, S
             .observe(p.pid, now_ms as i64, p.cpu_percent)
             .map(|s| ((now_ms as i64 - s.since_ms) / 1000) as u32);
     }
+    acts.mark(&mut dtos);
     let alive: Vec<u32> = dtos.iter().map(|p| p.pid).collect();
     tracker.retain_alive(&alive);
     diagnostics.retain_alive(&alive);
@@ -2461,6 +2467,7 @@ fn builder() -> Builder<tauri::Wry> {
         focus::focus_set_config,
         focus::focus_start,
         focus::focus_stop,
+        procactions::process_action,
         open_item_folder
     ])
 }
@@ -2515,6 +2522,7 @@ pub fn run() {
         })
         .manage(Plans::default())
         .manage(focus::FocusState::default())
+        .manage(procactions::ProcActions::default())
         .manage(ProcessCpu::default())
         .manage(StorageScan::default())
         .manage(FileSearch::default())
@@ -2544,6 +2552,7 @@ pub fn run() {
                 .unwrap_or_default();
             app.manage(QuarantineDir(qdir));
             focus::boot(app.handle());
+            procactions::boot(app.handle());
             Ok(())
         })
         .run(tauri::generate_context!());

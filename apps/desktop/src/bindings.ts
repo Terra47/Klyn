@@ -162,6 +162,8 @@ export const commands = {
 	focusSetConfig: (input: FocusConfigDto) => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_set_config", { input })),
 	focusStart: () => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_start")),
 	focusStop: () => typedError<FocusSummaryDto_Serialize, string>(__TAURI_INVOKE("focus_stop")),
+	/**  Executa uma ação do menu. `confirmed` só vale para congelar (a interface mostra a confirmação). */
+	processAction: (pid: number, name: string, action: ProcessActionKind, confirmed: boolean) => typedError<null, string>(__TAURI_INVOKE("process_action", { pid, name, action, confirmed })),
 	/**
 	 *  Abre no Explorer a pasta onde um item estava (só a pasta, nunca o item). Usado pelo pop-up
 	 *  de restauração da Atividade recente.
@@ -952,6 +954,8 @@ export type PressureReasonDto = {
 	threshold: number | null,
 };
 
+export type ProcessActionKind = "efficiencyOn" | "efficiencyOff" | "freeze" | "resume" | "openLocation";
+
 /**  Um processo da lista. Campos que o sistema negou ficam `None`, com o motivo em `denied`. */
 export type ProcessDto = ProcessDto_Serialize | ProcessDto_Deserialize;
 
@@ -980,6 +984,10 @@ export type ProcessDto_Deserialize = {
 	partlyDenied: boolean,
 	/**  Processo essencial do sistema: a interface não oferece encerrá-lo e o núcleo recusa mesmo assim. */
 	protected: boolean,
+	/**  O Klyn congelou este processo (suspendeu as threads) e ainda não o retomou. */
+	frozen: boolean,
+	/**  O Klyn pôs este processo em Modo de Eficiência (prioridade baixa + EcoQoS). */
+	efficiency: boolean,
 };
 
 /**  Um processo da lista. Campos que o sistema negou ficam `None`, com o motivo em `denied`. */
@@ -1007,6 +1015,10 @@ export type ProcessDto_Serialize = {
 	partlyDenied: boolean,
 	/**  Processo essencial do sistema: a interface não oferece encerrá-lo e o núcleo recusa mesmo assim. */
 	protected: boolean,
+	/**  O Klyn congelou este processo (suspendeu as threads) e ainda não o retomou. */
+	frozen: boolean,
+	/**  O Klyn pôs este processo em Modo de Eficiência (prioridade baixa + EcoQoS). */
+	efficiency: boolean,
 };
 
 /**  Resultado de apagar de vez itens da quarentena. */
