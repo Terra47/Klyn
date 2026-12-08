@@ -1354,9 +1354,18 @@ fn auto_clean_dto(store: &Store) -> AutoCleanDto {
         every: cfg.every.code().to_owned(),
         hour: f64::from(cfg.hour),
         min_age_days: f64::from(cfg.min_age_days),
-        categories: cfg.categories,
+        categories: cfg.categories.clone(),
         allowed_categories: ALLOWED_CATEGORIES.iter().map(|c| (*c).to_owned()).collect(),
         age_choices: MIN_AGE_CHOICES.iter().map(|d| f64::from(*d)).collect(),
+        custom: cfg.custom,
+        ages: cfg
+            .ages
+            .iter()
+            .map(|(c, d)| crate::dto::AutoCleanAgeDto {
+                category: c.clone(),
+                days: f64::from(*d),
+            })
+            .collect(),
         task_installed: task_installed(),
         supported: cfg!(windows),
         last: auto_clean::load_last(store).map(Into::into),
@@ -1390,6 +1399,12 @@ async fn auto_clean_set(
         hour: input.hour.clamp(0.0, 23.0) as u8,
         min_age_days: input.min_age_days.max(0.0) as u32,
         categories: input.categories,
+        custom: input.custom,
+        ages: input
+            .ages
+            .into_iter()
+            .map(|a| (a.category, a.days.max(0.0) as u32))
+            .collect(),
     }
     .sanitized();
     if cfg.enabled && cfg.categories.is_empty() {
@@ -1438,7 +1453,7 @@ async fn auto_clean_preview(
             &cfg.categories,
             &env_var,
             now_ms() as u64,
-            cfg.min_age_days,
+            &|c| cfg.age_for(c),
         )
         .into_iter()
         .map(|s| AutoCleanPreviewDto {
@@ -2036,6 +2051,9 @@ async fn cleanup_run_elevated(
 async fn cleanup_run(
     category: String,
     paths: Vec<String>,
+    // Destino escolhido no pop-up de "Ver itens" (`quarantine` ou `permanent`). Sem valor,
+    // vale o destino das Configurações.
+    destination_override: Option<String>,
     plans: State<'_, Plans>,
     journal: State<'_, JournalState>,
     qdir: State<'_, QuarantineDir>,
@@ -2047,7 +2065,11 @@ async fn cleanup_run(
     let store = guard
         .as_mut()
         .map_err(|e| format!("diário indisponível; nada foi limpo ({e})"))?;
-    let destination = read_destination(store)?;
+    let destination = match destination_override.as_deref() {
+        Some("permanent") => klyn_core::cleanup::CleanupDestination::Permanent,
+        Some(_) => klyn_core::cleanup::CleanupDestination::Quarantine,
+        None => read_destination(store)?,
+    };
     let permanent = destination == klyn_core::cleanup::CleanupDestination::Permanent;
     let recycle = destination == klyn_core::cleanup::CleanupDestination::Recycle;
     if !permanent && !recycle && qdir.0.is_empty() {

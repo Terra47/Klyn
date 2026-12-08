@@ -1,0 +1,117 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import type { Dispatch, SetStateAction } from "react";
+import { useTranslation } from "react-i18next";
+import type { CleanupCandidateDto as Candidate } from "../bindings";
+import { Button } from "../components/ui/Button";
+import { Checkbox } from "../components/ui/Checkbox";
+import { formatBytes } from "../format";
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  name: string;
+  items: Candidate[] | null;
+  selected: Set<string>;
+  setSelected: Dispatch<SetStateAction<Set<string>>>;
+  needsElevation: boolean;
+  /** Exclusão permanente ligada nas Configurações (as pastas do sistema só aceitam esse destino). */
+  permanentSetting: boolean;
+  onReview: (destination: "quarantine" | "permanent") => void;
+};
+
+/** Pop-up de "Ver itens": escolher o que limpar e para onde vai. Nada acontece sem a revisão. */
+export function CleanupItemsDialog({
+  open,
+  onClose,
+  name,
+  items,
+  selected,
+  setSelected,
+  needsElevation,
+  permanentSetting,
+  onReview,
+}: Props) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language;
+  const all = items !== null && items.length > 0 && items.every((i) => selected.has(i.path));
+  const blocked = needsElevation && !permanentSetting;
+  return (
+    <Dialog.Root open={open} onOpenChange={(v) => !v && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[36rem] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg border border-border bg-surface p-6 shadow-[var(--shadow-md)]">
+          <Dialog.Title className="text-lg font-semibold">{name}</Dialog.Title>
+          <Dialog.Description className="mt-1 text-sm text-muted">
+            {t("storage.cleanup.dialogHint")}
+          </Dialog.Description>
+          {items === null ? (
+            <p className="mt-4 text-sm text-muted">{t("cpu.waiting")}</p>
+          ) : items.length === 0 ? (
+            <p className="mt-4 text-sm text-muted">{t("storage.cleanup.noItems")}</p>
+          ) : (
+            <>
+              <div className="mt-4 border-b border-border pb-3">
+                <Checkbox
+                  label={t("storage.cleanup.selectAll", { count: items.length })}
+                  checked={all}
+                  disabled={blocked}
+                  onCheckedChange={(v) =>
+                    setSelected(v ? new Set(items.map((i) => i.path)) : new Set())
+                  }
+                />
+              </div>
+              <ul className="mt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+                {items.map((i) => (
+                  <li key={i.path}>
+                    <Checkbox
+                      label={`${i.name}${i.isDir ? " \\" : ""} · ${formatBytes(i.bytes ?? 0, locale)}`}
+                      checked={selected.has(i.path)}
+                      disabled={blocked}
+                      onCheckedChange={(v) =>
+                        setSelected((prev) => {
+                          const next = new Set(prev);
+                          if (v) next.add(i.path);
+                          else next.delete(i.path);
+                          return next;
+                        })
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+              {blocked && (
+                <p className="mt-3 text-xs text-muted">{t("storage.cleanup.needsPermanent")}</p>
+              )}
+            </>
+          )}
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
+            <Button variant="secondary" onClick={onClose}>
+              {t("storage.cleanup.cancel")}
+            </Button>
+            {needsElevation ? (
+              <Button
+                disabled={blocked || selected.size === 0}
+                onClick={() => onReview("permanent")}
+              >
+                {t("storage.cleanup.review", { count: selected.size })}
+              </Button>
+            ) : (
+              <>
+                <Button disabled={selected.size === 0} onClick={() => onReview("quarantine")}>
+                  {t("storage.cleanup.toQuarantine", { count: selected.size })}
+                </Button>
+                <Button
+                  variant="danger"
+                  disabled={selected.size === 0}
+                  onClick={() => onReview("permanent")}
+                >
+                  {t("storage.cleanup.cleanPermanent", { count: selected.size })}
+                </Button>
+              </>
+            )}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

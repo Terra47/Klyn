@@ -66,6 +66,8 @@ pub fn measure_all(
 ) -> Vec<CategoryUsage> {
     CATEGORIES
         .iter()
+        // Downloads é pasta pessoal: só a limpeza automática (opt-in) a usa.
+        .filter(|c| c.id != klyn_core::cleanup::DOWNLOADS)
         .map(|c| measure_category(scanner, c, env, cancel))
         .collect()
 }

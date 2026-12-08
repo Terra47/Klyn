@@ -15,9 +15,9 @@ import {
   type VolumeDto_Serialize as Volume,
 } from "../bindings";
 import { Button } from "../components/ui/Button";
-import { Checkbox } from "../components/ui/Checkbox";
 import { PlanPreview } from "../components/ui/PlanPreview";
 import { useToast } from "../components/ui/Toast";
+import { CleanupItemsDialog } from "./CleanupItemsDialog";
 import { QuarantineList } from "./QuarantineList";
 import { ResiduesPanel } from "./ResiduesPanel";
 import { formatBytes, formatNumber, formatCount } from "../format";
@@ -79,6 +79,7 @@ export function StoragePage() {
     category: string;
     paths: string[];
     rows: ReviewRow[];
+    destination: string;
   } | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [destination, setDestination] = useState("quarantine");
@@ -142,21 +143,23 @@ export function StoragePage() {
     if (list.status === "ok") setItems(list.data);
   }, []);
 
-  const startReview = async (category: string) => {
+  const startReview = async (category: string, dest: string) => {
     const paths = [...selected];
     const r = await commands.cleanupReview(category, paths);
-    if (r.status === "ok") setReview({ category, paths, rows: r.data });
-    else setError(r.error);
+    if (r.status === "ok") {
+      setOpen(null);
+      setReview({ category, paths, rows: r.data, destination: dest });
+    } else setError(r.error);
   };
 
   const confirmClean = async () => {
     if (!review) return;
-    const { category, paths } = review;
+    const { category, paths, destination: dest } = review;
     setReview(null);
     const elevated = categories?.find((c) => c.id === category)?.needsElevation ?? false;
     const r = elevated
       ? await commands.cleanupRunElevated(category, paths)
-      : await commands.cleanupRun(category, paths);
+      : await commands.cleanupRun(category, paths, dest);
     if (r.status === "error") {
       toast("failure", t("storage.cleanup.runFailed", { reason: r.error }));
       return;
@@ -167,7 +170,7 @@ export function StoragePage() {
     const bad = r.data.items.length - ok;
     toast(
       bad === 0 ? "success" : ok === 0 ? "failure" : "partial",
-      t(`storage.cleanup.result.${destination}`, { ok, bad }) +
+      t(`storage.cleanup.result.${dest}`, { ok, bad }) +
         (r.data.journaled ? "" : ` ${t("storage.cleanup.notJournaled")}`),
     );
     setSelected(new Set());
@@ -285,50 +288,17 @@ export function StoragePage() {
                         : t("storage.cleanup.showItems")}
                     </Button>
                   )}
-                  {open === c.id && (
-                    <div className="mt-1 border-l border-border pl-4">
-                      {items === null ? (
-                        <p className="text-xs text-muted">{t("cpu.waiting")}</p>
-                      ) : items.length === 0 ? (
-                        <p className="text-xs text-muted">{t("storage.cleanup.noItems")}</p>
-                      ) : (
-                        <>
-                          <ul className="flex flex-col gap-2">
-                            {items.map((i) => (
-                              <li key={i.path} className="flex items-center justify-between gap-3">
-                                <Checkbox
-                                  label={`${i.name}${i.isDir ? " \\" : ""} · ${formatBytes(i.bytes ?? 0, locale)}`}
-                                  checked={selected.has(i.path)}
-                                  onCheckedChange={(v) =>
-                                    setSelected((prev) => {
-                                      const next = new Set(prev);
-                                      if (v) next.add(i.path);
-                                      else next.delete(i.path);
-                                      return next;
-                                    })
-                                  }
-                                  disabled={c.needsElevation && !permanent}
-                                />
-                              </li>
-                            ))}
-                          </ul>
-                          {c.needsElevation && !permanent ? (
-                            <p className="mt-2 text-xs text-muted">
-                              {t("storage.cleanup.needsPermanent")}
-                            </p>
-                          ) : (
-                            <Button
-                              className="mt-3"
-                              disabled={selected.size === 0}
-                              onClick={() => void startReview(c.id)}
-                            >
-                              {t("storage.cleanup.review", { count: selected.size })}
-                            </Button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  )}
+                  <CleanupItemsDialog
+                    open={open === c.id}
+                    onClose={() => setOpen(null)}
+                    name={t(`storage.cleanup.cat.${c.id}.name`)}
+                    items={open === c.id ? items : null}
+                    selected={selected}
+                    setSelected={setSelected}
+                    needsElevation={c.needsElevation}
+                    permanentSetting={permanent}
+                    onReview={(dest) => void startReview(c.id, dest)}
+                  />
                   {(c.needsElevation || c.partial) && (
                     <p className="text-xs text-muted">
                       {c.needsElevation ? t("storage.cleanup.elevation") : ""}{" "}
@@ -344,16 +314,18 @@ export function StoragePage() {
 
       {tab === "clean" && review && (
         <PlanPreview
-          title={t(`storage.cleanup.planTitle.${destination}`)}
+          title={t(`storage.cleanup.planTitle.${review.destination}`)}
           items={review.rows.map((r) => ({
             id: r.path,
             label: r.path,
             detail: r.allowed
-              ? t(`storage.cleanup.allowed.${destination}`)
+              ? t(`storage.cleanup.allowed.${review.destination}`)
               : t("storage.cleanup.blocked"),
           }))}
           confirmLabel={t(
-            permanent ? "storage.cleanup.confirmPermanent" : "storage.cleanup.confirm",
+            review.destination === "permanent"
+              ? "storage.cleanup.confirmPermanent"
+              : "storage.cleanup.confirm",
           )}
           cancelLabel={t("storage.cleanup.cancel")}
           emptyText={t("storage.cleanup.noItems")}

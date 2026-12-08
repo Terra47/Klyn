@@ -52,9 +52,8 @@ pub fn select(
     categories: &[String],
     env: &dyn Fn(&str) -> Option<String>,
     now_ms: u64,
-    min_age_days: u32,
+    min_age_days: &dyn Fn(&str) -> u32,
 ) -> Vec<Selection> {
-    let limit = now_ms.saturating_sub(u64::from(min_age_days) * DAY_MS);
     let cancel = AtomicBool::new(false);
     let mut out = Vec::new();
     for id in categories {
@@ -70,6 +69,7 @@ pub fn select(
         let Ok(entries) = scanner.list_dir(&root) else {
             continue;
         };
+        let limit = now_ms.saturating_sub(u64::from(min_age_days(id)) * DAY_MS);
         let base = root.trim_end_matches(['\\', '/']).to_owned();
         let mut sel = Selection {
             category: id.clone(),
@@ -140,7 +140,7 @@ mod tests {
 
     #[test]
     fn takes_only_old_entries_and_keeps_recent_or_undated_ones() {
-        let sel = select(&fs(), &["user_temp".to_owned()], &env, 101 * DAY_MS, 7);
+        let sel = select(&fs(), &["user_temp".to_owned()], &env, 101 * DAY_MS, &|_| 7);
         assert_eq!(sel.len(), 1);
         let s = &sel[0];
         assert_eq!(s.paths(), vec!["C:\\T\\velho.tmp", "C:\\T\\velha"]);
@@ -151,6 +151,6 @@ mod tests {
     #[test]
     fn ignores_categories_that_are_not_allowed_or_need_admin() {
         let cats = vec!["windows_temp".to_owned(), "inventada".to_owned()];
-        assert!(select(&fs(), &cats, &env, 101 * DAY_MS, 7).is_empty());
+        assert!(select(&fs(), &cats, &env, 101 * DAY_MS, &|_| 7).is_empty());
     }
 }

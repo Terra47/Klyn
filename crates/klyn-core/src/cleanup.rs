@@ -29,6 +29,9 @@ pub struct CleanupCategory {
     pub needs_elevation: bool,
 }
 
+/// Código da pasta Downloads. Fica fora da lista manual "Candidatos à limpeza".
+pub const DOWNLOADS: &str = "downloads";
+
 /// Lista documentada. Para incluir outra categoria é preciso alterar este arquivo e o guia.
 pub const CATEGORIES: &[CleanupCategory] = &[
     CleanupCategory {
@@ -62,6 +65,13 @@ pub const CATEGORIES: &[CleanupCategory] = &[
             prefix: "thumbcache_",
             suffix: ".db",
         }),
+        needs_elevation: false,
+    },
+    // Pasta pessoal: só a limpeza automática a usa (opt-in, idade mínima longa, sempre quarentena).
+    CleanupCategory {
+        id: DOWNLOADS,
+        root: "%USERPROFILE%\\Downloads",
+        only_files: None,
         needs_elevation: false,
     },
     CleanupCategory {
@@ -184,6 +194,7 @@ mod tests {
             "TEMP" => Some("C:\\Users\\Ana\\AppData\\Local\\Temp".into()),
             "LOCALAPPDATA" => Some("C:\\Users\\Ana\\AppData\\Local\\".into()),
             "SystemRoot" => Some("C:\\Windows".into()),
+            "USERPROFILE" => Some("C:\\Users\\Ana".into()),
             _ => None,
         }
     }
@@ -198,6 +209,14 @@ mod tests {
             let path = c.resolve(&env).expect(c.id);
             // O que seria apagado fica dentro da pasta: o policy avalia um item dentro dela.
             let item = format!("{path}\\item");
+            if c.id == DOWNLOADS {
+                // Pasta pessoal: a política pede confirmação reforçada, nunca libera sozinha.
+                assert!(matches!(
+                    policy.check_path(&item),
+                    Verdict::RequireStrongConfirmation(_)
+                ));
+                continue;
+            }
             assert_eq!(
                 policy.check_path(&item),
                 Verdict::Allow,

@@ -65,7 +65,7 @@ pub fn run_once(store: &mut Store, qdir: &str, force: bool) -> Option<LastRun> {
         &cfg.categories,
         &env_var,
         now as u64,
-        cfg.min_age_days,
+        &|c| cfg.age_for(c),
     );
     let ids = PlanIds::default();
     let policy = platform::policy();
@@ -84,7 +84,25 @@ pub fn run_once(store: &mut Store, qdir: &str, force: bool) -> Option<LastRun> {
                     continue;
                 }
             };
-        let done = if recycle {
+        let done = if sel.category == klyn_core::cleanup::DOWNLOADS {
+            // Pasta pessoal: sempre quarentena (restaurável), nunca Lixeira nem exclusão direta.
+            // A pessoa marcou esta pasta de propósito nas Configurações; a confirmação reforçada
+            // da política vale só para ela.
+            if qdir.is_empty() {
+                continue;
+            }
+            let fs = platform::quarantine_fs();
+            let ledger = StoreLedger(store);
+            klyn_services::cleanup::quarantine_plan_preconfirmed(
+                plan,
+                &sel.category,
+                &policy,
+                fs.as_ref(),
+                &ledger,
+                qdir,
+                now as i64,
+            )
+        } else if recycle {
             klyn_services::cleanup::delete_plan(plan, &policy, &platform::recycle_path)
         } else {
             let fs = platform::quarantine_fs();

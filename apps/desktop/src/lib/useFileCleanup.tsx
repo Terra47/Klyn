@@ -48,7 +48,7 @@ export function useFileCleanup(onDone: () => void): {
     if (!review) return;
     const { paths } = review;
     setReview(null);
-    const r = await commands.cleanupRun(USER_FILES, paths);
+    const r = await commands.cleanupRun(USER_FILES, paths, null);
     if (r.status === "error") {
       toast("failure", t("storage.cleanup.runFailed", { reason: r.error }));
       return;

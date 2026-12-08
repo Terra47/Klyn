@@ -10,12 +10,15 @@ pub const ALLOWED_CATEGORIES: &[&str] = &[
     "error_reports",
     "thumbnail_cache",
     "shader_cache",
+    crate::cleanup::DOWNLOADS,
 ];
 /// Marcadas quando a pessoa liga a função pela primeira vez.
 pub const DEFAULT_CATEGORIES: &[&str] = &["user_temp", "crash_dumps", "error_reports"];
 /// Idades aceitas (dias sem modificação). Nada mais novo que isso é tocado.
-pub const MIN_AGE_CHOICES: &[u32] = &[1, 3, 7, 14, 30];
+pub const MIN_AGE_CHOICES: &[u32] = &[1, 3, 7, 14, 30, 60, 90];
 pub const DEFAULT_MIN_AGE_DAYS: u32 = 7;
+/// Downloads é pasta pessoal: nunca fica abaixo disto, nem no modo Personalizado.
+pub const DOWNLOADS_MIN_AGE_DAYS: u32 = 30;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Every {
@@ -47,6 +50,10 @@ pub struct AutoCleanConfig {
     pub hour: u8,
     pub min_age_days: u32,
     pub categories: Vec<String>,
+    /// Modo Personalizado: cada ação tem a própria idade em `ages`.
+    pub custom: bool,
+    /// Idade (dias) por categoria, só vale com `custom`. Sem entrada, vale `min_age_days`.
+    pub ages: Vec<(String, u32)>,
 }
 
 impl Default for AutoCleanConfig {
@@ -57,6 +64,8 @@ impl Default for AutoCleanConfig {
             hour: 12,
             min_age_days: DEFAULT_MIN_AGE_DAYS,
             categories: DEFAULT_CATEGORIES.iter().map(|c| (*c).to_owned()).collect(),
+            custom: false,
+            ages: Vec::new(),
         }
     }
 }
@@ -71,11 +80,38 @@ impl AutoCleanConfig {
             }
         }
         self.categories = seen;
+        let mut ages: Vec<(String, u32)> = Vec::new();
+        for (c, d) in self.ages {
+            if ALLOWED_CATEGORIES.contains(&c.as_str())
+                && MIN_AGE_CHOICES.contains(&d)
+                && !ages.iter().any(|(x, _)| *x == c)
+            {
+                ages.push((c, d));
+            }
+        }
+        self.ages = ages;
         self.hour = self.hour.min(23);
         if !MIN_AGE_CHOICES.contains(&self.min_age_days) {
             self.min_age_days = DEFAULT_MIN_AGE_DAYS;
         }
         self
+    }
+
+    /// Idade mínima (dias) que vale para uma categoria. Downloads nunca fica abaixo de 30 dias.
+    pub fn age_for(&self, category: &str) -> u32 {
+        let base = if self.custom {
+            self.ages
+                .iter()
+                .find(|(c, _)| c == category)
+                .map_or(self.min_age_days, |(_, d)| *d)
+        } else {
+            self.min_age_days
+        };
+        if category == crate::cleanup::DOWNLOADS {
+            base.max(DOWNLOADS_MIN_AGE_DAYS)
+        } else {
+            base
+        }
     }
 
     pub fn to_settings(&self) -> Vec<(&'static str, String)> {
@@ -88,6 +124,18 @@ impl AutoCleanConfig {
             ("auto_clean_hour", self.hour.to_string()),
             ("auto_clean_min_age_days", self.min_age_days.to_string()),
             ("auto_clean_categories", self.categories.join(",")),
+            (
+                "auto_clean_custom",
+                if self.custom { "1" } else { "0" }.to_owned(),
+            ),
+            (
+                "auto_clean_ages",
+                self.ages
+                    .iter()
+                    .map(|(c, d)| format!("{c}={d}"))
+                    .collect::<Vec<_>>()
+                    .join(","),
+            ),
         ]
     }
 
@@ -108,6 +156,15 @@ impl AutoCleanConfig {
                 v.split(',')
                     .filter(|s| !s.is_empty())
                     .map(str::to_owned)
+                    .collect()
+            }),
+            custom: get("auto_clean_custom").as_deref() == Some("1"),
+            ages: get("auto_clean_ages").map_or(Vec::new(), |v| {
+                v.split(',')
+                    .filter_map(|p| {
+                        let (c, d) = p.split_once('=')?;
+                        Some((c.to_owned(), d.parse().ok()?))
+                    })
                     .collect()
             }),
         }
@@ -229,6 +286,8 @@ mod tests {
             hour: 3,
             min_age_days: 14,
             categories: vec!["user_temp".into(), "shader_cache".into()],
+            custom: true,
+            ages: vec![("user_temp".into(), 3), ("shader_cache".into(), 60)],
         };
         let map: HashMap<_, _> = c.to_settings().into_iter().collect();
         let got = AutoCleanConfig::from_settings(&|k| map.get(k).cloned());
@@ -247,6 +306,26 @@ mod tests {
         assert_eq!(got.hour, 23);
         assert_eq!(got.min_age_days, 7);
         assert_eq!(got.categories, vec!["user_temp"]);
+    }
+
+    #[test]
+    fn downloads_is_never_default_and_never_below_30_days() {
+        assert!(!DEFAULT_CATEGORIES.contains(&"downloads"));
+        let c = AutoCleanConfig {
+            custom: true,
+            ages: vec![("downloads".into(), 1), ("user_temp".into(), 1)],
+            min_age_days: 1,
+            ..AutoCleanConfig::default()
+        }
+        .sanitized();
+        assert_eq!(c.age_for("downloads"), 30);
+        assert_eq!(c.age_for("user_temp"), 1);
+        let plain = AutoCleanConfig {
+            min_age_days: 3,
+            ..AutoCleanConfig::default()
+        };
+        assert_eq!(plain.age_for("downloads"), 30);
+        assert_eq!(plain.age_for("user_temp"), 3);
     }
 
     #[test]

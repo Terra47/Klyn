@@ -311,6 +311,12 @@ export const ptBR = {
     keptRecent: "{{count}} itens ficaram de fora por terem mudado nos últimos {{days}} dias.",
     categoryNone:
       "nada a mover ({{count}} itens recentes ficaram de fora, limite de {{days}} dias).",
+    custom: "Personalizado: idade própria para cada pasta",
+    customHint:
+      "Desligado, todas as pastas usam a mesma idade. Ligado, você escolhe quanto tempo cada pasta marcada espera.",
+    ageFor: "{{name}}: só itens parados há",
+    downloadsWarning:
+      "É uma pasta pessoal. Só entram itens sem alteração há 30 dias ou mais (o mínimo para esta pasta) e eles vão para a quarentena, nunca são apagados de vez. Fica desmarcada até você marcar.",
     runNow: "Limpar agora",
     confirmTitle: "Limpar agora?",
     confirmText:
@@ -763,6 +769,11 @@ export const ptBR = {
       title: "Candidatos à limpeza",
       intro:
         "Só estas categorias documentadas podem ser limpas, e só depois de você ver cada item e aprovar.",
+      dialogHint:
+        "Marque o que quer limpar e escolha o destino. Você ainda vê a lista final antes de qualquer coisa acontecer.",
+      selectAll: "Selecionar tudo ({{count}})",
+      toQuarantine: "Mover para a quarentena ({{count}})",
+      cleanPermanent: "Limpar de vez ({{count}})",
       showItems: "Ver itens",
       hideItems: "Ocultar itens",
       noItems: "Nada encontrado nesta categoria.",
@@ -808,6 +819,10 @@ export const ptBR = {
         error_reports: {
           name: "Relatórios de erro",
           what: "Relatórios de falha guardados pelo Windows para enviar à Microsoft.",
+        },
+        downloads: {
+          name: "Pasta Downloads",
+          what: "Arquivos baixados que ninguém mexe há muito tempo.",
         },
         shader_cache: {
           name: "Cache de sombreadores",

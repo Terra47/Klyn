@@ -124,7 +124,7 @@ export const commands = {
 	 *  Limpa os itens marcados movendo-os para a quarentena (nada é apagado de vez). Sem diário
 	 *  aberto, nada é feito.
 	 */
-	cleanupRun: (category: string, paths: string[]) => typedError<CleanupRunDto_Serialize, string>(__TAURI_INVOKE("cleanup_run", { category, paths })),
+	cleanupRun: (category: string, paths: string[], destinationOverride: string | null) => typedError<CleanupRunDto_Serialize, string>(__TAURI_INVOKE("cleanup_run", { category, paths, destinationOverride })),
 	/**
 	 *  Limpeza que exige administrador (Windows\\Temp): o auxiliar elevado apaga de vez, depois da
 	 *  pré-visualização e do UAC. Sem diário aberto, nada é feito. O resultado vem do auxiliar.
@@ -188,6 +188,12 @@ export type ActivityDto_Serialize = {
 	failure: string | null,
 };
 
+/**  Idade mínima (dias) de uma ação de limpeza, no modo Personalizado. */
+export type AutoCleanAgeDto = {
+	category: string,
+	days: number | null,
+};
+
 /**  Configuração da limpeza automática e o estado real da tarefa no Agendador. */
 export type AutoCleanDto = AutoCleanDto_Serialize | AutoCleanDto_Deserialize;
 
@@ -201,6 +207,9 @@ export type AutoCleanDto_Deserialize = {
 	categories: string[],
 	allowedCategories: string[],
 	ageChoices: (number | null)[],
+	/**  Modo Personalizado: cada ação com a própria idade. */
+	custom: boolean,
+	ages: AutoCleanAgeDto[],
 	/**  A tarefa existe de fato no Agendador de Tarefas (pode divergir se alguém a apagou lá). */
 	taskInstalled: boolean,
 	/**  Este sistema sabe agendar (hoje, só Windows). */
@@ -218,6 +227,9 @@ export type AutoCleanDto_Serialize = {
 	categories: string[],
 	allowedCategories: string[],
 	ageChoices: (number | null)[],
+	/**  Modo Personalizado: cada ação com a própria idade. */
+	custom: boolean,
+	ages: AutoCleanAgeDto[],
 	/**  A tarefa existe de fato no Agendador de Tarefas (pode divergir se alguém a apagou lá). */
 	taskInstalled: boolean,
 	/**  Este sistema sabe agendar (hoje, só Windows). */
@@ -231,6 +243,8 @@ export type AutoCleanInputDto = {
 	hour: number | null,
 	minAgeDays: number | null,
 	categories: string[],
+	custom: boolean,
+	ages: AutoCleanAgeDto[],
 };
 
 /**  Resultado da última limpeza automática. */
