@@ -5,8 +5,17 @@ import { Button } from "../components/ui/Button";
 import { Disclosure, UnavailableNote } from "../components/ui/Page";
 import { useSmoothedValues } from "../lib/smooth";
 
-/** Intervalo entre varreduras: o WMI leva centenas de milissegundos, não vale fazer a cada segundo. */
-const REFRESH_MS = 5000;
+/** Intervalos entre varreduras: rápido quando as fontes são o driver da placa ou memória compartilhada;
+ * o WMI leva centenas de milissegundos, então com ele não vale atualizar a cada 2 s. */
+const FAST_MS = 2000;
+const SLOW_MS = 5000;
+const FAST_SOURCES = new Set(["nvml", "hwinfo", "msiAfterburner", "coreTemp"]);
+
+function refreshMs(t: TemperatureDto | null): number {
+  if (!t) return FAST_MS;
+  const fast = (r: TempReadingDto | null | undefined) => !r || FAST_SOURCES.has(r.source);
+  return fast(t.cpu) && fast(t.gpu) && (t.cpu || t.gpu) ? FAST_MS : SLOW_MS;
+}
 
 type Target = "cpu" | "gpu";
 
@@ -148,22 +157,27 @@ export function TemperaturePanel() {
 
   useEffect(() => {
     let alive = true;
+    let timer = 0;
+    // Cada leitura decide quando vem a próxima: rápido com driver/memória compartilhada, lento com WMI.
     const load = async () => {
-      if (document.hidden) return;
-      const r = await commands.temperatures();
-      if (!alive) return;
-      if (r.status === "ok") {
-        setTemp(r.data);
-        setError(null);
-      } else {
-        setError(r.error);
+      let next = SLOW_MS;
+      if (!document.hidden) {
+        const r = await commands.temperatures();
+        if (!alive) return;
+        if (r.status === "ok") {
+          setTemp(r.data);
+          setError(null);
+          next = refreshMs(r.data);
+        } else {
+          setError(r.error);
+        }
       }
+      timer = window.setTimeout(() => void load(), next);
     };
     void load();
-    const timer = window.setInterval(() => void load(), REFRESH_MS);
     return () => {
       alive = false;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
     };
   }, []);
 

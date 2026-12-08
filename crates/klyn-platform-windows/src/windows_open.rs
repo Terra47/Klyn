@@ -67,3 +67,48 @@ pub fn open_https_page(url: &str) -> Result<(), String> {
         Err("o Windows não conseguiu abrir o navegador".into())
     }
 }
+
+/// Abre no Explorer a pasta onde o item estava (ou a pasta existente mais próxima acima dela).
+/// Só aceita caminho absoluto de unidade local; não abre o item em si, só a pasta.
+pub fn open_folder_of(path: &str) -> Result<(), String> {
+    use windows::core::{w, PCWSTR};
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    let b = path.as_bytes();
+    let drive = b.len() > 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\';
+    if !drive || path.chars().any(char::is_control) || path.contains("..") {
+        return Err("caminho não permitido".into());
+    }
+    let mut dir = std::path::Path::new(path).parent();
+    while let Some(d) = dir {
+        if d.is_dir() {
+            break;
+        }
+        dir = d.parent();
+    }
+    let Some(dir) = dir else {
+        return Err("a pasta não existe mais".into());
+    };
+    let wide: Vec<u16> = dir
+        .as_os_str()
+        .to_string_lossy()
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: cadeia terminada em zero válida durante a chamada; sem janela pai.
+    let r = unsafe {
+        ShellExecuteW(
+            None,
+            w!("open"),
+            PCWSTR(wide.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    if r.0 as usize > 32 {
+        Ok(())
+    } else {
+        Err("o Windows não conseguiu abrir a pasta".into())
+    }
+}
