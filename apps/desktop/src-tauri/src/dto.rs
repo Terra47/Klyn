@@ -768,6 +768,7 @@ pub struct HardwareDto {
     pub cpus: Vec<CpuHardwareDto>,
     pub gpus: Vec<GpuHardwareDto>,
     pub memory_modules: Vec<MemoryModuleDto>,
+    pub memory_slots: Option<u32>,
     pub disks: Vec<DiskHardwareDto>,
     pub board_manufacturer: Option<String>,
     pub board_product: Option<String>,
@@ -797,6 +798,8 @@ pub struct GpuHardwareDto {
 pub struct MemoryModuleDto {
     pub capacity_bytes: f64,
     pub speed_mhz: Option<u32>,
+    pub configured_mhz: Option<u32>,
+    pub locator: Option<String>,
     pub manufacturer: Option<String>,
 }
 
@@ -835,9 +838,12 @@ impl From<klyn_platform::model::HardwareInfo> for HardwareDto {
                 .map(|m| MemoryModuleDto {
                     capacity_bytes: m.capacity_bytes as f64,
                     speed_mhz: m.speed_mhz,
+                    configured_mhz: m.configured_mhz,
+                    locator: m.locator,
                     manufacturer: m.manufacturer,
                 })
                 .collect(),
+            memory_slots: h.memory_slots,
             disks: h
                 .disks
                 .into_iter()

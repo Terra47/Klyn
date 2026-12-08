@@ -236,6 +236,11 @@ export const en: Messages = {
     intro: "Diagnostic tools. Each one only runs when you ask and shows what Windows reports.",
   },
   hardware: {
+    slots: "{{used}} of {{total}} slots used",
+    slotsUnknown: "{{count}} module(s) detected; the BIOS did not report the total slots",
+    runningBelow: "running at {{now}} MHz (rated {{rated}} MHz)",
+    xmpHint:
+      "A module runs below its rated speed. That can be the XMP/DOCP profile turned off in the BIOS; it can also be the processor or board limit.",
     title: "Hardware",
     intro: "Description of the computer as Windows reports it (WMI). Read-only.",
     loading: "Asking Windows… the first query can take a few seconds.",
@@ -259,6 +264,25 @@ export const en: Messages = {
     note: "Data comes from what Windows and the manufacturer record; fields the system does not report show as —.",
   },
   events: {
+    filter: "Show",
+    filters: { all: "All", critical: "Critical", error: "Error" },
+    noMatch: "No events at this level.",
+    tipShow: "Show guidance",
+    tipHide: "Hide guidance",
+    tip: {
+      UnexpectedShutdown:
+        "If you did not turn the computer off: check the power supply, the power cable and temperatures, and look for recent driver updates. If it repeats, also check disk health.",
+      BlueScreen:
+        "Note the code if the blue screen shows again and think about what changed before (driver, program or new part). Updating or rolling back the last driver is usually the first step.",
+      HardwareError:
+        "A single error often passes. If it shows up many times, test the memory and disks and check temperatures.",
+      DiskProblem:
+        "Back up what matters before any test. Then check the disk health in Storage and the cable, if it is an internal disk.",
+      ServiceFailed:
+        "See in Startup > Services whether the named service is running. Repeated failures call for looking at the program that owns the service.",
+      AppCrashed:
+        "Updating or reinstalling the program usually fixes it. If several programs close, the problem may be the system or the memory.",
+    },
     title: "Critical events",
     intro:
       "Reads the Windows Event Log (System and Application) and groups errors and critical events from the last 7 days. Read-only; never clears or changes the log.",
@@ -303,6 +327,25 @@ export const en: Messages = {
     },
   },
   report: {
+    compareLast: "Compare with the previous report",
+    compareFile: "Compare with a file…",
+    noPrevious: "There is no previous report saved in this app yet.",
+    noChanges: "Nothing changed between the two reports.",
+    compareNote:
+      "Compares line by line, without the generation date. Struck through = no longer there; plain = new or changed.",
+    saved: "File {{name}} generated. Windows puts it in the downloads folder.",
+    summaryTitle: "State summary",
+    summaryNoSnapshot: "Klyn had no reading of the computer yet when the report was generated.",
+    uptime: "Up for",
+    uptimeDays: "{{d}} d {{h}} h",
+    uptimeHours: "{{h}} h {{m}} min",
+    uptimeMinutes: "{{m}} min",
+    memoryUse: "Memory in use",
+    free: "{{mount}}: {{free}} free of {{total}}",
+    findings: "Klyn alerts",
+    findingsNone: "none",
+    finding: { cpu_high: "high CPU", memory_high: "high memory", disk_full: "disk full" },
+    recent: "Klyn actions in the last 7 days: {{total}} ({{ok}} done, {{failed}} failed)",
     title: "System report",
     intro:
       "Gathers hardware, disks, battery and critical events into text you can copy or save (for example, to ask for help). It stays on your computer until you send it.",
@@ -316,14 +359,34 @@ export const en: Messages = {
     generated: "Generated at",
     privacy: "Does not include user name, computer name, file paths or serial numbers.",
   },
+  bottleneck: {
+    title: "Where the bottleneck is now",
+    intro:
+      "Crosses what Klyn already reads (memory, system disk, processes and critical events) and summarizes the main point of attention. It runs nothing.",
+    run: "See the point of attention",
+    running: "Analyzing…",
+    main: "Main",
+    also: "Also:",
+    none: "No rule was reached now: system disk has room, memory and CPU are below the limits and there are no critical events in the last 7 days.",
+    disk: "The system disk ({{mount}}) has only {{free}} % free; below 10 % Windows and programs slow down.",
+    memory: "Memory is at {{percent}} % use. The process using the most is {{top}} ({{topBytes}}).",
+    cpu: "CPU is at {{percent}} %. The process using the most is {{top}}.",
+    events:
+      "There are {{count}} critical event(s) in the last 7 days; see the details in Critical events.",
+    note: "A reading of the moment, with fixed limits (disk < 10 % free, memory ≥ 85 %, CPU ≥ 80 %). It does not prove the cause of a slowdown.",
+  },
   repair: {
+    copySequence: "Copy sequence",
+    sequenceNote:
+      "Copies both commands, one per line, in the right order: DISM first, SFC after. Paste into a Prompt opened as administrator; Klyn runs nothing.",
     title: "Repair Windows files",
     intro:
       "SFC and DISM are Windows' own tools to check and fix system files. They need administrator rights and take a while, so Klyn does not run them by itself.",
     step1:
       "Open the Start menu, type “cmd”, right-click Command Prompt and choose “Run as administrator”.",
-    step2: "Paste the first command below and wait for it to finish (it can take several minutes).",
-    step3: "If SFC says it could not repair, run the second command and then the first again.",
+    step2: "Paste the first command (DISM) and wait for it to finish; it can take several minutes.",
+    step3:
+      "Then paste the second command (SFC). If SFC still says it could not repair, restart the computer and run SFC again.",
     copy: "Copy",
     copied: "Copied",
     footnote:

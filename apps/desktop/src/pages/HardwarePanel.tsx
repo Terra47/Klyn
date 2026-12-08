@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type HardwareDto as Hardware } from "../bindings";
 import { formatBytes, formatNumber } from "../format";
+import { memoryBelowRated, memorySpeed } from "../lib/memoryModules";
 
 function Row({ label, value }: { label: string; value: string | null | undefined }) {
   return (
@@ -95,13 +96,28 @@ export function HardwarePanel() {
           <div>
             <h3 className="text-sm font-medium">{t("hardware.memory")}</h3>
             {hw.memoryModules.length === 0 && <p className="text-sm text-muted">—</p>}
+            {hw.memoryModules.length > 0 && (
+              <p className="mt-1 text-xs text-muted">
+                {hw.memorySlots == null
+                  ? t("hardware.slotsUnknown", { count: hw.memoryModules.length })
+                  : t("hardware.slots", {
+                      used: hw.memoryModules.length,
+                      total: hw.memorySlots,
+                    })}
+                {" · "}
+                {formatBytes(
+                  hw.memoryModules.reduce((n, m) => n + (m.capacityBytes ?? 0), 0),
+                  locale,
+                )}
+              </p>
+            )}
             {hw.memoryModules.map((m, i) => (
               <dl key={i} className="mt-1">
                 <Row
-                  label={t("hardware.module", { n: i + 1 })}
+                  label={m.locator ?? t("hardware.module", { n: i + 1 })}
                   value={[
                     formatBytes(m.capacityBytes ?? 0, locale),
-                    m.speedMhz == null ? null : `${m.speedMhz} MHz`,
+                    memorySpeed(m, t),
                     m.manufacturer,
                   ]
                     .filter(Boolean)
@@ -109,6 +125,9 @@ export function HardwarePanel() {
                 />
               </dl>
             ))}
+            {hw.memoryModules.some((m) => memoryBelowRated(m)) && (
+              <p className="mt-2 text-xs text-muted">{t("hardware.xmpHint")}</p>
+            )}
           </div>
           <div className="md:col-span-2">
             <h3 className="text-sm font-medium">{t("hardware.disks")}</h3>
