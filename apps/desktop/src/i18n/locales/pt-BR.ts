@@ -698,6 +698,30 @@ export const ptBR = {
     },
   },
   apps: {
+    leftoversNone:
+      "Não achei pastas ligadas a este programa em AppData. Isso não garante que não sobrou nada em outros lugares.",
+    age: "Instalação",
+    ageAny: "Qualquer data",
+    ageOlder: "Instalados há mais de {{days}} dias",
+    ageNote:
+      "Usa a data de instalação que o instalador ou o pacote informa. Não é a data do último uso, e aplicativos sem data informada não aparecem neste filtro.",
+    group: "Agrupar por família",
+    familyCount: "{{count}} itens de {{publisher}}",
+    openFolder: "Abrir pasta",
+    copyPath: "Copiar caminho",
+    pathCopied: "Caminho copiado.",
+    copyFailed: "Não foi possível copiar o caminho.",
+    tag: { driver: "Driver", system: "Componente do sistema", xbox: "Componente Xbox" },
+    tagNote: {
+      driver:
+        "Parece um driver ou software de equipamento. Remover pode afetar vídeo, som, rede ou o desempenho do equipamento.",
+      system:
+        "Parece um componente que outros programas usam. Remover pode impedir que eles abram.",
+      xbox: "Faz parte do ecossistema Xbox. Remover pode afetar jogos, entrada na conta e a Xbox Game Bar.",
+    },
+    noSize: "não informado",
+    noSizeNote:
+      "O instalador ou o pacote não informou o tamanho. O Klyn não estima sem medir a pasta, então o tamanho não entra na soma.",
     summary: "{{count}} aplicativos · cerca de {{size}} no total",
     filter: "Tipo",
     filters: { all: "Todos", win32: "Programas", msix: "Da loja" },

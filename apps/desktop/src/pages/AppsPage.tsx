@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   commands,
@@ -14,6 +14,9 @@ import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { Select } from "../components/ui/Select";
 import { formatBytes, formatCount } from "../format";
 import { PageTitle } from "../components/ui/Page";
+import { appTag } from "../lib/appTags";
+import { AGES, familyTitle, groupFamilies, olderThan, type AgeKey } from "../lib/appFamilies";
+import { Checkbox } from "../components/ui/Checkbox";
 
 export function AppsPage() {
   const { t, i18n } = useTranslation();
@@ -22,7 +25,10 @@ export function AppsPage() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"all" | "win32" | "msix">("all");
-  const [sort, setSort] = useState("name");
+  const [sort, setSort] = useState("size");
+  const [grouped, setGrouped] = useState(false);
+  const [age, setAge] = useState<AgeKey>("any");
+  const [openFamilies, setOpenFamilies] = useState<Set<string>>(new Set());
   const toast = useToast();
   const [pending, setPending] = useState<UninstallReviewDto | null>(null);
   const [target, setTarget] = useState<App | null>(null);
@@ -39,6 +45,25 @@ export function AppsPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (leftovers) document.getElementById("sobras-secao")?.scrollIntoView({ block: "nearest" });
+  }, [leftovers]);
+
+  async function openFolder(path: string) {
+    // A rota abre a pasta que contém o item; o "\x" faz o próprio caminho ser essa pasta.
+    const r = await commands.openItemFolder(`${path.replace(/[\\/]+$/, "")}\\x`);
+    if (r.status === "error") toast("failure", r.error);
+  }
+
+  async function copyPath(path: string) {
+    try {
+      await navigator.clipboard.writeText(path);
+      toast("success", t("apps.pathCopied"));
+    } catch {
+      toast("failure", t("apps.copyFailed"));
+    }
+  }
 
   function reasonText(code: string | null | undefined): string {
     return code ? t(`apps.reasons.${code}`, { defaultValue: code }) : "";
@@ -74,8 +99,7 @@ export function AppsPage() {
       toast("success", t("apps.uninstalled", { name: pending.name }));
       // Sugestão (só leitura) do que pode ter sobrado; nada é apagado.
       const found = await commands.appResidues(pending.name, target?.installLocation ?? null);
-      if (found.status === "ok" && found.data.length > 0)
-        setLeftovers({ name: pending.name, rows: found.data });
+      if (found.status === "ok") setLeftovers({ name: pending.name, rows: found.data });
       else setLeftovers(null);
     } else if (o.status === "skipped")
       toast("partial", t("apps.alreadyGone", { name: pending.name }));
@@ -98,14 +122,79 @@ export function AppsPage() {
     const list = (apps ?? []).filter(
       (a) =>
         (kind === "all" || a.kind === kind) &&
+        olderThan(a.installedMs, age, Date.now()) &&
         (!q || `${a.name} ${a.publisher ?? ""}`.toLowerCase().includes(q)),
     );
     const size = (a: App) => a.estimatedSizeBytes ?? -1;
     return list.sort((x, y) =>
       sort === "size" ? size(y) - size(x) : x.name.localeCompare(y.name, locale),
     );
-  }, [apps, query, kind, sort, locale]);
+  }, [apps, query, kind, sort, age, locale]);
+  const rows = useMemo(
+    () => (grouped ? groupFamilies(shown) : shown.map((a) => ({ kind: "app" as const, app: a }))),
+    [grouped, shown],
+  );
   const totalBytes = (apps ?? []).reduce((n, a) => n + (a.estimatedSizeBytes ?? 0), 0);
+
+  const appRow = (a: App) => (
+    <li
+      key={a.id}
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 py-4 min-[900px]:grid-cols-[minmax(0,1fr)_7rem_auto]"
+    >
+      <div className="min-w-0">
+        <p className="truncate text-[0.95rem]" title={a.name}>
+          {a.name}
+        </p>
+        <p className="truncate text-xs text-muted">
+          {[a.publisher, a.version, t(`apps.kind.${a.kind}`)].filter(Boolean).join(" · ")}
+          {appTag(a) && (
+            <span
+              className="ml-2 rounded border border-border px-1.5 py-0.5 text-text"
+              title={t(`apps.tagNote.${appTag(a)}`)}
+            >
+              {t(`apps.tag.${appTag(a)}`)}
+            </span>
+          )}
+        </p>
+        {a.installLocation && (
+          <p className="selectable truncate text-xs text-muted/70" title={a.installLocation}>
+            {a.installLocation}
+          </p>
+        )}
+        {a.installLocation && (
+          <div className="mt-1 flex gap-3">
+            <button
+              className="text-xs text-muted underline hover:text-text"
+              onClick={() => void openFolder(a.installLocation ?? "")}
+            >
+              {t("apps.openFolder")}
+            </button>
+            <button
+              className="text-xs text-muted underline hover:text-text"
+              onClick={() => void copyPath(a.installLocation ?? "")}
+            >
+              {t("apps.copyPath")}
+            </button>
+          </div>
+        )}
+      </div>
+      <p className="hidden text-right text-xs tabular-nums text-muted min-[900px]:block">
+        {a.estimatedSizeBytes == null ? (
+          <span title={t("apps.noSizeNote")}>{t("apps.noSize")}</span>
+        ) : (
+          formatBytes(a.estimatedSizeBytes, locale)
+        )}
+      </p>
+      <Button
+        variant="secondary"
+        disabled={busy}
+        aria-label={t("apps.uninstallAria", { name: a.name })}
+        onClick={() => void askToUninstall(a)}
+      >
+        {t("apps.uninstall")}
+      </Button>
+    </li>
+  );
 
   return (
     <section className="flex flex-col gap-10">
@@ -159,49 +248,62 @@ export function AppsPage() {
                 value={sort}
                 onValueChange={setSort}
               />
+              <Select
+                label={t("apps.age")}
+                hideLabel
+                options={(Object.keys(AGES) as AgeKey[]).map((k) => ({
+                  value: k,
+                  label: k === "any" ? t("apps.ageAny") : t("apps.ageOlder", { days: Number(k) }),
+                }))}
+                value={age}
+                onValueChange={(v) => setAge(v as AgeKey)}
+              />
+              <Checkbox label={t("apps.group")} checked={grouped} onCheckedChange={setGrouped} />
             </div>
+            {age !== "any" && <p className="mt-2 text-xs text-muted">{t("apps.ageNote")}</p>}
             {shown.length === 0 ? (
               <p className="mt-6 text-sm text-muted">{t("apps.noMatch")}</p>
             ) : (
               <ul className="mt-4 divide-y divide-border border-y border-border">
-                {shown.map((a, i) => (
-                  <li
-                    key={`${a.id}-${i}`}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 py-4 min-[900px]:grid-cols-[minmax(0,1fr)_7rem_auto]"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-[0.95rem]" title={a.name}>
-                        {a.name}
-                      </p>
-                      <p className="truncate text-xs text-muted">
-                        {[a.publisher, a.version, t(`apps.kind.${a.kind}`)]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                      {a.installLocation && (
-                        <p
-                          className="selectable truncate text-xs text-muted/70"
-                          title={a.installLocation}
+                {rows.map((r) =>
+                  r.kind === "app" ? (
+                    appRow(r.app)
+                  ) : (
+                    <Fragment key={`f:${r.key}`}>
+                      <li className="py-3">
+                        <button
+                          className="flex w-full items-baseline justify-between gap-3 text-left"
+                          aria-expanded={openFamilies.has(r.key)}
+                          onClick={() =>
+                            setOpenFamilies((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(r.key)) next.delete(r.key);
+                              else next.add(r.key);
+                              return next;
+                            })
+                          }
                         >
-                          {a.installLocation}
-                        </p>
-                      )}
-                    </div>
-                    <p className="hidden text-right text-sm tabular-nums text-muted min-[900px]:block">
-                      {a.estimatedSizeBytes == null
-                        ? "—"
-                        : formatBytes(a.estimatedSizeBytes, locale)}
-                    </p>
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      aria-label={t("apps.uninstallAria", { name: a.name })}
-                      onClick={() => void askToUninstall(a)}
-                    >
-                      {t("apps.uninstall")}
-                    </Button>
-                  </li>
-                ))}
+                          <span>
+                            {openFamilies.has(r.key) ? "▾" : "▸"} {familyTitle(r.apps)}
+                            <span className="ml-2 text-xs text-muted">
+                              {t("apps.familyCount", {
+                                count: r.apps.length,
+                                publisher: r.apps[0]?.publisher ?? "",
+                              })}
+                            </span>
+                          </span>
+                          <span className="text-xs tabular-nums text-muted">
+                            {formatBytes(
+                              r.apps.reduce((n, a) => n + (a.estimatedSizeBytes ?? 0), 0),
+                              locale,
+                            )}
+                          </span>
+                        </button>
+                      </li>
+                      {openFamilies.has(r.key) && r.apps.map((a) => appRow(a))}
+                    </Fragment>
+                  ),
+                )}
               </ul>
             )}
           </>
@@ -210,11 +312,14 @@ export function AppsPage() {
       </section>
 
       {leftovers && (
-        <section aria-labelledby="sobras" className="border-t border-border pt-6">
+        <section id="sobras-secao" aria-labelledby="sobras" className="border-t border-border pt-6">
           <h2 id="sobras" className="text-xs font-medium uppercase tracking-widest text-muted">
             {t("apps.leftoversTitle", { name: leftovers.name })}
           </h2>
           <p className="mt-2 text-xs text-muted">{t("apps.leftoversIntro")}</p>
+          {leftovers.rows.length === 0 && (
+            <p className="mt-3 text-sm text-muted">{t("apps.leftoversNone")}</p>
+          )}
           <ul className="mt-3 flex flex-col gap-3">
             {leftovers.rows.map((r) => (
               <li key={r.path} className="text-sm">
@@ -230,6 +335,12 @@ export function AppsPage() {
                   {t(`apps.leftoversReason.${r.confidence}`)} ·{" "}
                   {t(`residues.confidence.${r.confidence}`)}
                 </p>
+                <button
+                  className="mt-1 text-xs text-muted underline hover:text-text"
+                  onClick={() => void openFolder(r.path)}
+                >
+                  {t("apps.openFolder")}
+                </button>
               </li>
             ))}
           </ul>

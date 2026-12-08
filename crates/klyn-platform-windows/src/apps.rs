@@ -33,8 +33,24 @@ fn read_from(root: Root, view: View, tag: &str, out: &mut Vec<InstalledApp>) {
             install_location: key.string("InstallLocation"),
             // EstimatedSize é informado em KiB pelo instalador; é uma estimativa dele.
             size_bytes: key.dword("EstimatedSize").map(|kib| u64::from(kib) * 1024),
+            installed_ms: key
+                .string("InstallDate")
+                .and_then(|d| parse_install_date(&d)),
         });
     }
+}
+
+/// `InstallDate` do registro vem como texto `AAAAMMDD`; qualquer outra forma é ignorada.
+fn parse_install_date(raw: &str) -> Option<u64> {
+    let d = raw.trim();
+    if d.len() != 8 || !d.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    klyn_platform::model::unix_ms_from_ymd(
+        d[0..4].parse().ok()?,
+        d[4..6].parse().ok()?,
+        d[6..8].parse().ok()?,
+    )
 }
 
 impl AppInventory for WindowsApps {
@@ -151,5 +167,18 @@ fn run_uninstaller(
             "o desinstalador terminou ({}), mas o programa ainda consta como instalado; talvez tenha sido cancelado",
             exit.map_or_else(|e| e.to_string(), |s| s.to_string())
         )),
+    }
+}
+
+#[cfg(test)]
+mod date_tests {
+    use super::parse_install_date;
+
+    #[test]
+    fn reads_yyyymmdd_only() {
+        assert_eq!(parse_install_date("20000301"), Some(951_868_800_000));
+        assert_eq!(parse_install_date("2000-03-01"), None);
+        assert_eq!(parse_install_date("20001301"), None);
+        assert_eq!(parse_install_date(""), None);
     }
 }

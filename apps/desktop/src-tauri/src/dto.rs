@@ -1155,6 +1155,8 @@ pub struct InstalledAppDto {
     pub publisher: Option<String>,
     pub install_location: Option<String>,
     pub estimated_size_bytes: Option<f64>,
+    /// Data de instalação informada pelo instalador (ms desde 1970). Não é data de último uso.
+    pub installed_ms: Option<f64>,
 }
 
 impl From<klyn_platform::model::InstalledApp> for InstalledAppDto {
@@ -1171,6 +1173,7 @@ impl From<klyn_platform::model::InstalledApp> for InstalledAppDto {
             publisher: a.publisher,
             install_location: a.install_location,
             estimated_size_bytes: a.size_bytes.map(|b| b as f64),
+            installed_ms: a.installed_ms.map(|m| m as f64),
         }
     }
 }
