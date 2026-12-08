@@ -3,6 +3,7 @@ import { PIECES, QUADRANTS, type QuadrantId } from "../brand/pieces";
 import { formatNumber } from "../format";
 import type { QuadrantValues } from "../lib/snapshot";
 import { useSmoothedValues } from "../lib/smooth";
+import { attentionOf } from "../lib/attention";
 
 type Props = {
   values: QuadrantValues;
@@ -30,6 +31,7 @@ export function Disc({ values: live, hidden }: Props) {
   const textOf = (v: number | null) =>
     v === null ? t("disc.unavailable") : `${formatNumber(v, i18n.language)} %`;
   const text = (id: QuadrantId) => textOf(values[id]);
+  const attention = attentionOf(live);
   const summary = QUADRANTS.map(({ id }) => `${names[id]} ${textOf(live[id])}`).join(", ");
 
   const corner = (id: QuadrantId, cls: string) => (
@@ -39,6 +41,9 @@ export function Disc({ values: live, hidden }: Props) {
         <span className="text-sm text-muted">{t("disc.unavailable")}</span>
       ) : (
         <span className="text-xl font-medium tabular-nums">{text(id)}</span>
+      )}
+      {attention.includes(id) && (
+        <span className="w-fit border-b border-text text-xs">{t("disc.attention")}</span>
       )}
     </div>
   );
@@ -66,8 +71,8 @@ export function Disc({ values: live, hidden }: Props) {
               <path
                 d={p.d}
                 fill="var(--color-surface-2)"
-                stroke="var(--color-border)"
-                strokeWidth={0.14}
+                stroke={q && attention.includes(q.id) ? "var(--color-text)" : "var(--color-border)"}
+                strokeWidth={q && attention.includes(q.id) ? 0.7 : 0.14}
                 strokeDasharray={v === null ? "0.8 0.6" : undefined}
               />
               <path

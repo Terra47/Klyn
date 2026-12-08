@@ -881,6 +881,8 @@ export const en: Messages = {
     title: "Recent activity",
     none: "No actions recorded yet. Everything Klyn changes shows up here, read from the journal.",
     unavailable: "Journal unavailable: {{reason}}",
+    batch: "{{op}} in a batch: {{count}} items",
+    showPaths: "Show the {{count}} paths",
     op: {
       end_process: "End process",
       delete_path: "Move to quarantine",
@@ -902,6 +904,7 @@ export const en: Messages = {
     investigate: "Investigate",
   },
   disc: {
+    attention: "Attention",
     cpu: "CPU",
     memory: "Memory",
     gpu: "GPU",
@@ -909,6 +912,24 @@ export const en: Messages = {
     unavailable: "unavailable",
   },
   dashboard: {
+    quick: {
+      clean: "Quick cleanup",
+      memory: "Free memory",
+      processes: "See processes",
+    },
+    attention: {
+      rule: "Above {{limit}}%, the Dashboard attention limit.",
+      cpu: "CPU at {{value}}%",
+      memory: "Memory at {{value}}%",
+      gpu: "GPU at {{value}}%",
+      disk: "System disk at {{value}}%",
+      suggest: {
+        cpu: "See what uses the CPU",
+        memory: "Free memory",
+        gpu: "See what uses the GPU",
+        disk: "Free up space",
+      },
+    },
     statusOk: "All good.",
     statusAttention: "Something needs your attention.",
     statusReading: "Reading this computer…",
@@ -964,6 +985,7 @@ export const en: Messages = {
     error: "Temperature unavailable",
     unavailable: "{{target}} temperature unavailable",
     source: "Source: {{source}}",
+    fallback: "using the Windows thermal zone because there is no answer from: {{list}}",
     approximate: "approximate: Windows thermal zone, not the chip itself",
     level: { warm: "Warm", hot: "Very hot" },
     why: {

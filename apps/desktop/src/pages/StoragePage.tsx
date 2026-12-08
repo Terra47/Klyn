@@ -4,6 +4,7 @@ import { ScanPanel } from "./ScanPanel";
 import { DiskGrowthPanel } from "./DiskGrowthPanel";
 import { AutoCleanPanel } from "./AutoCleanPanel";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
+import { useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -85,7 +86,10 @@ export function StoragePage() {
   const [destination, setDestination] = useState("quarantine");
   const permanent = destination === "permanent";
   const toast = useToast();
-  const [tab, setTab] = useState<"overview" | "scan" | "search" | "clean">("overview");
+  const hash = useRouterState({ select: (s) => s.location.hash });
+  const [tab, setTab] = useState<"overview" | "scan" | "search" | "clean">(
+    hash === "limpeza" ? "clean" : "overview",
+  );
 
   useEffect(() => {
     void commands.listVolumes().then((r) => {

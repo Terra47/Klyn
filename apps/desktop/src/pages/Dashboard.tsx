@@ -11,6 +11,9 @@ import { useIntroActive } from "../lib/introState";
 import { quadrantValues, useSnapshot } from "../lib/snapshot";
 import { useLiveSeconds } from "../lib/liveSeconds";
 import { MODULES } from "../modules";
+import { ATTENTION_ACTION, ATTENTION_AT, attentionOf } from "../lib/attention";
+import { groupActivity } from "../lib/activityGroups";
+import { Button } from "../components/ui/Button";
 
 function useRecentActivity() {
   const [activity, setActivity] = useState<ActivityDto[] | null>(null);
@@ -45,19 +48,20 @@ export function Dashboard() {
   const locale = i18n.language;
   const values = quadrantValues(snapshot);
   const findings = snapshot?.findings ?? [];
+  const attention = attentionOf(values);
 
   const status = error
     ? t("dashboard.statusError")
     : !snapshot
       ? t("dashboard.statusReading")
-      : findings.length > 0
+      : findings.length > 0 || attention.length > 0
         ? t("dashboard.statusAttention")
         : t("dashboard.statusOk");
   const lead = error
     ? error
     : !snapshot
       ? t("dashboard.leadReading")
-      : findings.length === 0
+      : findings.length === 0 && attention.length === 0
         ? t("dashboard.leadOk")
         : undefined;
 
@@ -73,6 +77,51 @@ export function Dashboard() {
         <div>
           <h1 className="text-4xl font-medium tracking-tight">{status}</h1>
           {lead && <p className="mt-3 leading-relaxed text-muted">{lead}</p>}
+          {snapshot && !error && (
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link to={ATTENTION_ACTION.disk.to} hash="limpeza">
+                <Button variant="secondary" tabIndex={-1}>
+                  {t("dashboard.quick.clean")}
+                </Button>
+              </Link>
+              <Link to={ATTENTION_ACTION.memory.to}>
+                <Button variant="secondary" tabIndex={-1}>
+                  {t("dashboard.quick.memory")}
+                </Button>
+              </Link>
+              <Link to={ATTENTION_ACTION.cpu.to}>
+                <Button variant="secondary" tabIndex={-1}>
+                  {t("dashboard.quick.processes")}
+                </Button>
+              </Link>
+            </div>
+          )}
+          {attention.length > 0 && (
+            <ul className="mt-6 border-t border-border">
+              {attention.map((id) => {
+                const action = ATTENTION_ACTION[id];
+                return (
+                  <li key={id}>
+                    <Row
+                      label={t(`dashboard.attention.${id}`, {
+                        value: formatNumber(values[id] ?? 0, locale),
+                      })}
+                      hint={t("dashboard.attention.rule", { limit: ATTENTION_AT })}
+                      action={
+                        <Link
+                          to={action.to}
+                          hash={action.hash}
+                          className="text-sm underline underline-offset-4 hover:text-text"
+                        >
+                          {t(`dashboard.attention.suggest.${id}`)}
+                        </Link>
+                      }
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           {error ? (
             <div className="mt-6">
               <ErrorState title={t("dashboard.statusError")} detail={error} />
@@ -160,17 +209,41 @@ export function Dashboard() {
           <p className="text-sm text-muted">{t("activity.none")}</p>
         ) : (
           <ul>
-            {activity.map((a, i) => (
-              <li key={`${a.recordedAtMs}:${i}`}>
-                <Row
-                  label={`${t(`activity.op.${a.operation}`, { defaultValue: a.operation })}: ${a.target}`}
-                  hint={`${a.recordedAtMs == null ? "—" : new Date(a.recordedAtMs).toLocaleString(locale)}${a.failure ? ` · ${a.failure}` : ""}`}
-                  action={
-                    <span className="text-sm text-muted">{t(`activity.status.${a.status}`)}</span>
-                  }
-                />
-              </li>
-            ))}
+            {groupActivity(activity).map((g) =>
+              g.items.length === 1 ? (
+                <li key={g.key}>
+                  <Row
+                    label={`${t(`activity.op.${g.operation}`, { defaultValue: g.operation })}: ${g.items[0]?.target ?? ""}`}
+                    hint={`${g.atMs == null ? "—" : new Date(g.atMs).toLocaleString(locale)}${g.items[0]?.failure ? ` · ${g.items[0].failure}` : ""}`}
+                    action={
+                      <span className="text-sm text-muted">{t(`activity.status.${g.status}`)}</span>
+                    }
+                  />
+                </li>
+              ) : (
+                <li key={g.key}>
+                  <Row
+                    label={t("activity.batch", {
+                      op: t(`activity.op.${g.operation}`, { defaultValue: g.operation }),
+                      count: g.items.length,
+                    })}
+                    hint={g.atMs == null ? "—" : new Date(g.atMs).toLocaleString(locale)}
+                    action={
+                      <span className="text-sm text-muted">{t(`activity.status.${g.status}`)}</span>
+                    }
+                  />
+                  <Disclosure label={t("activity.showPaths", { count: g.items.length })}>
+                    <ul className="selectable flex flex-col gap-1 font-mono text-xs">
+                      {g.items.map((a, i) => (
+                        <li key={`${a.target}:${i}`} className="truncate" title={a.target}>
+                          {a.target}
+                        </li>
+                      ))}
+                    </ul>
+                  </Disclosure>
+                </li>
+              ),
+            )}
           </ul>
         )}
       </Section>

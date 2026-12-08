@@ -892,6 +892,8 @@ export const ptBR = {
     title: "Atividade recente",
     none: "Nenhuma ação registrada ainda. Tudo o que o Klyn alterar aparece aqui, vindo do diário.",
     unavailable: "Diário indisponível: {{reason}}",
+    batch: "{{op}} em lote: {{count}} itens",
+    showPaths: "Ver os {{count}} caminhos",
     op: {
       end_process: "Encerrar processo",
       delete_path: "Mover para a quarentena",
@@ -914,6 +916,7 @@ export const ptBR = {
     investigate: "Investigar",
   },
   disc: {
+    attention: "Atenção",
     cpu: "CPU",
     memory: "Memória",
     gpu: "GPU",
@@ -921,6 +924,24 @@ export const ptBR = {
     unavailable: "indisponível",
   },
   dashboard: {
+    quick: {
+      clean: "Limpeza rápida",
+      memory: "Liberar memória",
+      processes: "Ver processos",
+    },
+    attention: {
+      rule: "Passou de {{limit}}%, o limite de atenção do Painel.",
+      cpu: "CPU em {{value}}%",
+      memory: "Memória em {{value}}%",
+      gpu: "GPU em {{value}}%",
+      disk: "Disco do sistema em {{value}}%",
+      suggest: {
+        cpu: "Ver quem usa a CPU",
+        memory: "Liberar memória",
+        gpu: "Ver quem usa a GPU",
+        disk: "Limpar espaço",
+      },
+    },
     statusOk: "Tudo em ordem.",
     statusAttention: "Há algo que merece atenção.",
     statusReading: "Lendo o computador…",
@@ -976,6 +997,7 @@ export const ptBR = {
     error: "Temperatura indisponível",
     unavailable: "Temperatura do {{target}} indisponível",
     source: "Fonte: {{source}}",
+    fallback: "usando a zona térmica do Windows porque não há resposta de: {{list}}",
     approximate: "aproximada: zona térmica do Windows, não é o chip em si",
     level: { warm: "Quente", hot: "Muito quente" },
     why: {
