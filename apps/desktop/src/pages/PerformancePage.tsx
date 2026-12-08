@@ -2,11 +2,26 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type ProcessDto_Deserialize as Process } from "../bindings";
 import { Button } from "../components/ui/Button";
-import { Column, DataTable } from "../components/ui/DataTable";
+import { Column, DataTable, type Sort } from "../components/ui/DataTable";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
+import { Switch } from "../components/ui/Switch";
 import { SearchField } from "../components/ui/SearchField";
 import { formatBytes } from "../format";
-import { filterProcesses, HIGH_MEMORY_BYTES, isHighMemory } from "../lib/processes";
+import {
+  applyProcessFilter,
+  exeKey,
+  filterProcesses,
+  groupProcesses,
+  HIGH_MEMORY_BYTES,
+  isHighMemory,
+  sortBy,
+  type ProcessFilter,
+  type ProcessGroup,
+  type SortDir,
+  type SortKey,
+} from "../lib/processes";
+import { useFocus } from "../lib/useFocus";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { PageTitle } from "../components/ui/Page";
 import { LineChart } from "../components/ui/LineChart";
 import { useSnapshot } from "../lib/snapshot";
@@ -29,12 +44,53 @@ function savedWindow(): ChartWindow {
   }
 }
 
+const FILTER_KEY = "klyn.procFilter";
+const GROUP_KEY = "klyn.procGroup";
+const FILTERS: readonly ProcessFilter[] = ["apps", "all", "high", "focus"];
+const SORT_KEYS: readonly SortKey[] = ["name", "pid", "cpu", "memory", "threads"];
+/** Ordem inicial da tabela: quem mais usa memória primeiro. */
+const DEFAULT_SORT: { key: SortKey; dir: SortDir } = { key: "memory", dir: "desc" };
+
+function savedFilter(): ProcessFilter {
+  try {
+    const v = localStorage.getItem(FILTER_KEY);
+    return FILTERS.find((f) => f === v) ?? "apps";
+  } catch {
+    return "apps";
+  }
+}
+
+function savedGroup(): boolean {
+  try {
+    return localStorage.getItem(GROUP_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* sem armazenamento: a escolha vale só nesta sessão */
+  }
+}
+
+/** Linha da tabela: um processo (solto ou filho de grupo) ou o resumo de um grupo. */
+type Row =
+  { kind: "proc"; p: Process; child: boolean } | { kind: "group"; g: ProcessGroup; open: boolean };
+
 export function PerformancePage() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const [rows, setRows] = useState<Process[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<ProcessFilter>(() => savedFilter());
+  const [grouped, setGrouped] = useState<boolean>(() => savedGroup());
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const [sort, setSort] = useState(DEFAULT_SORT);
+  const { focus } = useFocus();
   const { history } = useSnapshot();
   const [win, setWin] = useState<ChartWindow>(() => savedWindow());
   const seconds = CHART_WINDOWS[win],
@@ -66,77 +122,153 @@ export function PerformancePage() {
   const { ask: askToEnd, dialog: endDialog } = useEndProcess(() => void load());
 
   const dash = "—";
-  const filtered = useMemo(() => filterProcesses(rows ?? [], query), [rows, query]);
+  const focusNames = useMemo(
+    () =>
+      new Set(
+        [...(focus?.config.focusApps ?? []), ...(focus?.config.secondaryApps ?? [])].map(exeKey),
+      ),
+    [focus],
+  );
+  const filtered = useMemo(
+    () => filterProcesses(applyProcessFilter(rows ?? [], filter, focusNames), query),
+    [rows, filter, focusNames, query],
+  );
 
-  const columns: Column<Process>[] = [
+  const tableRows = useMemo<Row[]>(() => {
+    if (!grouped) {
+      return sortBy(filtered, sort.key, sort.dir).map((p) => ({ kind: "proc", p, child: false }));
+    }
+    const out: Row[] = [];
+    for (const g of sortBy(groupProcesses(filtered), sort.key, sort.dir)) {
+      const [only] = g.members;
+      if (g.members.length === 1 && only) {
+        out.push({ kind: "proc", p: only, child: false });
+        continue;
+      }
+      const isOpen = open.has(g.key);
+      out.push({ kind: "group", g, open: isOpen });
+      if (isOpen) {
+        for (const p of sortBy(g.members, sort.key, sort.dir)) {
+          out.push({ kind: "proc", p, child: true });
+        }
+      }
+    }
+    return out;
+  }, [filtered, grouped, open, sort]);
+
+  const toggleGroup = (key: string) =>
+    setOpen((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+
+  const rowKey = (r: Row) => (r.kind === "group" ? `g:${r.g.key}` : String(r.p.pid));
+  const num = (v: number | null | undefined) => (v == null ? dash : v);
+  const cpuText = (v: number) =>
+    `${v.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %`;
+
+  const columns: Column<Row>[] = [
     {
       id: "name",
       header: t("performance.name"),
-      sortValue: (r) => r.name.toLowerCase(),
-      cell: (r) => (
-        <span title={r.path ?? undefined} className={isHighMemory(r) ? "font-semibold" : ""}>
-          {r.name}
-          {r.highCpuSeconds != null && (
-            <span className="ml-2 text-xs text-muted" title={t("performance.highCpuRule")}>
-              {t("performance.highCpu", {
-                minutes: Math.max(1, Math.floor(r.highCpuSeconds / 60)),
+      sortValue: (r) => (r.kind === "group" ? r.g.name : r.p.name).toLowerCase(),
+      cell: (r) => {
+        if (r.kind === "group") {
+          const heavy = r.g.workingSetBytes != null && r.g.workingSetBytes >= HIGH_MEMORY_BYTES;
+          return (
+            <button
+              type="button"
+              className={`inline-flex max-w-full items-center gap-1 text-left hover:text-text ${heavy ? "font-semibold" : ""}`}
+              aria-expanded={r.open}
+              aria-label={t(r.open ? "performance.collapseGroup" : "performance.expandGroup", {
+                name: r.g.name,
               })}
-            </span>
-          )}
-        </span>
-      ),
+              onClick={() => toggleGroup(r.g.key)}
+            >
+              {r.open ? (
+                <ChevronDown aria-hidden="true" size={14} />
+              ) : (
+                <ChevronRight aria-hidden="true" size={14} />
+              )}
+              <span className="truncate">
+                {r.g.name} ({r.g.members.length})
+              </span>
+            </button>
+          );
+        }
+        const p = r.p;
+        return (
+          <span title={p.path ?? undefined} className={isHighMemory(p) ? "font-semibold" : ""}>
+            {p.name}
+            {p.highCpuSeconds != null && (
+              <span className="ml-2 text-xs text-muted" title={t("performance.highCpuRule")}>
+                {t("performance.highCpu", {
+                  minutes: Math.max(1, Math.floor(p.highCpuSeconds / 60)),
+                })}
+              </span>
+            )}
+          </span>
+        );
+      },
     },
     {
       id: "pid",
       header: t("performance.pid"),
       align: "right",
-      sortValue: (r) => r.pid,
-      cell: (r) => r.pid,
+      sortValue: (r) => (r.kind === "group" ? 0 : r.p.pid),
+      cell: (r) => (r.kind === "group" ? <span className="text-muted">{dash}</span> : r.p.pid),
     },
     {
       id: "cpu",
       header: t("performance.cpu"),
       align: "right",
-      sortValue: (r) => r.cpuPercent ?? -1,
-      cell: (r) =>
-        r.cpuPercent == null ? (
+      sortValue: (r) => (r.kind === "group" ? r.g.cpuPercent : r.p.cpuPercent) ?? -1,
+      cell: (r) => {
+        const v = r.kind === "group" ? r.g.cpuPercent : r.p.cpuPercent;
+        if (v != null) return cpuText(v);
+        const denied = r.kind === "proc" && r.p.partlyDenied;
+        return (
           <span
             className="text-muted"
-            title={r.partlyDenied ? t("performance.denied") : t("performance.cpuWarming")}
+            title={denied ? t("performance.denied") : t("performance.cpuWarming")}
           >
             {dash}
           </span>
-        ) : (
-          `${r.cpuPercent.toLocaleString(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %`
-        ),
+        );
+      },
     },
     {
       id: "memory",
       header: t("performance.memory"),
       align: "right",
-      sortValue: (r) => r.workingSetBytes ?? -1,
-      cell: (r) =>
-        r.workingSetBytes == null ? (
-          <span className="text-muted" title={r.partlyDenied ? t("performance.denied") : undefined}>
-            {r.partlyDenied ? t("performance.deniedShort") : dash}
+      sortValue: (r) => (r.kind === "group" ? r.g.workingSetBytes : r.p.workingSetBytes) ?? -1,
+      cell: (r) => {
+        const v = r.kind === "group" ? r.g.workingSetBytes : r.p.workingSetBytes;
+        if (v != null) return formatBytes(v, locale);
+        const denied = r.kind === "proc" && r.p.partlyDenied;
+        return (
+          <span className="text-muted" title={denied ? t("performance.denied") : undefined}>
+            {denied ? t("performance.deniedShort") : dash}
           </span>
-        ) : (
-          formatBytes(r.workingSetBytes, locale)
-        ),
+        );
+      },
     },
     {
       id: "threads",
       header: t("performance.threads"),
       align: "right",
-      sortValue: (r) => r.threads ?? -1,
-      cell: (r) => r.threads ?? dash,
+      sortValue: (r) => (r.kind === "group" ? r.g.threads : r.p.threads) ?? -1,
+      cell: (r) => num(r.kind === "group" ? r.g.threads : r.p.threads),
     },
     {
       id: "action",
       header: "",
       align: "right",
-      cell: (r) =>
-        r.protected ? (
+      cell: (r) => {
+        if (r.kind === "group") return null;
+        const p = r.p;
+        return p.protected ? (
           <span className="px-2 text-xs text-muted" title={t("performance.protectedWhy")}>
             {t("performance.protected")}
           </span>
@@ -144,19 +276,33 @@ export function PerformancePage() {
           <Button
             variant="ghost"
             className="px-2 py-1"
-            aria-label={t("performance.endAria", { name: r.name, pid: r.pid })}
-            onClick={() => void askToEnd(r.pid)}
+            aria-label={t("performance.endAria", { name: p.name, pid: p.pid })}
+            onClick={() => void askToEnd(p.pid)}
           >
             {t("performance.end")}
           </Button>
-        ),
+        );
+      },
     },
     {
       id: "flag",
       header: t("performance.flag"),
-      cell: (r) => (isHighMemory(r) ? t("performance.highMemory") : ""),
+      cell: (r) => {
+        const heavy =
+          r.kind === "group"
+            ? r.g.workingSetBytes != null && r.g.workingSetBytes >= HIGH_MEMORY_BYTES
+            : isHighMemory(r.p);
+        return heavy ? t("performance.highMemory") : "";
+      },
     },
   ];
+
+  const tableSort: Sort = { id: sort.key, dir: sort.dir };
+  const onSort = (next: Sort) => {
+    if (!next) return setSort(DEFAULT_SORT);
+    const key = SORT_KEYS.find((k) => k === next.id);
+    if (key) setSort({ key, dir: next.dir });
+  };
 
   return (
     <section className="flex flex-col gap-8">
@@ -225,6 +371,23 @@ export function PerformancePage() {
           onChange={(e) => setQuery(e.target.value)}
           className="w-full max-w-sm"
         />
+        <SegmentedControl
+          label={t("performance.filter")}
+          options={FILTERS.map((f) => ({ value: f, label: t(`performance.filters.${f}`) }))}
+          value={filter}
+          onValueChange={(f) => {
+            setFilter(f);
+            remember(FILTER_KEY, f);
+          }}
+        />
+        <Switch
+          label={t("performance.group")}
+          checked={grouped}
+          onCheckedChange={(v) => {
+            setGrouped(v);
+            remember(GROUP_KEY, v ? "1" : "0");
+          }}
+        />
         <p className="text-sm text-muted" aria-live="polite">
           {rows === null
             ? t("performance.loading")
@@ -240,8 +403,12 @@ export function PerformancePage() {
         <DataTable
           caption={t("performance.caption")}
           columns={columns}
-          rows={filtered}
-          rowKey={(r) => String(r.pid)}
+          rows={tableRows}
+          rowKey={rowKey}
+          rowClassName={(r) => (r.kind === "group" ? "bg-surface-2" : r.child ? "text-muted" : "")}
+          sort={tableSort}
+          onSortChange={onSort}
+          presorted
           height={480}
         />
       )}
