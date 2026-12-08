@@ -744,6 +744,21 @@ export const en: Messages = {
     kind: { win32: "Installer", msix: "Microsoft Store" },
     sizeNote: "The size is the estimate the installer itself reports; it may be wrong or missing.",
   },
+  cleanBoot: {
+    open: "Clean start ({{count}} suggestions)",
+    title: "Clean start",
+    intro:
+      "Items of your user that open with Windows and are not from Microsoft. Nothing is checked: pick what does not need to open at sign-in. You can undo with the button below or with each item's switch.",
+    before: "Now: {{count}} items running, using {{memory}}.",
+    after: "{{count}} items disabled, using {{memory}} right now.",
+    afterNote:
+      "The gain shows at the next sign-in: Klyn does not close what is already open, it only stops it from opening again.",
+    failed: "{{count}} could not be changed.",
+    apply: "Disable selected ({{count}})",
+    undo: "Undo clean start ({{count}})",
+    undone: "{{count}} items will start with Windows again.",
+    close: "Close",
+  },
   startup: {
     summary: "{{count}} items, {{on}} enabled",
     summaryRunning: "{{count}} running, {{memory}} of memory now",

@@ -10,6 +10,7 @@ import { SearchField } from "../components/ui/SearchField";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { Select } from "../components/ui/Select";
 import { isHeavy } from "../lib/startupHeavy";
+import { CleanBootPanel } from "./CleanBootPanel";
 
 export function StartupPage() {
   const { t, i18n } = useTranslation();
@@ -114,6 +115,7 @@ export function StartupPage() {
                 {heavyCount > 0 ? ` · ${t("startup.summaryHeavy", { count: heavyCount })}` : ""}
               </span>
             </p>
+            <CleanBootPanel items={items} reload={load} />
             <div className="mt-4 flex flex-wrap items-end gap-4">
               <SegmentedControl
                 label={t("startup.filter")}

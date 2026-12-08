@@ -753,6 +753,21 @@ export const ptBR = {
     sizeNote:
       "O tamanho é a estimativa que o próprio instalador informa; pode estar errado ou ausente.",
   },
+  cleanBoot: {
+    open: "Arranque limpo ({{count}} sugestões)",
+    title: "Arranque limpo",
+    intro:
+      "Itens do seu usuário que abrem junto com o Windows e não são da Microsoft. Nada vem marcado: escolha o que não precisa abrir no login. Dá para desfazer pelo botão abaixo ou pelo interruptor de cada item.",
+    before: "Agora: {{count}} itens em execução, ocupando {{memory}}.",
+    after: "{{count}} itens desativados, que usam {{memory}} agora.",
+    afterNote:
+      "O ganho aparece no próximo login: o Klyn não fecha o que já está aberto, só impede que abra de novo.",
+    failed: "{{count}} não puderam ser alterados.",
+    apply: "Desativar selecionados ({{count}})",
+    undo: "Desfazer o arranque limpo ({{count}})",
+    undone: "{{count}} itens voltaram a iniciar com o Windows.",
+    close: "Fechar",
+  },
   startup: {
     summary: "{{count}} itens, {{on}} ativados",
     summaryRunning: "{{count}} em execução, {{memory}} de memória agora",
