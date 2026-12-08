@@ -53,19 +53,6 @@ fn parse_install_date(raw: &str) -> Option<u64> {
     )
 }
 
-#[cfg(test)]
-mod date_tests {
-    use super::parse_install_date;
-
-    #[test]
-    fn reads_yyyymmdd_only() {
-        assert_eq!(parse_install_date("20000301"), Some(951_868_800_000));
-        assert_eq!(parse_install_date("2000-03-01"), None);
-        assert_eq!(parse_install_date("20001301"), None);
-        assert_eq!(parse_install_date(""), None);
-    }
-}
-
 impl AppInventory for WindowsApps {
     fn installed_apps(&self) -> klyn_platform::Result<Vec<InstalledApp>> {
         let mut apps = Vec::new();
@@ -180,5 +167,18 @@ fn run_uninstaller(
             "o desinstalador terminou ({}), mas o programa ainda consta como instalado; talvez tenha sido cancelado",
             exit.map_or_else(|e| e.to_string(), |s| s.to_string())
         )),
+    }
+}
+
+#[cfg(test)]
+mod date_tests {
+    use super::parse_install_date;
+
+    #[test]
+    fn reads_yyyymmdd_only() {
+        assert_eq!(parse_install_date("20000301"), Some(951_868_800_000));
+        assert_eq!(parse_install_date("2000-03-01"), None);
+        assert_eq!(parse_install_date("20001301"), None);
+        assert_eq!(parse_install_date(""), None);
     }
 }
