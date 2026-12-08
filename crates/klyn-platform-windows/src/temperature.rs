@@ -342,33 +342,43 @@ fn thermal_zones() -> (Vec<RawSensor>, AttemptStatus) {
     }
 }
 
+/// Lê primeiro as fontes rápidas (driver NVIDIA e memória compartilhada). As que passam pelo WMI
+/// só são consultadas se ainda faltar uma leitura de CPU ou de GPU, para não gastar centenas de
+/// milissegundos a cada atualização quando já há uma fonte melhor respondendo.
 fn collect() -> Scan {
+    use klyn_core::temperature::{pick_cpu, pick_gpu};
     let _lock = crate::com::lock();
     let mut scan = Scan::default();
-    let layers: [(SensorSource, (Vec<RawSensor>, AttemptStatus)); 7] = [
-        (SensorSource::Nvml, nvml()),
-        (SensorSource::HwInfo, hwinfo()),
-        (SensorSource::MsiAfterburner, afterburner()),
-        (SensorSource::CoreTemp, core_temp()),
-        (
+    let add = |scan: &mut Scan, source, (sensors, status): (Vec<RawSensor>, AttemptStatus)| {
+        scan.sensors.extend(sensors);
+        scan.attempts.push(Attempt { source, status });
+    };
+    add(&mut scan, SensorSource::Nvml, nvml());
+    add(&mut scan, SensorSource::HwInfo, hwinfo());
+    add(&mut scan, SensorSource::MsiAfterburner, afterburner());
+    add(&mut scan, SensorSource::CoreTemp, core_temp());
+    let cpu_ok = pick_cpu(&scan.sensors).is_some();
+    let gpu_ok = pick_gpu(&scan.sensors).is_some();
+    if !(cpu_ok && gpu_ok) {
+        add(
+            &mut scan,
             SensorSource::LibreHardwareMonitor,
             monitor(
                 r"ROOT\LibreHardwareMonitor",
                 SensorSource::LibreHardwareMonitor,
             ),
-        ),
-        (
+        );
+        add(
+            &mut scan,
             SensorSource::OpenHardwareMonitor,
             monitor(
                 r"ROOT\OpenHardwareMonitor",
                 SensorSource::OpenHardwareMonitor,
             ),
-        ),
-        (SensorSource::AcpiThermalZone, thermal_zones()),
-    ];
-    for (source, (sensors, status)) in layers {
-        scan.sensors.extend(sensors);
-        scan.attempts.push(Attempt { source, status });
+        );
+        if pick_cpu(&scan.sensors).is_none() {
+            add(&mut scan, SensorSource::AcpiThermalZone, thermal_zones());
+        }
     }
     scan
 }

@@ -65,6 +65,20 @@ pub enum Level {
     Hot,
 }
 
+impl SensorSource {
+    /// Fontes de leitura rápida (driver da placa ou memória compartilhada de outro programa).
+    /// As outras passam pelo WMI, que leva centenas de milissegundos.
+    pub fn is_fast(self) -> bool {
+        matches!(
+            self,
+            SensorSource::Nvml
+                | SensorSource::HwInfo
+                | SensorSource::MsiAfterburner
+                | SensorSource::CoreTemp
+        )
+    }
+}
+
 /// Faixa de leituras plausíveis para um sensor de CPU ou GPU.
 pub fn plausible(c: f64) -> bool {
     c.is_finite() && c > 0.0 && c <= 125.0
@@ -144,11 +158,12 @@ fn gpu_label_rank(label: &str) -> u8 {
 /// Ordem de confiança por fonte para cada alvo (menor = melhor).
 fn cpu_source_rank(s: SensorSource) -> u8 {
     match s {
+        // Memória compartilhada (leitura em microssegundos) vem antes do WMI (centenas de ms).
         SensorSource::HwInfo => 0,
-        SensorSource::CoreTemp => 1,
-        SensorSource::LibreHardwareMonitor => 2,
-        SensorSource::OpenHardwareMonitor => 3,
-        SensorSource::MsiAfterburner => 4,
+        SensorSource::MsiAfterburner => 1,
+        SensorSource::CoreTemp => 2,
+        SensorSource::LibreHardwareMonitor => 3,
+        SensorSource::OpenHardwareMonitor => 4,
         SensorSource::AcpiThermalZone => 5,
         SensorSource::Nvml => 9,
     }
@@ -288,6 +303,15 @@ mod tests {
         assert_eq!(r.source, SensorSource::HwInfo);
         assert_eq!(r.celsius, 61.0);
         assert!(!r.approximate);
+    }
+
+    #[test]
+    fn cpu_prefers_afterburner_over_wmi_monitors() {
+        let all = [
+            s(SensorSource::LibreHardwareMonitor, "CPU Package", "", 50.0),
+            s(SensorSource::MsiAfterburner, "CPU temperature", "", 48.0),
+        ];
+        assert_eq!(pick_cpu(&all).unwrap().source, SensorSource::MsiAfterburner);
     }
 
     #[test]

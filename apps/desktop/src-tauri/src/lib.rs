@@ -996,6 +996,22 @@ fn open_sensor_page(tool: String) -> Result<(), String> {
     }
 }
 
+/// Abre no Explorer a pasta onde um item estava (só a pasta, nunca o item). Usado pelo pop-up
+/// de restauração da Atividade recente.
+#[tauri::command]
+#[specta::specta]
+fn open_item_folder(path: String) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        klyn_platform_windows::open_folder_of(&path)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        Err("abrir pastas só está disponível no Windows".into())
+    }
+}
+
 /// Programas em segundo plano, sem janela, que o Klyn sugere encerrar para liberar memória.
 /// Só leitura: a lista nasce de uma regra fechada (`klyn-core::relief`) e nada é encerrado aqui.
 fn relief_now() -> Result<Vec<klyn_core::relief::Candidate>, String> {
@@ -2406,7 +2422,8 @@ fn builder() -> Builder<tauri::Wry> {
         memory_relief_candidates,
         memory_relief_apply,
         temperatures,
-        open_sensor_page
+        open_sensor_page,
+        open_item_folder
     ])
 }
 
