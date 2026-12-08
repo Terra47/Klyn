@@ -89,13 +89,13 @@ Installed programs, traditional and from the Microsoft Store, with size, version
 
 | Area | Features |
 |---|---|
-| **Monitoring** | Live CPU, memory, GPU and disk; 30 and 120 second charts; processes by CPU and memory; uptime; Klyn's own recent activity. |
+| **Monitoring** | Live CPU, memory, GPU and disk; 30 and 120 second charts; processes by CPU and memory, with filters and a per-process menu; uptime; Klyn's own recent activity. |
 | **Memory** | Cache, commit, paging and compression; pressure assessment with the rule and limit in view; free memory from a reviewed list; end a heavy process with confirmation. |
-| **Storage** | Overview per disk; quick, complete, per-disk or per-folder scan; duplicate files by content (SHA-256); file search; cleanup with preview; quarantine with restore and a configurable period; forecast of when a disk fills; optional automatic cleanup. |
+| **Storage** | Overview per disk; quick, complete, per-disk or per-folder scan; duplicate files by content (SHA-256); file search; cleanup with preview; quarantine with restore and a configurable period; forecast of when a disk fills; move rarely used files to another disk with SHA-256 verification; a corner notice and a Windows notification when a long scan ends; optional automatic cleanup. |
 | **Disk health** | The state of each disk as Windows reports it, with SMART attributes when the disk provides them (the full table needs administrator rights). |
-| **Startup and services** | Startup items with measured impact and signature; on and off; services with the previous setting saved; optional restore point before changing services. |
-| **Apps** | One list; uninstall through the program's uninstaller or the system (Store); leftover suggestions afterwards. |
-| **Tools** | Hardware, battery, critical Windows events, a repair guide (SFC and DISM) and a system report with no personal data. |
+| **Startup and services** | Startup items with measured impact and signature; on and off; services with the previous setting saved; optional restore point before changing services; filters, a "Requires administrator" badge, undo for changes and services grouped by session; heavy items highlighted and a "Clean boot" with a before and after summary. |
+| **Apps** | One list, sorted by size; badges (Store, driver, Xbox); grouping by family; filter for old and rarely used apps; copy path and open folder; uninstall through the program's uninstaller or the system (Store); leftover suggestions afterwards. |
+| **Tools** | Hardware (including memory modules, slots and speed), battery, critical Windows events with sorting, filters and guidance, a repair guide (SFC and DISM), a system report with no personal data and a summary, a comparer for two reports and a bottleneck summary (what limits the PC most right now). |
 | **Temperature** | CPU and GPU when a source exists (NVIDIA, HWiNFO, Core Temp, LibreHardwareMonitor and others); the Windows thermal zone as an approximation. With no source, unavailable plus a guide to enable one. |
 | **Preferences** | Light or dark theme, Portuguese and English, opening animation, administrator mode, tray background mode, preferences backup and restore. |
 
@@ -158,7 +158,7 @@ In **Windows Settings → Apps**, like any program. The uninstaller also removes
 
 | | Status |
 |---|---|
-| Windows 10 22H2 and Windows 11 | Available (version 0.4.2). Tested on one real machine running Windows 10; more testing on Windows 11 and other computers is under way. |
+| Windows 10 22H2 and Windows 11 | Code is at version 0.10.2. The installer on the releases page is still 0.4.2; later versions have no release yet. Tested on one real machine running Windows 10; more testing on Windows 11 and other computers is under way. |
 | Automatic cleanup with Klyn closed | Available, off by default. Still needs more testing on different computers. |
 | Linux | Planned, no date. Today the code only reads CPU, memory and processes on Linux. |
 | Code signing | Not planned. The project is free and uses no certificate. |

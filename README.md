@@ -87,13 +87,13 @@ Os programas instalados, tradicionais e da Microsoft Store, com tamanho, versão
 
 | Área | Recursos |
 |---|---|
-| **Monitoramento** | CPU, memória, GPU e disco ao vivo; gráficos de 30 e 120 segundos; processos por CPU e memória; tempo ligado; atividade recente do próprio Klyn. |
+| **Monitoramento** | CPU, memória, GPU e disco ao vivo; gráficos de 30 e 120 segundos; processos por CPU e memória, com filtros e menu por processo; tempo ligado; atividade recente do próprio Klyn. |
 | **Memória** | Cache, commit, paginação e compressão; avaliação de pressão com a regra e o limite à vista; liberar memória por lista revisada; encerrar processo pesado com confirmação. |
-| **Armazenamento** | Visão geral por disco; varredura rápida, completa, por disco ou por pasta; arquivos duplicados por conteúdo (SHA-256); pesquisa de arquivos; limpeza com prévia; quarentena com restauração e prazo configurável; previsão de quando o disco enche; limpeza automática opcional. |
+| **Armazenamento** | Visão geral por disco; varredura rápida, completa, por disco ou por pasta; arquivos duplicados por conteúdo (SHA-256); pesquisa de arquivos; limpeza com prévia; quarentena com restauração e prazo configurável; previsão de quando o disco enche; mover arquivos pouco usados para outro disco com conferência por SHA-256; aviso no canto e notificação do Windows quando uma varredura longa termina; limpeza automática opcional. |
 | **Saúde dos discos** | Estado de cada disco como o Windows informa, com atributos SMART quando o disco os fornece (a tabela completa exige administrador). |
-| **Inicialização e serviços** | Itens de inicialização com impacto medido e assinatura; ligar e desligar; serviços com configuração anterior guardada; ponto de restauração opcional antes de mudar serviços. |
-| **Aplicativos** | Lista unificada; desinstalar pelo desinstalador do programa ou pelo sistema (Store); sugestão de restos depois. |
-| **Ferramentas** | Hardware, bateria, eventos críticos do Windows, guia de reparo (SFC e DISM) e relatório do sistema sem dados pessoais. |
+| **Inicialização e serviços** | Itens de inicialização com impacto medido e assinatura; ligar e desligar; serviços com configuração anterior guardada; ponto de restauração opcional antes de mudar serviços; filtros, selo "Requer administrador", desfazer mudanças e agrupamento de serviços por sessão; itens pesados destacados e "Arranque limpo" com resumo do antes e depois. |
+| **Aplicativos** | Lista unificada, ordenada por tamanho; selos (Store, driver, Xbox); agrupamento por família; filtro de antigos e pouco usados; copiar caminho e abrir pasta; desinstalar pelo desinstalador do programa ou pelo sistema (Store); sugestão de restos depois. |
+| **Ferramentas** | Hardware (inclui pentes de memória, slots e velocidade), bateria, eventos críticos do Windows com ordenação, filtros e orientação, guia de reparo (SFC e DISM), relatório do sistema sem dados pessoais com resumo, comparador entre dois relatórios e resumo de gargalo (o que mais limita o PC agora). |
 | **Temperatura** | CPU e GPU quando há fonte (NVIDIA, HWiNFO, Core Temp, LibreHardwareMonitor e outras); zona térmica do Windows como aproximação. Sem fonte, indisponível e um guia para ativar. |
 | **Preferências** | Tema claro ou escuro, português e inglês, animação de abertura, modo administrador, segundo plano na bandeja, backup e restauração das preferências. |
 
@@ -156,7 +156,7 @@ Em **Configurações do Windows → Aplicativos**, como qualquer programa. O des
 
 | | Estado |
 |---|---|
-| Windows 10 22H2 e Windows 11 | Disponível (versão 0.4.2). Testado numa máquina real com Windows 10; mais testes no Windows 11 e em outros computadores estão em andamento. |
+| Windows 10 22H2 e Windows 11 | Código na versão 0.10.2. O instalador publicado na página de releases ainda é o da 0.4.2; as versões seguintes ainda não têm release. Testado numa máquina real com Windows 10; mais testes no Windows 11 e em outros computadores estão em andamento. |
 | Limpeza automática com o Klyn fechado | Disponível, desligada por padrão. Ainda precisa de mais testes em computadores diferentes. |
 | Linux | Planejado, sem data. Hoje o código só lê CPU, memória e processos no Linux. |
 | Assinatura de código | Não planejada. O projeto é gratuito e não usa certificado. |
