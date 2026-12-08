@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type ServiceDto as Service } from "../bindings";
 import { Button } from "../components/ui/Button";
@@ -7,6 +7,7 @@ import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { Select } from "../components/ui/Select";
 import { SearchField } from "../components/ui/SearchField";
 import { useToast } from "../components/ui/Toast";
+import { groupSessionServices } from "../lib/serviceGroups";
 
 const MODES = ["automatic", "manual", "disabled"] as const;
 
@@ -21,6 +22,11 @@ export function ServicesPanel() {
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
   const [withRestorePoint, setWithRestorePoint] = useState(false);
+  const [onlyRunning, setOnlyRunning] = useState(false);
+  const [onlyAutomatic, setOnlyAutomatic] = useState(false);
+  const [onlyChanged, setOnlyChanged] = useState(false);
+  const [hideProtected, setHideProtected] = useState(false);
+  const [open, setOpen] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     const r = await commands.listServices();
@@ -39,9 +45,16 @@ export function ServicesPanel() {
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!services) return [];
-    if (!q) return services;
-    return services.filter((s) => `${s.displayName} ${s.name}`.toLowerCase().includes(q));
-  }, [services, query]);
+    return services.filter(
+      (s) =>
+        (!q || `${s.displayName} ${s.name}`.toLowerCase().includes(q)) &&
+        (!onlyRunning || s.state === "running") &&
+        (!onlyAutomatic || s.startMode === "automatic") &&
+        (!onlyChanged || !!s.savedMode) &&
+        (!hideProtected || s.verdict !== "deny"),
+    );
+  }, [services, query, onlyRunning, onlyAutomatic, onlyChanged, hideProtected]);
+  const rows = useMemo(() => groupSessionServices(shown), [shown]);
 
   const report = (ok: boolean, detail: string | null | undefined, journaled: boolean) => {
     if (ok) {
@@ -88,6 +101,61 @@ export function ServicesPanel() {
   const reasonText = (code: string | null | undefined) =>
     code ? t(`services.reason.${code}`, { defaultValue: code }) : "";
 
+  const serviceRow = (s: Service) => (
+    <tr
+      key={s.name}
+      className={`border-t border-border align-top ${s.savedMode ? "bg-text/5" : ""}`}
+    >
+      <td className="py-1.5 pr-3">
+        {s.displayName}
+        <span className="block text-xs text-muted">{s.name}</span>
+      </td>
+      <td className="py-1.5 pr-3 text-muted">{t(`services.state.${s.state}`)}</td>
+      <td className="py-1.5 pr-3">
+        {s.startMode == null ? (
+          <span className="text-muted">{t("cpu.unavailable")}</span>
+        ) : s.verdict === "deny" ? (
+          <span className="text-muted" title={reasonText(s.reason)}>
+            {t(`services.mode.${s.startMode}`)} · {t("services.protected")}
+          </span>
+        ) : (
+          <Select
+            label={t("services.changeMode", { name: s.displayName })}
+            hideLabel
+            value={s.startMode}
+            disabled={busy}
+            options={MODES.map((m) => ({ value: m, label: t(`services.mode.${m}`) }))}
+            onValueChange={(m) => {
+              if (m !== s.startMode) setPending({ service: s, mode: m });
+            }}
+          />
+        )}
+        {s.startMode != null && s.verdict !== "deny" && (
+          <span
+            className="mt-1 inline-block rounded border border-border px-1.5 py-0.5 text-xs text-muted"
+            title={t("services.uac")}
+          >
+            {t("services.needsAdmin")}
+          </span>
+        )}
+      </td>
+      <td className="py-1.5">
+        {s.savedMode ? (
+          <Button
+            variant="secondary"
+            className="px-2 py-1 text-xs"
+            disabled={busy}
+            onClick={() => void run(() => commands.restoreServiceStartMode(s.name))}
+          >
+            {t("services.restore", { mode: t(`services.mode.${s.savedMode}`) })}
+          </Button>
+        ) : (
+          <span className="text-xs text-muted">—</span>
+        )}
+      </td>
+    </tr>
+  );
+
   return (
     <section aria-labelledby="servicos" className="border-t border-border pt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -102,6 +170,32 @@ export function ServicesPanel() {
         />
       </div>
       <p className="mt-2 text-xs text-muted">{t("services.intro")}</p>
+      <div
+        className="mt-3 flex flex-wrap gap-x-6 gap-y-2"
+        role="group"
+        aria-label={t("services.filters")}
+      >
+        <Checkbox
+          label={t("services.fRunning")}
+          checked={onlyRunning}
+          onCheckedChange={setOnlyRunning}
+        />
+        <Checkbox
+          label={t("services.fAutomatic")}
+          checked={onlyAutomatic}
+          onCheckedChange={setOnlyAutomatic}
+        />
+        <Checkbox
+          label={t("services.fChanged")}
+          checked={onlyChanged}
+          onCheckedChange={setOnlyChanged}
+        />
+        <Checkbox
+          label={t("services.fHideProtected")}
+          checked={hideProtected}
+          onCheckedChange={setHideProtected}
+        />
+      </div>
       {error && (
         <p role="alert" className="mt-3 text-sm">
           {t("services.error", { reason: error })}
@@ -121,49 +215,36 @@ export function ServicesPanel() {
               </tr>
             </thead>
             <tbody>
-              {shown.map((s) => (
-                <tr key={s.name} className="border-t border-border align-top">
-                  <td className="py-1.5 pr-3">
-                    {s.displayName}
-                    <span className="block text-xs text-muted">{s.name}</span>
-                  </td>
-                  <td className="py-1.5 pr-3 text-muted">{t(`services.state.${s.state}`)}</td>
-                  <td className="py-1.5 pr-3">
-                    {s.startMode == null ? (
-                      <span className="text-muted">{t("cpu.unavailable")}</span>
-                    ) : s.verdict === "deny" ? (
-                      <span className="text-muted" title={reasonText(s.reason)}>
-                        {t(`services.mode.${s.startMode}`)} · {t("services.protected")}
-                      </span>
-                    ) : (
-                      <Select
-                        label={t("services.changeMode", { name: s.displayName })}
-                        hideLabel
-                        value={s.startMode}
-                        disabled={busy}
-                        options={MODES.map((m) => ({ value: m, label: t(`services.mode.${m}`) }))}
-                        onValueChange={(m) => {
-                          if (m !== s.startMode) setPending({ service: s, mode: m });
-                        }}
-                      />
-                    )}
-                  </td>
-                  <td className="py-1.5">
-                    {s.savedMode ? (
-                      <Button
-                        variant="secondary"
-                        className="px-2 py-1 text-xs"
-                        disabled={busy}
-                        onClick={() => void run(() => commands.restoreServiceStartMode(s.name))}
-                      >
-                        {t("services.restore", { mode: t(`services.mode.${s.savedMode}`) })}
-                      </Button>
-                    ) : (
-                      <span className="text-xs text-muted">—</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {rows.map((r) =>
+                r.kind === "service" ? (
+                  serviceRow(r.service)
+                ) : (
+                  <Fragment key={`g:${r.base}`}>
+                    <tr className="border-t border-border align-top">
+                      <td className="py-1.5 pr-3" colSpan={4}>
+                        <button
+                          className="text-left"
+                          aria-expanded={open.has(r.base)}
+                          onClick={() =>
+                            setOpen((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(r.base)) next.delete(r.base);
+                              else next.add(r.base);
+                              return next;
+                            })
+                          }
+                        >
+                          {open.has(r.base) ? "▾" : "▸"} {r.base}
+                          <span className="ml-2 text-xs text-muted">
+                            {t("services.sessionGroup", { count: r.members.length })}
+                          </span>
+                        </button>
+                      </td>
+                    </tr>
+                    {open.has(r.base) && r.members.map((m) => serviceRow(m))}
+                  </Fragment>
+                ),
+              )}
             </tbody>
           </table>
         </div>

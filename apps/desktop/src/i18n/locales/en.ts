@@ -189,6 +189,14 @@ export const en: Messages = {
       'Flag: process with resident memory (working set) of {{limit}} or more. That is the only criterion; it does not mean the process has a problem. Per-process memory and CPU are real system values (CPU: processor time used since the previous reading, divided by elapsed time and by the cores; 100% = all cores). "Apps" hides protected processes and internal Windows components. "Group by app" joins processes of the same executable and adds up memory, CPU and threads.',
   },
   services: {
+    filters: "Service list filters",
+    fRunning: "Running",
+    fAutomatic: "Automatic",
+    fChanged: "Changed by Klyn",
+    fHideProtected: "Hide protected",
+    needsAdmin: "Requires admin",
+    sessionGroup:
+      "{{count}} instances of the current session (Windows creates one per sign-in; they are not separate services to manage)",
     title: "Services",
     intro:
       "Windows services and each one's start type. Klyn keeps the previous state so you can go back.",
@@ -202,7 +210,7 @@ export const en: Messages = {
     mode: { automatic: "Automatic", manual: "Manual", disabled: "Disabled" },
     protected: "protected",
     changeMode: "Start type of {{name}}",
-    restore: "Back to {{mode}}",
+    restore: "Revert to {{mode}}",
     confirmTitle: "Change {{name}}?",
     confirmBody: "Windows will ask for administrator permission. The current state is kept.",
     confirmStrong:

@@ -188,6 +188,14 @@ export const ptBR = {
       'Destaque: processo com memória residente (working set) a partir de {{limit}}. O critério é só este; ele não significa que o processo esteja com problema. Memória e CPU por processo são valores reais do sistema (CPU: tempo de processador usado desde a leitura anterior, dividido pelo tempo decorrido e pelos núcleos; 100 % = todos os núcleos). "Aplicativos" esconde processos protegidos e componentes internos do Windows. "Agrupar por app" junta os processos de mesmo executável e soma memória, CPU e threads.',
   },
   services: {
+    filters: "Filtros da lista de serviços",
+    fRunning: "Em execução",
+    fAutomatic: "Automático",
+    fChanged: "Alterados pelo Klyn",
+    fHideProtected: "Ocultar protegidos",
+    needsAdmin: "Requer admin",
+    sessionGroup:
+      "{{count}} instâncias da sessão atual (o Windows cria uma por login; não são serviços separados para você gerenciar)",
     title: "Serviços",
     intro:
       "Serviços do Windows e o tipo de início de cada um. O Klyn guarda o estado anterior para você poder voltar.",
@@ -201,7 +209,7 @@ export const ptBR = {
     mode: { automatic: "Automático", manual: "Manual", disabled: "Desativado" },
     protected: "protegido",
     changeMode: "Tipo de início de {{name}}",
-    restore: "Voltar para {{mode}}",
+    restore: "Reverter para {{mode}}",
     confirmTitle: "Alterar {{name}}?",
     confirmBody: "O Windows vai pedir permissão de administrador. O estado atual fica guardado.",
     confirmStrong:
