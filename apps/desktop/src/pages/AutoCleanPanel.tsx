@@ -104,6 +104,7 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
 
   const totalCount = (preview ?? []).reduce((n, p) => n + (p.count ?? 0), 0);
   const totalBytes = (preview ?? []).reduce((n, p) => n + (p.bytes ?? 0), 0);
+  const totalRecent = (preview ?? []).reduce((n, p) => n + (p.skippedRecent ?? 0), 0);
 
   return (
     <section aria-labelledby="auto" className="border-t border-border pt-6">
@@ -183,6 +184,25 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
           </div>
           {preview && (
             <div>
+              <p className="mb-2 text-xs text-muted">
+                {t("autoClean.previewRule", {
+                  days: cfg.minAgeDays,
+                  recent: formatCount(totalRecent, locale),
+                })}
+              </p>
+              <ul className="mb-3 flex flex-col gap-1 text-xs text-muted">
+                {preview
+                  .filter((p) => (p.count ?? 0) === 0)
+                  .map((p) => (
+                    <li key={p.category}>
+                      {t(`storage.cleanup.cat.${p.category}.name`)}:{" "}
+                      {t("autoClean.categoryNone", {
+                        count: formatCount(p.skippedRecent ?? 0, locale),
+                        days: cfg.minAgeDays,
+                      })}
+                    </li>
+                  ))}
+              </ul>
               {totalCount === 0 ? (
                 <p className="text-sm">{t("autoClean.nothing")}</p>
               ) : (
@@ -203,6 +223,14 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
                             {t("storage.fileCount", { count: formatCount(p.count ?? 0, locale) })} ·{" "}
                             {formatBytes(p.bytes ?? 0, locale)}
                           </p>
+                          {(p.skippedRecent ?? 0) > 0 && (
+                            <p className="text-xs text-muted">
+                              {t("autoClean.keptRecent", {
+                                count: formatCount(p.skippedRecent ?? 0, locale),
+                                days: cfg.minAgeDays,
+                              })}
+                            </p>
+                          )}
                           <ul className="ml-4 list-disc text-xs text-muted">
                             {p.sample.map((s) => (
                               <li key={s} className="selectable truncate" title={s}>

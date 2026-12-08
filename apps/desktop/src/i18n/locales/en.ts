@@ -305,6 +305,10 @@ export const en: Messages = {
     preview: "See what would be cleaned now",
     nothing: "Nothing would be moved now: no item has sat untouched long enough.",
     wouldMove: "{{count}} items would be moved, {{size}}.",
+    previewRule:
+      'Automatic cleanup only looks at the folders ticked above and only moves items untouched for {{days}} days or more. That is why the total is smaller than the "Cleanup candidates" list, which shows everything with no age filter. Recent items left out: {{recent}}.',
+    keptRecent: "{{count}} items were left out because they changed in the last {{days}} days.",
+    categoryNone: "nothing to move ({{count}} recent items left out, {{days}}-day limit).",
     runNow: "Clean now",
     confirmTitle: "Clean now?",
     confirmText:
