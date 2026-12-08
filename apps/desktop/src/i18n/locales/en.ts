@@ -782,7 +782,12 @@ export const en: Messages = {
     disabled: "Disabled",
     help: "Klyn enables and disables items for your user and for all users (the same mechanism as Task Manager; all-users items ask for administrator rights). Task Scheduler tasks too (except Microsoft's). Nothing is deleted and you can undo it here.",
     cannotToggle: "Microsoft task: part of Windows, Klyn does not change it.",
-    needsAdmin: "Asks for administrator (UAC)",
+    needsAdmin: "Requires admin",
+    needsAdminNote: "Changing this item opens the Windows permission prompt (UAC).",
+    heavy: "Heavy",
+    heavyNote:
+      "In use now: 200 MiB or more of memory, or 30 s or more of CPU. It can slow down Windows start; disabling it here only stops it from opening at the next sign-in.",
+    summaryHeavy: "{{count}} heavy",
     changeFailed: "Could not change it: {{reason}}",
     nowEnabled: "{{name}} will start with Windows.",
     nowDisabled: "{{name}} will no longer start with Windows.",

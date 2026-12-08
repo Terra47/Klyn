@@ -792,7 +792,12 @@ export const ptBR = {
     disabled: "Desativado",
     help: "O Klyn ativa e desativa itens do seu usuário e de todos os usuários (o mesmo mecanismo do Gerenciador de Tarefas; os de todos os usuários pedem administrador). As tarefas do Agendador de Tarefas também (menos as da Microsoft). Nada é apagado e dá para reverter aqui.",
     cannotToggle: "Tarefa da Microsoft: faz parte do Windows e o Klyn não altera.",
-    needsAdmin: "Pede administrador (UAC)",
+    needsAdmin: "Requer admin",
+    needsAdminNote: "Alterar este item abre o pedido de permissão do Windows (UAC).",
+    heavy: "Pesado",
+    heavyNote:
+      "Em uso agora: 200 MiB ou mais de memória, ou 30 s ou mais de CPU. Pode atrasar o início do Windows; desativar aqui só impede que abra no próximo login.",
+    summaryHeavy: "{{count}} pesado(s)",
     changeFailed: "Não foi possível alterar: {{reason}}",
     nowEnabled: "{{name}} vai iniciar com o Windows.",
     nowDisabled: "{{name}} não vai mais iniciar com o Windows.",
