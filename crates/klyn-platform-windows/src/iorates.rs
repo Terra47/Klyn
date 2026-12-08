@@ -88,7 +88,11 @@ impl WindowsIoRates {
                 w!("\\PhysicalDisk(_Total)\\Disk Write Bytes/sec"),
                 false,
             ),
-            net_down: add(query, w!("\\Network Interface(*)\\Bytes Received/sec"), true),
+            net_down: add(
+                query,
+                w!("\\Network Interface(*)\\Bytes Received/sec"),
+                true,
+            ),
             net_up: add(query, w!("\\Network Interface(*)\\Bytes Sent/sec"), true),
             collected_once: false,
         };
