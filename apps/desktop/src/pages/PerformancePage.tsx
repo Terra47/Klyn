@@ -21,6 +21,7 @@ import {
 } from "../lib/processes";
 import { useFocus } from "../lib/useFocus";
 import { useProcessActions } from "../lib/useProcessActions";
+import { IoIndicators } from "../components/IoIndicators";
 import { ProcessMenu } from "../components/ProcessMenu";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { PageTitle } from "../components/ui/Page";
@@ -376,6 +377,8 @@ export function PerformancePage() {
           );
         })}
       </div>
+
+      <IoIndicators />
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchField

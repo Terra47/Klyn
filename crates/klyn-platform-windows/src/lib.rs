@@ -138,3 +138,8 @@ pub mod focus;
 
 #[cfg(windows)]
 pub mod procctl;
+
+#[cfg(windows)]
+mod iorates;
+#[cfg(windows)]
+pub use iorates::{IoReading, WindowsIoRates};

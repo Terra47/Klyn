@@ -3,6 +3,7 @@
 mod auto_clean;
 mod dto;
 mod focus;
+mod io;
 mod platform;
 mod procactions;
 mod tray;
@@ -2468,6 +2469,7 @@ fn builder() -> Builder<tauri::Wry> {
         focus::focus_start,
         focus::focus_stop,
         procactions::process_action,
+        io::io_rates,
         open_item_folder
     ])
 }
@@ -2523,6 +2525,7 @@ pub fn run() {
         .manage(Plans::default())
         .manage(focus::FocusState::default())
         .manage(procactions::ProcActions::default())
+        .manage(io::IoState::default())
         .manage(ProcessCpu::default())
         .manage(StorageScan::default())
         .manage(FileSearch::default())
