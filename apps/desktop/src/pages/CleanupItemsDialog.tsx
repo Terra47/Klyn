@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import type { Dispatch, SetStateAction } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
 import type { CleanupCandidateDto as Candidate } from "../bindings";
 import { Button } from "../components/ui/Button";
@@ -33,6 +33,25 @@ export function CleanupItemsDialog({
 }: Props) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
+  const [looseOpen, setLooseOpen] = useState(false);
+  // Pastas primeiro, da que mais pesa para a que menos pesa; os arquivos soltos viram um grupo só
+  // (marcar o grupo marca todos), para ver logo o que está pesando antes da lista miúda.
+  const grouped = useMemo(() => {
+    const list = items ?? [];
+    const bySize = (a: Candidate, b: Candidate) => (b.bytes ?? 0) - (a.bytes ?? 0);
+    const folders = list.filter((i) => i.isDir).sort(bySize);
+    const loose = list.filter((i) => !i.isDir).sort(bySize);
+    return { folders, loose, looseBytes: loose.reduce((n, i) => n + (i.bytes ?? 0), 0) };
+  }, [items]);
+  const setMany = (paths: string[], on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const p of paths) {
+        if (on) next.add(p);
+        else next.delete(p);
+      }
+      return next;
+    });
   const all = items !== null && items.length > 0 && items.every((i) => selected.has(i.path));
   const blocked = needsElevation && !permanentSetting;
   return (
@@ -60,25 +79,65 @@ export function CleanupItemsDialog({
                   }
                 />
               </div>
-              <ul className="mt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
-                {items.map((i) => (
-                  <li key={i.path}>
+              <div className="mt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+                {grouped.folders.length > 0 && (
+                  <p className="text-xs text-muted">
+                    {t("storage.cleanup.foldersFirst", { count: grouped.folders.length })}
+                  </p>
+                )}
+                <ul className="flex flex-col gap-2">
+                  {grouped.folders.map((i) => (
+                    <li key={i.path}>
+                      <Checkbox
+                        label={`${i.name} \\ · ${formatBytes(i.bytes ?? 0, locale)}`}
+                        checked={selected.has(i.path)}
+                        disabled={blocked}
+                        onCheckedChange={(v) => setMany([i.path], v)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                {grouped.loose.length > 0 && (
+                  <div className="border-t border-border pt-2">
                     <Checkbox
-                      label={`${i.name}${i.isDir ? " \\" : ""} · ${formatBytes(i.bytes ?? 0, locale)}`}
-                      checked={selected.has(i.path)}
+                      label={t("storage.cleanup.looseGroup", {
+                        count: grouped.loose.length,
+                        size: formatBytes(grouped.looseBytes, locale),
+                      })}
+                      checked={grouped.loose.every((i) => selected.has(i.path))}
                       disabled={blocked}
                       onCheckedChange={(v) =>
-                        setSelected((prev) => {
-                          const next = new Set(prev);
-                          if (v) next.add(i.path);
-                          else next.delete(i.path);
-                          return next;
-                        })
+                        setMany(
+                          grouped.loose.map((i) => i.path),
+                          v,
+                        )
                       }
                     />
-                  </li>
-                ))}
-              </ul>
+                    <button
+                      type="button"
+                      className="mt-1 pl-8 text-xs text-muted underline underline-offset-4 hover:text-text"
+                      aria-expanded={looseOpen}
+                      onClick={() => setLooseOpen((o) => !o)}
+                    >
+                      {looseOpen ? t("storage.cleanup.looseHide") : t("storage.cleanup.looseShow")}
+                    </button>
+                    {looseOpen && (
+                      <ul className="mt-2 flex flex-col gap-2 pl-8">
+                        {grouped.loose.map((i) => (
+                          <li key={i.path}>
+                            <Checkbox
+                              label={`${i.name} · ${formatBytes(i.bytes ?? 0, locale)}`}
+                              checked={selected.has(i.path)}
+                              disabled={blocked}
+                              onCheckedChange={(v) => setMany([i.path], v)}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
               {blocked && (
                 <p className="mt-3 text-xs text-muted">{t("storage.cleanup.needsPermanent")}</p>
               )}

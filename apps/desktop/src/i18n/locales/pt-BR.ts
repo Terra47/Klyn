@@ -383,6 +383,11 @@ export const ptBR = {
     lastTitle: "Última limpeza automática",
     lastSummary:
       "{{count}} itens movidos ({{size}}); {{failed}} não puderam ser movidos; {{recent}} ficaram por serem recentes.",
+    lastMoved: "Movidos para a quarentena: {{count}} itens ({{size}}).",
+    lastFailed:
+      "Não movidos: {{count}} (em uso, bloqueados ou sem permissão; ficam onde estão e entram na próxima rodada).",
+    lastRecent:
+      "Preservados por serem recentes: {{count}} (abaixo do limite de dias; é de propósito, o Klyn não mexe em arquivo novo).",
     undo: "Para desfazer, restaure os itens na lista da Quarentena, mais abaixo.",
   },
   growth: {
@@ -870,6 +875,10 @@ export const ptBR = {
       title: "Candidatos à limpeza",
       intro:
         "Só estas categorias documentadas podem ser limpas, e só depois de você ver cada item e aprovar.",
+      foldersFirst: "{{count}} pastas, da que mais pesa para a que menos pesa:",
+      looseGroup: "Arquivos soltos: {{count}} ({{size}})",
+      looseShow: "Ver os arquivos soltos um a um",
+      looseHide: "Ocultar os arquivos soltos",
       dialogHint:
         "Marque o que quer limpar e escolha o destino. Você ainda vê a lista final antes de qualquer coisa acontecer.",
       selectAll: "Selecionar tudo ({{count}})",
@@ -944,6 +953,13 @@ export const ptBR = {
     title: "Possíveis resíduos de aplicativos",
     intro:
       "Pastas em AppData que não casam com nenhum aplicativo instalado. É uma suposição, não uma prova: programas portáteis, da Microsoft Store e drivers podem ter pastas assim. Por isso o Klyn só mostra; não oferece apagar. Confira antes de qualquer ação.",
+    reviewNote:
+      'Revisão manual: confira cada pasta antes de qualquer ação. Programas portáteis, da Microsoft Store e drivers podem ter pastas assim, então o Klyn não apaga nada daqui. Use "Abrir local" para olhar o conteúdo.',
+    filter: "Confiança",
+    filterAll: "Todas",
+    filterMedium: "Só média",
+    showAll: "Mostrar todas ({{count}})",
+    showTop: "Mostrar só as {{count}} maiores",
     search: "Procurar resíduos",
     searching: "Procurando...",
     none: "Nenhuma pasta suspeita encontrada.",

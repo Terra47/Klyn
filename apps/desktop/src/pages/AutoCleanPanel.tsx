@@ -297,15 +297,23 @@ export function AutoCleanPanel({ onChanged }: { onChanged: () => void }) {
           <p className="text-xs font-medium uppercase tracking-widest text-muted">
             {t("autoClean.lastTitle")}
           </p>
-          <p className="mt-1">
-            {formatDate(cfg.last.atMs, locale)}:{" "}
-            {t("autoClean.lastSummary", {
-              count: formatCount(cfg.last.moved ?? 0, locale),
-              size: formatBytes(cfg.last.bytes ?? 0, locale),
-              failed: formatCount(cfg.last.failed ?? 0, locale),
-              recent: formatCount(cfg.last.skippedRecent ?? 0, locale),
-            })}
-          </p>
+          <p className="mt-1">{formatDate(cfg.last.atMs, locale)}</p>
+          <ul className="mt-1 flex flex-col gap-1">
+            <li>
+              {t("autoClean.lastMoved", {
+                count: formatCount(cfg.last.moved ?? 0, locale),
+                size: formatBytes(cfg.last.bytes ?? 0, locale),
+              })}
+            </li>
+            <li className={(cfg.last.failed ?? 0) > 0 ? "" : "text-muted"}>
+              {t("autoClean.lastFailed", { count: formatCount(cfg.last.failed ?? 0, locale) })}
+            </li>
+            <li className="text-muted">
+              {t("autoClean.lastRecent", {
+                count: formatCount(cfg.last.skippedRecent ?? 0, locale),
+              })}
+            </li>
+          </ul>
           {cfg.last.error && <p className="mt-1 text-xs">{cfg.last.error}</p>}
           <p className="mt-1 text-xs text-muted">{t("autoClean.undo")}</p>
         </div>
