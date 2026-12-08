@@ -306,6 +306,11 @@ export const ptBR = {
     preview: "Ver o que seria limpo agora",
     nothing: "Nada seria movido agora: não há itens parados há tempo suficiente.",
     wouldMove: "Seriam movidos {{count}} itens, {{size}}.",
+    previewRule:
+      'A limpeza automática só olha as pastas marcadas acima e só move itens sem alteração há {{days}} dias ou mais. Por isso o total é menor que o da lista "Candidatos à limpeza", que mostra tudo, sem filtro de idade. Itens recentes que ficaram de fora: {{recent}}.',
+    keptRecent: "{{count}} itens ficaram de fora por terem mudado nos últimos {{days}} dias.",
+    categoryNone:
+      "nada a mover ({{count}} itens recentes ficaram de fora, limite de {{days}} dias).",
     runNow: "Limpar agora",
     confirmTitle: "Limpar agora?",
     confirmText:
