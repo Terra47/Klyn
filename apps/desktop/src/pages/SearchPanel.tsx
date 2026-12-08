@@ -61,16 +61,38 @@ export function SearchPanel() {
 
   const root = where === CUSTOM ? custom.trim() : where;
 
-  async function run() {
+  type Query = { name: string; kinds: string[]; minMb: string; age: string };
+
+  /** Atalhos de 1 clique: preenchem os campos e já pesquisam no local escolhido. */
+  const PRESETS: { id: string; query: Query }[] = [
+    { id: "big", query: { name: "", kinds: [], minMb: "1024", age: "" } },
+    { id: "stale", query: { name: "", kinds: [], minMb: "10", age: "180" } },
+    {
+      id: "installers",
+      query: { name: "", kinds: ["installer", "diskImage"], minMb: "0", age: "" },
+    },
+    { id: "videos", query: { name: "", kinds: ["video"], minMb: "100", age: "" } },
+  ];
+
+  function applyPreset(q: Query) {
+    setName(q.name);
+    setKinds(new Set(q.kinds));
+    setMinMb(q.minMb);
+    setAge(q.age);
+    void run(q);
+  }
+
+  async function run(q?: Query) {
     if (!root) return;
+    const query = q ?? { name, kinds: [...kinds], minMb, age };
     setError(null);
     setRunning(true);
     const started = await commands.startFileSearch({
       roots: [root],
-      name: name.trim() || null,
-      kinds: [...kinds],
-      minSizeBytes: Number(minMb) * MB,
-      olderThanDays: age ? Number(age) : null,
+      name: query.name.trim() || null,
+      kinds: query.kinds,
+      minSizeBytes: Number(query.minMb) * MB,
+      olderThanDays: query.age ? Number(query.age) : null,
     });
     if (started.status === "error") setError(started.error);
     const s = await commands.fileSearchStatus();
@@ -89,6 +111,24 @@ export function SearchPanel() {
           {t("search.title")}
         </h2>
         <p className="mt-2 text-xs text-muted">{t("search.intro")}</p>
+      </div>
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label={t("search.presets")}
+      >
+        <span className="text-xs text-muted">{t("search.presets")}</span>
+        {PRESETS.map((p) => (
+          <Button
+            key={p.id}
+            variant="secondary"
+            className="px-3 py-1 text-xs"
+            disabled={running || !root}
+            onClick={() => applyPreset(p.query)}
+          >
+            {t(`search.preset.${p.id}`)}
+          </Button>
+        ))}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Select
@@ -185,7 +225,7 @@ export function SearchPanel() {
           )}
           {result.hits.length > 0 && (
             <div className="mt-3">
-              <FileHitList hits={result.hits} onCleaned={() => void run()} />
+              <FileHitList hits={result.hits} onCleaned={() => void run()} sortable />
             </div>
           )}
         </div>

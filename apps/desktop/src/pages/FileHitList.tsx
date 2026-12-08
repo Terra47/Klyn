@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../components/ui/Button";
 import { Checkbox } from "../components/ui/Checkbox";
+import { Select } from "../components/ui/Select";
 import { commands } from "../bindings";
 import { useToast } from "../components/ui/Toast";
 import { useFileCleanup } from "../lib/useFileCleanup";
@@ -25,11 +26,39 @@ export function formatDate(ms: number | null | undefined, locale: string): strin
 }
 
 /** Lista de arquivos com marcação, soma do que será liberado e revisão antes de apagar. */
-export function FileHitList({ hits, onCleaned }: { hits: Hit[]; onCleaned: () => void }) {
+const ORDERS = ["size", "oldest", "newest", "name"] as const;
+type Order = (typeof ORDERS)[number];
+
+export function ordered(hits: Hit[], order: Order): Hit[] {
+  const by = {
+    size: (a: Hit, b: Hit) => (b.sizeBytes ?? 0) - (a.sizeBytes ?? 0),
+    // Sem data de modificação, o arquivo vai para o fim nos dois sentidos.
+    oldest: (a: Hit, b: Hit) => (a.modifiedMs ?? Infinity) - (b.modifiedMs ?? Infinity),
+    newest: (a: Hit, b: Hit) => (b.modifiedMs ?? -Infinity) - (a.modifiedMs ?? -Infinity),
+    name: (a: Hit, b: Hit) => a.path.toLowerCase().localeCompare(b.path.toLowerCase()),
+  }[order];
+  return [...hits].sort((a, b) => {
+    const r = by(a, b);
+    return Number.isNaN(r) ? 0 : r;
+  });
+}
+
+export function FileHitList({
+  hits: input,
+  onCleaned,
+  sortable,
+}: {
+  hits: Hit[];
+  onCleaned: () => void;
+  /** Mostra a escolha de ordem (tamanho, data, nome). */
+  sortable?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const toast = useToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [order, setOrder] = useState<Order>("size");
+  const hits = useMemo(() => (sortable ? ordered(input, order) : input), [input, order, sortable]);
   const cleanup = useFileCleanup(() => {
     setSelected(new Set());
     onCleaned();
@@ -56,6 +85,19 @@ export function FileHitList({ hits, onCleaned }: { hits: Hit[]; onCleaned: () =>
         >
           {t("search.clear")}
         </Button>
+        {sortable && (
+          <div className="w-52">
+            <Select
+              label={t("search.order")}
+              options={ORDERS.map((o) => ({
+                value: o,
+                label: t(`search.orders.${o}`),
+              }))}
+              value={order}
+              onValueChange={(v) => setOrder(ORDERS.find((o) => o === v) ?? "size")}
+            />
+          </div>
+        )}
         <Button disabled={selected.size === 0} onClick={() => void cleanup.ask([...selected])}>
           {t("search.review", { count: selected.size, size: formatBytes(total, locale) })}
         </Button>
