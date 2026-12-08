@@ -163,18 +163,6 @@ pub fn fullscreen_active() -> bool {
     )
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn guid_text_round_trips() {
-        let g = parse_guid(HIGH_PERFORMANCE).unwrap();
-        assert_eq!(guid_text(&g), HIGH_PERFORMANCE);
-        assert!(parse_guid("lixo").is_none());
-    }
-}
-
 /// Esvazia a lista de espera (standby) da memória, pelo mesmo pedido que o próprio Windows usa
 /// (`NtSetSystemInformation`, chamada de usuário documentada pela comunidade; nenhum driver).
 /// Exige o privilégio `SeProfileSingleProcessPrivilege`, que só vem com administrador: sem ele
@@ -236,5 +224,17 @@ pub fn purge_standby_list() -> Result<(), String> {
         Ok(())
     } else {
         Err(format!("o Windows recusou (0x{:08X})", status as u32))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn guid_text_round_trips() {
+        let g = parse_guid(HIGH_PERFORMANCE).unwrap();
+        assert_eq!(guid_text(&g), HIGH_PERFORMANCE);
+        assert!(parse_guid("lixo").is_none());
     }
 }
