@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "O launcher só chama os próprios comandos; a rede fica no lado Rust.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

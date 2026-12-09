@@ -1,7 +1,7 @@
 name: Publicar versão (Windows)
 
 # Gera o instalador do Windows a partir da main e publica um Release no GitHub com ele.
-# Disparo manual, com a versão (ex.: v0.4.2). O instalador não é assinado (D13).
+# Disparo manual, com a versão (ex.: v0.4.2). O instalador não é assinado (o projeto não usa certificado de assinatura).
 on:
   workflow_dispatch:
     inputs:

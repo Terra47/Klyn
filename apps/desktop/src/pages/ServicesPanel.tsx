@@ -150,7 +150,7 @@ export function ServicesPanel() {
             {t("services.restore", { mode: t(`services.mode.${s.savedMode}`) })}
           </Button>
         ) : (
-          <span className="text-xs text-muted">—</span>
+          <span className="text-xs text-muted">-</span>
         )}
       </td>
     </tr>

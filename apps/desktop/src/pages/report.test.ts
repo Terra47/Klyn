@@ -45,6 +45,6 @@ describe("buildReport", () => {
       t,
       new Date(0),
     );
-    expect(text).toContain("diskHealth.wear: —");
+    expect(text).toContain("diskHealth.wear: -");
   });
 });

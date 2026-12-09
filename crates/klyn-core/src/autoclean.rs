@@ -71,7 +71,7 @@ impl Default for AutoCleanConfig {
 }
 
 impl AutoCleanConfig {
-    /// Mantém só valores aceitos: categorias permitidas (sem repetir), hora 0–23, idade da lista.
+    /// Mantém só valores aceitos: categorias permitidas (sem repetir), hora de 0 a 23, idade da lista.
     pub fn sanitized(mut self) -> Self {
         let mut seen = Vec::new();
         for c in self.categories {

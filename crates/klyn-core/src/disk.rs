@@ -34,7 +34,7 @@ pub struct Reading {
     pub write_errors: Option<u64>,
 }
 
-/// Desgaste (0–100, 100 = fim da vida) a partir do qual vale avisar.
+/// Desgaste (0 a 100, 100 = fim da vida) a partir do qual vale avisar.
 pub const WEAR_WARN_PERCENT: u32 = 80;
 /// Temperatura em °C a partir da qual vale avisar.
 pub const TEMP_WARN_C: u32 = 70;

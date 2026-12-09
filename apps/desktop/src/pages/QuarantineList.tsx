@@ -47,7 +47,7 @@ export function QuarantineList({
   }, [load, refreshKey]);
 
   const date = (ms: number | null | undefined) =>
-    ms == null ? "—" : new Date(ms).toLocaleDateString(locale, { dateStyle: "medium" });
+    ms == null ? "-" : new Date(ms).toLocaleDateString(locale, { dateStyle: "medium" });
 
   const total = (items ?? []).reduce((n, i) => n + (i.sizeBytes ?? 0), 0);
   const soonest = (items ?? []).reduce<number | null>(

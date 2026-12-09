@@ -1,6 +1,6 @@
 # Política de marca Klyn
 
-"Klyn" (nome, logotipo e identidade visual) é uma marca de Terra (<https://github.com/Terra47>). A licença do código ([PolyForm Noncommercial 1.0.0](LICENSE)) **não** concede direitos sobre a marca.
+"Klyn" (nome, logotipo e identidade visual) é uma marca de Terra (<https://github.com/Terra47>). A licença do código ([PolyForm Noncommercial 1.0.0](../LICENSE)) **não** concede direitos sobre a marca.
 
 ## O que você pode fazer
 

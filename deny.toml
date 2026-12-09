@@ -1,4 +1,4 @@
-# Verificação de licenças, vulnerabilidades e fontes das dependências (guia, seção 12).
+# Verificação de licenças, vulnerabilidades e fontes das dependências (KLYN_GUIDE.md, seção 12).
 # Licenças permitidas: MIT, Apache-2.0, BSD, ISC, Zlib, MPL-2.0. GPL/AGPL são proibidas.
 
 [graph]
@@ -30,6 +30,11 @@ allow = [
     "MPL-2.0",
     "Unicode-3.0",
     "CC0-1.0",
+]
+# Dados dos certificados raiz da Mozilla usados pelo download HTTPS (ureq/rustls). Licença
+# permissiva para dados; a exceção vale só para este pacote e não amplia a lista acima.
+exceptions = [
+    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-roots" },
 ]
 # Crates do próprio Klyn (publish = false, licença PolyForm) não entram na verificação.
 private = { ignore = true }

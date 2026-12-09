@@ -34,10 +34,10 @@ export function buildSummary(input: SummaryInput, t: T): string[] {
   } else {
     const up = snapshot.uptimeSeconds.value;
     lines.push(
-      `- ${t("report.uptime")}: ${up == null ? "—" : formatUptime(up, t)}`,
+      `- ${t("report.uptime")}: ${up == null ? "-" : formatUptime(up, t)}`,
       `- ${t("report.memoryUse")}: ${
         snapshot.memory.usedPercent.value == null
-          ? "—"
+          ? "-"
           : `${snapshot.memory.usedPercent.value.toFixed(0)} %`
       }`,
     );

@@ -1,4 +1,4 @@
-# Acordo de Licença de Contribuição (CLA) — Klyn
+# Acordo de Licença de Contribuição (CLA) do Klyn
 
 > **RASCUNHO.** Texto não revisado por advogado. Deve ser revisado antes de aceitar contribuições externas.
 

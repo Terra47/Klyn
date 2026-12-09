@@ -20,24 +20,24 @@
 
 # Klyn
 
-O Klyn mostra o que acontece no seu PC com Windows e ajuda a mantê-lo em ordem. Você vê CPU, memória, GPU e disco ao vivo, descobre o que ocupa espaço e o que abre junto com o Windows, e limpa o que não precisa. Nada é alterado antes de você ver o que vai mudar.
+O Klyn é um monitor e mantenedor de sistema para Windows 10 e 11. Mostra CPU, memória, GPU e disco em tempo real, lista o que ocupa espaço e o que inicia com o Windows, e faz limpezas depois de mostrar o que será alterado.
 
-É gratuito, roda inteiro no seu computador e não precisa de conta. O código está aberto para leitura neste repositório.
+É gratuito, roda localmente e não exige conta. O código-fonte pode ser lido neste repositório.
 
 [Baixar](#instalação) · [Capturas](#o-klyn-por-dentro) · [O que ele faz](#o-que-ele-faz) · [Como ele trabalha](#como-ele-trabalha) · [Segurança](#segurança-e-privacidade) · [Roadmap](#roadmap) · [FAQ](#perguntas-frequentes) · [Licença](#licença-e-créditos)
 
 ## Por que existe
 
-Muitos programas de limpeza prometem limpar a memória, escondem de onde vem cada número e apagam arquivos sem mostrar a lista. O Klyn parte do contrário. Cada valor vem do próprio Windows e diz a fonte. Se uma leitura não existe no seu PC, a tela escreve "indisponível" e explica o motivo, em vez de mostrar um número inventado.
+Programas de limpeza costumam prometer "liberar RAM", omitir a origem dos números e apagar arquivos sem mostrar a lista. O Klyn faz o inverso: cada valor vem de uma API do Windows e a tela informa qual. Quando uma leitura não existe no PC, aparece "indisponível" com o motivo, nunca um valor estimado.
 
-| O Klyn | Na prática |
+| Princípio | Como funciona |
 |---|---|
-| **Mede, não estima** | Usa os mesmos contadores do Gerenciador de Tarefas e mostra a fonte de cada dado. |
-| **Prévia antes de mudar** | Apagar, desinstalar ou desligar algo sempre mostra o que vai acontecer, antes. |
-| **Quarentena por padrão** | O que você limpa vai para uma pasta de onde dá para restaurar. Apagar de vez é uma opção que você liga. |
-| **Sem "limpar a RAM"** | Isso não acelera nada. O Klyn lista programas que dá para fechar com segurança. |
-| **Sem driver de kernel** | Nunca instala nem carrega driver. Sem sensor disponível, a temperatura aparece como indisponível. |
-| **Tudo local** | Sem conta, sem telemetria, sem envio de dados. |
+| Leitura direta | Lê contadores PDH, WMI e APIs do Windows, os mesmos que o Gerenciador de Tarefas usa, e mostra a fonte de cada valor. |
+| Prévia obrigatória | Apagar, desinstalar ou desativar um item mostra antes a lista exata do que muda. |
+| Quarentena | A limpeza move os arquivos para uma pasta restaurável. Exclusão permanente é uma opção desligada por padrão. |
+| Memória | Não há botão de "limpar RAM". A tela de memória lista programas que podem ser fechados, e o Klyn só encerra um depois da sua confirmação. |
+| Sem driver | Não instala nem carrega driver de kernel. Sem sensor disponível, a temperatura aparece como indisponível. |
+| Local | Sem conta, sem telemetria, sem envio de dados. |
 
 ## O Klyn por dentro
 
@@ -103,15 +103,15 @@ Diagnósticos que só rodam quando você pede: resumo do gargalo (o que mais lim
 
 | Área | Recursos |
 |---|---|
-| **Monitoramento** | CPU, memória, GPU e disco ao vivo; gráficos de 30 e 120 segundos; processos por CPU e memória, com filtros e menu por processo; tempo ligado; atividade recente do próprio Klyn. |
-| **Memória** | Cache, commit, paginação e compressão; avaliação de pressão com a regra e o limite à vista; liberar memória por lista revisada; encerrar processo pesado com confirmação. |
-| **Armazenamento** | Visão geral por disco; varredura rápida, completa, por disco ou por pasta; arquivos duplicados por conteúdo (SHA-256); pesquisa de arquivos; limpeza com prévia; quarentena com restauração e prazo configurável; previsão de quando o disco enche; mover arquivos pouco usados para outro disco com conferência por SHA-256; aviso no canto e notificação do Windows quando uma varredura longa termina; limpeza automática opcional. |
-| **Saúde dos discos** | Estado de cada disco como o Windows informa, com atributos SMART quando o disco os fornece (a tabela completa exige administrador). |
-| **Inicialização e serviços** | Itens de inicialização com impacto medido e assinatura; ligar e desligar; serviços com configuração anterior guardada; ponto de restauração opcional antes de mudar serviços; filtros, selo "Requer administrador", desfazer mudanças e agrupamento de serviços por sessão; itens pesados destacados e "Arranque limpo" com resumo do antes e depois. |
-| **Aplicativos** | Lista unificada, ordenada por tamanho; selos (Store, driver, Xbox); agrupamento por família; filtro de antigos e pouco usados; copiar caminho e abrir pasta; desinstalar pelo desinstalador do programa ou pelo sistema (Store); sugestão de restos depois. |
-| **Ferramentas** | Hardware (inclui pentes de memória, slots e velocidade), bateria, eventos críticos do Windows com ordenação, filtros e orientação, guia de reparo (SFC e DISM), relatório do sistema sem dados pessoais com resumo, comparador entre dois relatórios e resumo de gargalo (o que mais limita o PC agora). |
-| **Temperatura** | CPU e GPU quando há fonte (NVIDIA, HWiNFO, Core Temp, LibreHardwareMonitor e outras); zona térmica do Windows como aproximação. Sem fonte, indisponível e um guia para ativar. |
-| **Preferências** | Tema claro ou escuro, português e inglês, animação de abertura, modo administrador, segundo plano na bandeja, backup e restauração das preferências. |
+| Monitoramento | CPU, memória, GPU e disco ao vivo; gráficos de 30 e 120 segundos; processos por CPU e memória, com filtros e menu por processo; tempo ligado; atividade recente do próprio Klyn. |
+| Memória | Cache, commit, paginação e compressão; avaliação de pressão com a regra e o limite à vista; liberar memória por lista revisada; encerrar processo pesado com confirmação. |
+| Armazenamento | Visão geral por disco; varredura rápida, completa, por disco ou por pasta; arquivos duplicados por conteúdo (SHA-256); pesquisa de arquivos; limpeza com prévia; quarentena com restauração e prazo configurável; previsão de quando o disco enche; mover arquivos pouco usados para outro disco com conferência por SHA-256; aviso no canto e notificação do Windows quando uma varredura longa termina; limpeza automática opcional. |
+| Saúde dos discos | Estado de cada disco como o Windows informa, com atributos SMART quando o disco os fornece (a tabela completa exige administrador). |
+| Inicialização e serviços | Itens de inicialização com impacto medido e assinatura; ligar e desligar; serviços com configuração anterior guardada; ponto de restauração opcional antes de mudar serviços; filtros, selo "Requer administrador", desfazer mudanças e agrupamento de serviços por sessão; itens pesados destacados e "Arranque limpo" com resumo do antes e depois. |
+| Aplicativos | Lista unificada, ordenada por tamanho; selos (Store, driver, Xbox); agrupamento por família; filtro de antigos e pouco usados; copiar caminho e abrir pasta; desinstalar pelo desinstalador do programa ou pelo sistema (Store); sugestão de restos depois. |
+| Ferramentas | Hardware (inclui pentes de memória, slots e velocidade), bateria, eventos críticos do Windows com ordenação, filtros e orientação, guia de reparo (SFC e DISM), relatório do sistema sem dados pessoais com resumo, comparador entre dois relatórios e resumo de gargalo (o que mais limita o PC agora). |
+| Temperatura | CPU e GPU quando há fonte (NVIDIA, HWiNFO, Core Temp, LibreHardwareMonitor e outras); zona térmica do Windows como aproximação. Sem fonte, indisponível e um guia para ativar. |
+| Preferências | Tema claro ou escuro, português e inglês, animação de abertura, modo administrador, segundo plano na bandeja, backup e restauração das preferências. |
 
 ## Como ele trabalha
 
@@ -119,11 +119,11 @@ Diagnósticos que só rodam quando você pede: resumo do gargalo (o que mais lim
   <img src="docs/images/fluxo.svg" alt="Cinco passos: medir, explicar, prévia, confirmar, desfazer." width="100%">
 </p>
 
-1. **Medir.** Lê o que o Windows informa e diz de onde veio cada número.
-2. **Explicar.** Cada tela diz o que o valor significa e quando ele importa.
-3. **Prévia.** Antes de apagar, desinstalar ou desligar, mostra o que vai mudar.
-4. **Confirmar.** Você decide. O Klyn só pede permissão de administrador (UAC) para a ação que precisa dela.
-5. **Desfazer.** A limpeza vai para a quarentena e pode ser restaurada dentro do prazo.
+1. Medir: lê o que o Windows informa e mostra a origem de cada número.
+2. Explicar: cada tela diz o que o valor significa e quando ele passa a ser um problema.
+3. Prévia: antes de apagar, desinstalar ou desativar, lista o que vai mudar.
+4. Confirmar: a decisão é sua. O Klyn pede administrador (UAC) só para a ação que exige.
+5. Desfazer: a limpeza vai para a quarentena e pode ser restaurada dentro do prazo.
 
 ### O que ele recusa fazer
 
@@ -161,12 +161,12 @@ Em **Configurações do Windows → Aplicativos**, como qualquer programa. O des
 
 ## Segurança e privacidade
 
-- **Sem conta e sem telemetria.** Nenhum dado seu sai do computador. A única vez que algo abre a internet é quando você clica para abrir a página oficial de um programa de sensores, no seu navegador.
-- **Lista de itens protegidos.** Pastas do sistema, seus documentos pessoais, processos e serviços críticos ficam fora do alcance do Klyn.
-- **Permissões mínimas.** O app abre sem administrador. Um ajudante separado pede elevação (UAC) só para o que precisa, e mostra o que vai mudar.
-- **Sem driver de kernel**, nunca.
-- **Diário de alterações.** Tudo o que o Klyn muda fica registrado e aparece em "Atividade recente". Se o diário não abre, nenhuma alteração é feita.
-- Para relatar uma falha de segurança, veja [SECURITY.md](SECURITY.md).
+- Sem conta e sem telemetria. Nenhum dado sai do computador. A única conexão acontece quando você clica para abrir, no navegador, a página oficial de um programa de sensores.
+- Itens protegidos: pastas do sistema, documentos pessoais, processos e serviços críticos não podem ser alterados pelo Klyn.
+- Permissões mínimas: o app abre sem administrador. Um helper separado pede elevação (UAC) só para o que exige e mostra o que vai mudar.
+- Sem driver de kernel.
+- Diário de alterações: tudo que o Klyn muda é registrado e aparece em "Atividade recente". Se o diário não abrir, nenhuma alteração é feita.
+- Falhas de segurança: veja [SECURITY.md](.github/SECURITY.md).
 
 ## Roadmap
 
@@ -179,7 +179,7 @@ Em **Configurações do Windows → Aplicativos**, como qualquer programa. O des
 
 ## Perguntas frequentes
 
-**É seguro?** O código está aberto para leitura e o Klyn protege os itens críticos do sistema. Ainda assim, é uma versão inicial. Se for apagar algo importante, deixe a quarentena como destino, que é o padrão.
+**É seguro?** O código pode ser lido e o Klyn bloqueia os itens críticos do sistema, mas é uma versão beta. Se for apagar algo importante, deixe a quarentena como destino, que é o padrão.
 
 **Por que não limpa a RAM?** Porque não adianta. O Windows usa a memória livre como cache e a devolve quando um programa pede. Forçar a limpeza só faz o computador reler dados do disco. O Klyn oferece uma lista de programas que dá para fechar com segurança.
 
@@ -193,11 +193,11 @@ Em **Configurações do Windows → Aplicativos**, como qualquer programa. O des
 
 **Posso usar na minha empresa?** A licença não permite uso comercial. Veja abaixo.
 
-**Encontrei um erro. O que faço?** Abra uma [issue](https://github.com/Terra47/Klyn/issues) dizendo a versão, o que aconteceu e o que esperava. Para falhas de segurança, use o [SECURITY.md](SECURITY.md).
+**Encontrei um erro. O que faço?** Abra uma [issue](https://github.com/Terra47/Klyn/issues) dizendo a versão, o que aconteceu e o que esperava. Para falhas de segurança, use o [SECURITY.md](.github/SECURITY.md).
 
 ## Desenvolvimento
 
-O Klyn é escrito em Rust (núcleo e integração com o sistema) e Tauri 2 com React e TypeScript (interface), com SQLite para o histórico local. O documento que guia o projeto, com decisões, arquitetura e regras de segurança, é o [KLYN_MASTER_GUIDE.md](KLYN_MASTER_GUIDE.md).
+O Klyn é escrito em Rust (núcleo e integração com o sistema) e Tauri 2 com React e TypeScript (interface), com SQLite para o histórico local. O documento que guia o projeto, com decisões, arquitetura e regras de segurança, é o [KLYN_GUIDE.md](docs/KLYN_GUIDE.md).
 
 ```
 cargo fmt --all --check
@@ -207,10 +207,10 @@ python3 scripts/check_architecture.py
 pnpm --filter @klyn/desktop typecheck lint test
 ```
 
-Para contribuir, leia [CONTRIBUTING.md](CONTRIBUTING.md) e o [CLA](CLA.md) (ainda é um rascunho, sem revisão jurídica).
+Para contribuir, leia [CONTRIBUTING.md](.github/CONTRIBUTING.md) e o [CLA](docs/CLA.md) (ainda é um rascunho, sem revisão jurídica).
 
 ## Licença e créditos
 
-O código é **source-available** sob a [PolyForm Noncommercial 1.0.0](LICENSE): dá para ler, usar e modificar para fins não comerciais, mas não para vender nem remover os créditos. Não é software open source no sentido da OSI. O nome e a marca **Klyn** são protegidos separadamente (veja [TRADEMARKS.md](TRADEMARKS.md)).
+O código é source-available, sob a [PolyForm Noncommercial 1.0.0](LICENSE): dá para ler, usar e modificar para fins não comerciais, mas não para vender nem remover os créditos. Não é software open source no sentido da OSI. O nome e a marca Klyn são protegidos separadamente (veja [TRADEMARKS.md](docs/TRADEMARKS.md)).
 
-Feito por [Terra](https://github.com/Terra47).
+Autoria de [Terra47](https://github.com/Terra47).

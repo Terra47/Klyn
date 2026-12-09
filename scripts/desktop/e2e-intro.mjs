@@ -1,5 +1,5 @@
 // Teste de ponta a ponta da abertura no app REAL (WebView2), via protocolo de depuração.
-// Uso: node scripts/e2e-intro.mjs <porta> <pasta-de-saída>
+// Uso: node scripts/desktop/e2e-intro.mjs <porta> <pasta-de-saída>
 // Confere que a intro rodou, terminou e entregou o disco do Painel, e guarda quadros (PNG) como prova.
 import { mkdirSync, writeFileSync } from "node:fs";
 

@@ -144,7 +144,7 @@ export function MoveFilesDialog({
           />
         )}
       </div>
-      <p className="selectable mt-3 text-xs text-muted">{t("move.to", { path: dest || "—" })}</p>
+      <p className="selectable mt-3 text-xs text-muted">{t("move.to", { path: dest || "-" })}</p>
       {tooBig && (
         <p role="alert" className="mt-3 border-l-2 border-text pl-4 text-sm">
           {t("move.noSpace")}

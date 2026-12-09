@@ -1,5 +1,5 @@
 # Abre o Klyn instalável de verdade (WebView2) e confere a intro por captura de quadros.
-# Uso: pwsh scripts/e2e-intro.ps1 -Exe target/release/klyn-desktop.exe -Out e2e-intro [-AnimationsOff]
+# Uso: pwsh scripts/desktop/e2e-intro.ps1 -Exe target/release/klyn-desktop.exe -Out e2e-intro [-AnimationsOff]
 param(
   [Parameter(Mandatory = $true)][string]$Exe,
   [string]$Out = "e2e-intro",
@@ -28,7 +28,7 @@ try {
     ForEach-Object { $_.CommandLine -split " --" | ForEach-Object { Write-Host ("webview2 arg: --" + $_) } }
   Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -ge 9000 -and $_.LocalPort -lt 10000 } |
     ForEach-Object { Write-Host "escutando: $($_.LocalAddress):$($_.LocalPort) pid $($_.OwningProcess)" }
-  node scripts/e2e-intro.mjs 9222 $Out
+  node scripts/desktop/e2e-intro.mjs 9222 $Out
   if ($LASTEXITCODE -ne 0) { throw "e2e da intro falhou (animações do Windows desligadas: $AnimationsOff)" }
 } finally {
   if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }

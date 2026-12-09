@@ -9,7 +9,7 @@ function Metric({ label, value }: { label: string; value: string | null }) {
   return (
     <div className="min-w-[8rem]">
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className="mt-0.5 text-sm tabular-nums">{value ?? "—"}</dd>
+      <dd className="mt-0.5 text-sm tabular-nums">{value ?? "-"}</dd>
     </div>
   );
 }
@@ -48,9 +48,9 @@ function SmartTable({ disk, locale }: { disk: Disk; locale: string }) {
               </td>
               <td className="py-1 pr-3 text-right">{a.current}</td>
               <td className="py-1 pr-3 text-right">{a.worst}</td>
-              <td className="py-1 pr-3 text-right">{a.threshold === 0 ? "—" : a.threshold}</td>
+              <td className="py-1 pr-3 text-right">{a.threshold === 0 ? "-" : a.threshold}</td>
               <td className="py-1 text-right">
-                {a.raw == null ? "—" : formatNumber(a.raw, locale)}
+                {a.raw == null ? "-" : formatNumber(a.raw, locale)}
               </td>
             </tr>
           ))}

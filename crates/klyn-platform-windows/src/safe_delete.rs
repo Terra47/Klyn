@@ -1,8 +1,8 @@
-//! Exclusão resistente a TOCTOU (guia 10.2, regra 3).
+//! Exclusão resistente a TOCTOU (troca do alvo entre a aprovação e a exclusão).
 //!
 //! 1. abre o alvo SEM seguir pontos de reanálise (`FILE_FLAG_OPEN_REPARSE_POINT`);
 //! 2. pergunta ao sistema o caminho REAL pelo handle (`GetFinalPathNameByHandleW`) e exige que
-//!    seja o caminho que o plano aprovou — se um componente virou junction/symlink, o caminho
+//!    seja o caminho que o plano aprovou. Se um componente virou junction/symlink, o caminho
 //!    real é outro e nada é apagado (`TargetChanged`);
 //! 3. revalida o caminho real com a política;
 //! 4. apaga pelo handle (`FileDispositionInfoEx`), nunca pelo nome.

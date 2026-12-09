@@ -49,7 +49,7 @@ export function TrimPanel({ onDone }: { onDone: () => void }) {
   }
 
   const items = phase.kind === "review" ? phase.items : [];
-  const bytes = (n: number | null | undefined) => (n == null ? "—" : formatBytes(n, locale));
+  const bytes = (n: number | null | undefined) => (n == null ? "-" : formatBytes(n, locale));
 
   return (
     <div className="flex flex-col gap-4">
