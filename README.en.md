@@ -20,9 +20,9 @@
 
 # Klyn
 
-Klyn shows what is happening on your Windows PC and helps you keep it in order. You see CPU, memory, GPU and disk live, find out what takes up space and what starts with Windows, and clean what you do not need. Nothing changes until you have seen what will change.
+Klyn is a system monitor and maintenance tool for Windows 10 and 11. It shows CPU, memory, GPU and disk in real time, lists what takes up space and what starts with Windows, and runs cleanups only after showing what will change.
 
-It is free, runs entirely on your computer and needs no account. The source code is open to read in this repository.
+It is free, runs locally and needs no account. The source code can be read in this repository.
 
 The app is available in Portuguese and English. This page is the English version of the [Portuguese README](README.md); screenshots show the Portuguese interface.
 
@@ -30,16 +30,16 @@ The app is available in Portuguese and English. This page is the English version
 
 ## Why it exists
 
-Many cleaner programs promise to clean memory, hide where each number comes from and delete files without showing the list. Klyn starts from the opposite side. Every value comes from Windows itself and says its source. If a reading does not exist on your PC, the screen writes "unavailable" and gives the reason, instead of showing a made-up number.
+Cleaner programs usually promise to "free RAM", hide where their numbers come from and delete files without showing the list. Klyn does the opposite: every value comes from a Windows API and the screen says which one. When a reading does not exist on a PC, the screen shows "unavailable" with the reason, never an estimate.
 
-| Klyn | In practice |
+| Principle | How it works |
 |---|---|
-| **Measures, does not guess** | Uses the same counters as Task Manager and shows the source of each value. |
-| **Preview before any change** | Deleting, uninstalling or turning something off always shows what will happen first. |
-| **Quarantine by default** | What you clean goes to a folder you can restore from. Deleting for good is an option you turn on. |
-| **No "RAM cleaning"** | It does not speed anything up. Klyn lists programs that are safe to close. |
-| **No kernel driver** | It never installs or loads a driver. Without an available sensor, temperature shows as unavailable. |
-| **All local** | No account, no telemetry, no data sent anywhere. |
+| Direct readings | Reads PDH counters, WMI and Windows APIs, the same sources Task Manager uses, and shows the source of each value. |
+| Mandatory preview | Deleting, uninstalling or disabling an item first shows the exact list of what changes. |
+| Quarantine | Cleanup moves files to a folder you can restore from. Permanent deletion is an option, off by default. |
+| Memory | There is no "clean RAM" button. The memory screen lists programs that can be closed, and Klyn ends one only after you confirm. |
+| No driver | It never installs or loads a kernel driver. With no sensor available, temperature shows as unavailable. |
+| Local | No account, no telemetry, no data sent anywhere. |
 
 ## Klyn up close
 
@@ -105,15 +105,15 @@ Diagnostics that only run when you ask: a bottleneck summary (what limits the PC
 
 | Area | Features |
 |---|---|
-| **Monitoring** | Live CPU, memory, GPU and disk; 30 and 120 second charts; processes by CPU and memory, with filters and a per-process menu; uptime; Klyn's own recent activity. |
-| **Memory** | Cache, commit, paging and compression; pressure assessment with the rule and limit in view; free memory from a reviewed list; end a heavy process with confirmation. |
-| **Storage** | Overview per disk; quick, complete, per-disk or per-folder scan; duplicate files by content (SHA-256); file search; cleanup with preview; quarantine with restore and a configurable period; forecast of when a disk fills; move rarely used files to another disk with SHA-256 verification; a corner notice and a Windows notification when a long scan ends; optional automatic cleanup. |
-| **Disk health** | The state of each disk as Windows reports it, with SMART attributes when the disk provides them (the full table needs administrator rights). |
-| **Startup and services** | Startup items with measured impact and signature; on and off; services with the previous setting saved; optional restore point before changing services; filters, a "Requires administrator" badge, undo for changes and services grouped by session; heavy items highlighted and a "Clean boot" with a before and after summary. |
-| **Apps** | One list, sorted by size; badges (Store, driver, Xbox); grouping by family; filter for old and rarely used apps; copy path and open folder; uninstall through the program's uninstaller or the system (Store); leftover suggestions afterwards. |
-| **Tools** | Hardware (including memory modules, slots and speed), battery, critical Windows events with sorting, filters and guidance, a repair guide (SFC and DISM), a system report with no personal data and a summary, a comparer for two reports and a bottleneck summary (what limits the PC most right now). |
-| **Temperature** | CPU and GPU when a source exists (NVIDIA, HWiNFO, Core Temp, LibreHardwareMonitor and others); the Windows thermal zone as an approximation. With no source, unavailable plus a guide to enable one. |
-| **Preferences** | Light or dark theme, Portuguese and English, opening animation, administrator mode, tray background mode, preferences backup and restore. |
+| Monitoring | Live CPU, memory, GPU and disk; 30 and 120 second charts; processes by CPU and memory, with filters and a per-process menu; uptime; Klyn's own recent activity. |
+| Memory | Cache, commit, paging and compression; pressure assessment with the rule and limit in view; free memory from a reviewed list; end a heavy process with confirmation. |
+| Storage | Overview per disk; quick, complete, per-disk or per-folder scan; duplicate files by content (SHA-256); file search; cleanup with preview; quarantine with restore and a configurable period; forecast of when a disk fills; move rarely used files to another disk with SHA-256 verification; a corner notice and a Windows notification when a long scan ends; optional automatic cleanup. |
+| Disk health | The state of each disk as Windows reports it, with SMART attributes when the disk provides them (the full table needs administrator rights). |
+| Startup and services | Startup items with measured impact and signature; on and off; services with the previous setting saved; optional restore point before changing services; filters, a "Requires administrator" badge, undo for changes and services grouped by session; heavy items highlighted and a "Clean boot" with a before and after summary. |
+| Apps | One list, sorted by size; badges (Store, driver, Xbox); grouping by family; filter for old and rarely used apps; copy path and open folder; uninstall through the program's uninstaller or the system (Store); leftover suggestions afterwards. |
+| Tools | Hardware (including memory modules, slots and speed), battery, critical Windows events with sorting, filters and guidance, a repair guide (SFC and DISM), a system report with no personal data and a summary, a comparer for two reports and a bottleneck summary (what limits the PC most right now). |
+| Temperature | CPU and GPU when a source exists (NVIDIA, HWiNFO, Core Temp, LibreHardwareMonitor and others); the Windows thermal zone as an approximation. With no source, unavailable plus a guide to enable one. |
+| Preferences | Light or dark theme, Portuguese and English, opening animation, administrator mode, tray background mode, preferences backup and restore. |
 
 ## How it works
 
@@ -121,11 +121,11 @@ Diagnostics that only run when you ask: a bottleneck summary (what limits the PC
   <img src="docs/images/fluxo.en.svg" alt="Five steps: measure, explain, preview, confirm, undo." width="100%">
 </p>
 
-1. **Measure.** It reads what Windows reports and says where each number came from.
-2. **Explain.** Each screen says what the value means and when it matters.
-3. **Preview.** Before deleting, uninstalling or turning something off, it shows what will change.
-4. **Confirm.** You decide. Klyn asks for administrator permission (UAC) only for the action that needs it.
-5. **Undo.** Cleanup goes to quarantine and can be restored within the period.
+1. Measure: reads what Windows reports and shows where each number came from.
+2. Explain: each screen says what the value means and when it becomes a problem.
+3. Preview: before deleting, uninstalling or disabling, it lists what will change.
+4. Confirm: the decision is yours. Klyn asks for administrator rights (UAC) only for the action that needs them.
+5. Undo: cleanup goes to quarantine and can be restored within the retention period.
 
 ### What it refuses to do
 
@@ -163,12 +163,12 @@ In **Windows Settings → Apps**, like any program. The uninstaller also removes
 
 ## Safety and privacy
 
-- **No account, no telemetry.** None of your data leaves the computer. The only time anything opens the internet is when you click to open a sensor program's official page, in your browser.
-- **Protected items list.** System folders, your personal documents, and critical processes and services are out of Klyn's reach.
-- **Minimum permissions.** The app starts without administrator rights. A separate helper asks for elevation (UAC) only for what needs it, and shows what will change.
-- **No kernel driver**, ever.
-- **Change log.** Everything Klyn changes is recorded and shown under "Recent activity". If the log cannot be opened, no change is made.
-- To report a security issue, see [SECURITY.md](SECURITY.md).
+- No account and no telemetry. No data leaves the computer. The only connection happens when you click to open a sensor program's official page in your browser.
+- Protected items: system folders, personal documents, and critical processes and services cannot be changed by Klyn.
+- Minimum permissions: the app starts without administrator rights. A separate helper asks for elevation (UAC) only for what needs it and shows what will change.
+- No kernel driver.
+- Change log: everything Klyn changes is recorded and shown under "Recent activity". If the log cannot be opened, no change is made.
+- Security issues: see [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
@@ -181,7 +181,7 @@ In **Windows Settings → Apps**, like any program. The uninstaller also removes
 
 ## FAQ
 
-**Is it safe?** The code is open to read and Klyn protects critical system items. Still, this is an early version. If you are about to delete something important, keep quarantine as the destination, which is the default.
+**Is it safe?** The code can be read and Klyn blocks critical system items, but this is a beta version. If you are about to delete something important, keep quarantine as the destination, which is the default.
 
 **Why does it not clean RAM?** Because it does not help. Windows uses free memory as cache and gives it back when a program asks. Forcing a clean only makes the computer reread data from disk. Klyn offers a list of programs that are safe to close.
 
@@ -199,7 +199,7 @@ In **Windows Settings → Apps**, like any program. The uninstaller also removes
 
 ## Development
 
-Klyn is written in Rust (core and system integration) and Tauri 2 with React and TypeScript (interface), with SQLite for local history. The document that guides the project, with decisions, architecture and safety rules, is [KLYN_MASTER_GUIDE.md](KLYN_MASTER_GUIDE.md) (in Portuguese).
+Klyn is written in Rust (core and system integration) and Tauri 2 with React and TypeScript (interface), with SQLite for local history. The document that guides the project, with decisions, architecture and safety rules, is [KLYN_GUIDE.md](KLYN_GUIDE.md) (in Portuguese).
 
 ```
 cargo fmt --all --check
@@ -213,6 +213,6 @@ To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) and the [CLA](CLA.md) (st
 
 ## License and credits
 
-The code is **source-available** under [PolyForm Noncommercial 1.0.0](LICENSE): you can read, use and modify it for non-commercial purposes, but not sell it or remove the credits. It is not open source software in the OSI sense. The name and mark **Klyn** are protected separately (see [TRADEMARKS.md](TRADEMARKS.md)).
+The code is source-available, under [PolyForm Noncommercial 1.0.0](LICENSE): you can read, use and modify it for non-commercial purposes, but not sell it or remove the credits. It is not open source software in the OSI sense. The name and mark Klyn are protected separately (see [TRADEMARKS.md](TRADEMARKS.md)).
 
-Made by [Terra](https://github.com/Terra47).
+Authored by [Terra47](https://github.com/Terra47).
