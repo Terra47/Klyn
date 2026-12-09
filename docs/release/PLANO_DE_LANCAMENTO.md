@@ -4,7 +4,7 @@ Os itens abaixo dependem de conta externa, dinheiro, publicação ou terceiros. 
 
 | Item do guia | Situação | O que fazer |
 |---|---|---|
-| Instalador final | NSIS gerado pelo CI a cada PR (`klyn-instalador-nsis`), sem assinatura (decisão de Terra47) | Baixar o artefato do último PR/execução do workflow `installer` |
+| Instalador final | NSIS gerado pelo CI a cada PR (`klyn-instalador-nsis`), sem assinatura (decisão de Terra47) | Baixar o artefato do último PR/execução do workflow "Instalador (NSIS)" (`desktop-installer.yml`) |
 | Updater assinado | Não implementado (não há servidor; o updater do Tauri exige chave de assinatura própria e um local de hospedagem) | Decidir se quer auto-atualização e onde hospedar |
 | Amostras à Microsoft (falso positivo) | Não enviado | Enviar o instalador em https://www.microsoft.com/wdsi/filesubmission depois de cada versão |
 | Site com download/documentação/privacidade | Não criado | Escolher hospedagem (ex.: GitHub Pages, gratuito) e domínio; textos prontos em `docs/` e `TRADEMARKS.md` |

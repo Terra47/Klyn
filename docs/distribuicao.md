@@ -4,7 +4,7 @@ Estrutura preparada para o modelo "launcher primeiro": um programa pequeno insta
 
 | Peça | Local | Função |
 | --- | --- | --- |
-| `klyn-distribution` | `crates/klyn-distribution` | Lê o feed, compara versões (SemVer), baixa em fluxo com progresso, confere tamanho e SHA-256 e extrai o ZIP só dentro da pasta de destino. Única crate com acesso à rede. |
+| `klyn-distribution` | `crates/klyn-distribution` | Lê o feed, compara versões (SemVer), baixa em fluxo com progresso, confere tamanho e SHA-256 (crate `sha2`) e extrai o ZIP só dentro da pasta de destino. Única crate com acesso à rede. |
 | Launcher | `apps/launcher` | Aplicativo Tauri 2 com interface em TypeScript. Chama `klyn-distribution`; a janela web não faz requisições. |
 | Tokens de design | `packages/brand` | CSS compartilhado entre o aplicativo e o launcher. |
 | Feed | `feed.json` (raiz do repositório, publicado) | Descreve a versão mais recente. Formato em `feed.schema.json`; exemplo em `feed.example.json`. |
@@ -20,3 +20,11 @@ Estrutura preparada para o modelo "launcher primeiro": um programa pequeno insta
 ## Estado
 
 O `feed.json` real ainda não existe: depende de publicar o primeiro pacote ZIP (hoje as versões saem como instalador NSIS). Ao publicá-lo, calcular o SHA-256 e o tamanho do arquivo de verdade e preencher o feed.
+
+## Nomes de scripts e workflows
+
+| Escopo | Arquivos |
+| --- | --- |
+| Compartilhado | `.github/workflows/ci.yml`, `scripts/check_architecture.py` |
+| Aplicativo principal | `.github/workflows/desktop-installer.yml`, `.github/workflows/desktop-release.yml`, `scripts/desktop/` |
+| Launcher | Previsto `launcher-*.yml` e `scripts/launcher/`; ainda não há build de distribuição do launcher, só a checagem dele no `ci.yml`. |

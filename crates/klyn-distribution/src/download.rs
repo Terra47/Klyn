@@ -5,7 +5,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 use std::time::Duration;
 
-use klyn_core::hash::Sha256;
+use sha2::{Digest, Sha256};
 
 use crate::feed::{require_https, Download};
 use crate::DistError;
@@ -113,25 +113,24 @@ fn copy_checked(
             received,
         });
     }
-    if hex(&hasher.finish()) != pkg.sha256.to_ascii_lowercase() {
+    if hex(hasher.finalize().as_slice()) != pkg.sha256.to_ascii_lowercase() {
         return Err(DistError::HashMismatch);
     }
     Ok(())
 }
 
-fn hex(bytes: &[u8; 32]) -> String {
+fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use klyn_core::hash::sha256;
 
     fn pkg_for(data: &[u8]) -> Download {
         Download {
             url: "https://example.org/x.zip".into(),
-            sha256: hex(&sha256(data)),
+            sha256: hex(Sha256::digest(data).as_slice()),
             size_bytes: data.len() as u64,
         }
     }
@@ -153,7 +152,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let data = b"conteudo".to_vec();
         let mut pkg = pkg_for(&data);
-        pkg.sha256 = hex(&sha256(b"outro"));
+        pkg.sha256 = hex(Sha256::digest(b"outro").as_slice());
         let dest = dir.path().join("p.zip");
         let err = save_verified(&data[..], &pkg, &dest, &mut |_, _| {}).unwrap_err();
         assert!(matches!(err, DistError::HashMismatch));
