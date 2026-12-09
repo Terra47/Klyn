@@ -1,6 +1,6 @@
 # Dependências Rust e suas licenças
 
-Gerado de `cargo metadata` em 2026-12-07 (modo autônomo). A conferência automática continua no CI (`cargo-deny`, regras em `deny.toml`). Não é parecer jurídico.
+Gerado de `cargo metadata` em 2026-12-07. A conferência automática continua no CI (`cargo-deny`, regras em `deny.toml`). Não é parecer jurídico.
 
 Total: 431 pacotes de terceiros.
 

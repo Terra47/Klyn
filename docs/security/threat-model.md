@@ -46,7 +46,7 @@ Fora de escopo: administrador/SYSTEM já comprometido (já pode fazer tudo), mal
 | T10 | Falha escondida (relatar sucesso quando falhou) | `PlanResult` item a item; sucesso só se todos tiveram sucesso; parcial é parcial | Testes em `klyn-core::plan` |
 | T11 | Adulteração do diário | Gatilhos recusam UPDATE/DELETE. **Limite conhecido:** quem escreve no arquivo do banco pode recriá-lo; o diário protege contra erro do app, não contra o dono da conta | Testes em `klyn-store` |
 | T12 | Elevação silenciosa | UAC por operação; sem serviço permanente; app principal `asInvoker` | Manifestos |
-| T13 | Lista de proteção incompleta | Listas em rascunho (**revisão da Terra pendente**); serviços desconhecidos exigem confirmação reforçada | Revisão humana |
+| T13 | Lista de proteção incompleta | Listas em rascunho (**revisão de Terra47 pendente**); serviços desconhecidos exigem confirmação reforçada | Revisão humana |
 
 ## 5. Riscos aceitos (por enquanto)
 
@@ -60,6 +60,6 @@ Todo bloco `unsafe` leva comentário `SAFETY`. O lint `unsafe_op_in_unsafe_fn` e
 
 ## 7. Pendências
 
-- Formato de IPC (decisão de dependência aguardando a Terra).
+- Formato de IPC (decisão de dependência aguardando Terra47).
 - Testes de ataque T3 e T5 só rodam no CI Windows.
-- Revisar listas de T1/T13 com a Terra.
+- Revisar listas de T1/T13 com Terra47.
