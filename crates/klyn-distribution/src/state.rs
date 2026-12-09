@@ -15,6 +15,9 @@ pub struct State {
     /// Plataforma do pacote instalado, por exemplo `windows-x86_64`.
     pub target: String,
     pub executable: String,
+    /// SHA-256 do executável logo após a instalação. Instalações antigas não têm o registro.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exe_sha256: Option<String>,
 }
 
 /// Lê o estado. Devolve `None` se não existe, está corrompido ou aponta para algo que não
@@ -47,6 +50,7 @@ mod tests {
             version: "0.11.0".into(),
             target: "linux-x86_64".into(),
             executable: "klyn".into(),
+            exe_sha256: None,
         }
     }
 

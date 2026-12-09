@@ -13,13 +13,17 @@
     "windows": [
       {
         "title": "Klyn",
-        "width": 520,
-        "height": 520,
-        "resizable": false
+        "width": 1180,
+        "height": 720,
+        "resizable": true,
+        "minWidth": 900,
+        "minHeight": 549,
+        "decorations": false,
+        "center": true
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
   "bundle": {

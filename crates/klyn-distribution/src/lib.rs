@@ -9,6 +9,7 @@ pub mod extract;
 pub mod feed;
 pub mod install;
 pub mod integration;
+pub mod integrity;
 pub mod paths;
 pub mod state;
 

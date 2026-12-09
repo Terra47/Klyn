@@ -6,7 +6,69 @@
         <title>Klyn</title>
     </head>
     <body>
-        <main id="app"></main>
+        <div id="stage">
+            <div class="layer" id="halo"></div>
+            <div class="layer" id="floor"></div>
+            <svg
+                class="layer"
+                id="beam"
+                width="1180"
+                height="720"
+                viewBox="0 0 1180 720"
+                aria-hidden="true"
+            >
+                <defs>
+                    <linearGradient id="beam-grad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#fff" stop-opacity=".30" />
+                        <stop
+                            offset=".6"
+                            stop-color="#fff"
+                            stop-opacity=".07"
+                        />
+                        <stop offset="1" stop-color="#fff" stop-opacity="0" />
+                    </linearGradient>
+                    <filter
+                        id="beam-blur"
+                        x="-20%"
+                        y="-20%"
+                        width="140%"
+                        height="140%"
+                    >
+                        <feGaussianBlur stdDeviation="16" />
+                    </filter>
+                </defs>
+                <polygon
+                    points="625,-30 675,-30 850,520 450,520"
+                    fill="url(#beam-grad)"
+                    filter="url(#beam-blur)"
+                />
+            </svg>
+            <svg id="disk" aria-hidden="true"></svg>
+            <div class="layer" id="vignette"></div>
+            <svg
+                class="layer"
+                id="grain"
+                width="1180"
+                height="720"
+                aria-hidden="true"
+            >
+                <filter id="noise">
+                    <feTurbulence
+                        type="fractalNoise"
+                        baseFrequency=".9"
+                        numOctaves="2"
+                        stitchTiles="stitch"
+                    />
+                    <feColorMatrix type="saturate" values="0" />
+                </filter>
+                <rect width="100%" height="100%" filter="url(#noise)" />
+            </svg>
+            <header class="top" id="top" data-tauri-drag-region></header>
+            <section class="left" id="left"></section>
+            <aside class="notes" id="notes"></aside>
+            <footer class="foot" id="foot"></footer>
+            <div class="menu" id="menu" role="menu"></div>
+        </div>
         <script type="module" src="/src/main.ts"></script>
     </body>
 </html>

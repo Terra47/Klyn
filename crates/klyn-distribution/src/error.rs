@@ -32,6 +32,8 @@ pub enum DistError {
     NoBuild { target: String, version: String },
     #[error("o pacote não contém o executável {0}")]
     MissingExecutable(String),
+    #[error("a instalação foi cancelada")]
+    Cancelled,
     #[error("não foi possível descobrir a pasta de dados do usuário")]
     NoDataDir,
 }

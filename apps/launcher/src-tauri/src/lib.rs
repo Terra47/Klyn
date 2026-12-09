@@ -2,14 +2,19 @@
 //! Toda a rede passa pela crate `klyn-distribution`.
 
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 
+use klyn_distribution::integrity::{self, Integrity};
 use klyn_distribution::{download, feed, install, integration, paths, state, DistError};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 
 /// Endereço do feed. Fica fixo no binário: o launcher não aceita outro destino.
 const FEED_URL: &str = "https://raw.githubusercontent.com/Terra47/Klyn/main/feed.json";
 const FEED_MAX_BYTES: u64 = 256 * 1024;
+
+/// Pedido de cancelamento da instalação em andamento.
+static CANCEL: AtomicBool = AtomicBool::new(false);
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,25 +29,105 @@ struct UpdateStatus {
     /// Preenchido quando não há pacote para esta plataforma. Instalar e atualizar ficam
     /// indisponíveis, mas abrir o que já está instalado continua funcionando.
     platform_notice: Option<String>,
+    /// Tamanho do pacote desta plataforma, em bytes, quando existe build.
+    package_bytes: Option<u64>,
     news: Vec<feed::NewsItem>,
 }
 
+/// Etapa da instalação: `download`, `verify` (SHA-256) ou `extract`.
 #[derive(Serialize, Clone)]
 struct Progress {
+    stage: &'static str,
     received: u64,
     total: u64,
+}
+
+/// Erro devolvido ao frontend. `kind` deixa a interface escolher o aviso certo.
+#[derive(Serialize)]
+struct CmdError {
+    /// `hash`, `network`, `cancelled` ou `other`.
+    kind: &'static str,
+    message: String,
+}
+
+impl From<DistError> for CmdError {
+    fn from(e: DistError) -> Self {
+        let kind = match e {
+            DistError::HashMismatch | DistError::SizeMismatch { .. } => "hash",
+            DistError::Network(_) => "network",
+            DistError::Cancelled => "cancelled",
+            _ => "other",
+        };
+        CmdError {
+            kind,
+            message: e.to_string(),
+        }
+    }
+}
+
+impl From<String> for CmdError {
+    fn from(message: String) -> Self {
+        CmdError {
+            kind: "other",
+            message,
+        }
+    }
+}
+
+/// Última consulta bem-sucedida ao feed, guardada para o modo sem conexão.
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Cache {
+    latest: String,
+    checked_at: u64,
+    news: Vec<feed::NewsItem>,
+}
+
+/// O que o launcher sabe sem rede: instalação, plataforma e a última consulta.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LocalStatus {
+    installed: Option<String>,
+    platform: String,
+    install_dir: String,
+    cache: Option<Cache>,
+}
+
+fn cache_path(install: &std::path::Path) -> std::path::PathBuf {
+    install.join("feed-cache.json")
+}
+
+fn save_cache(install: &std::path::Path, feed: &feed::Feed) {
+    let checked_at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let cache = Cache {
+        latest: feed.latest_version.clone(),
+        checked_at,
+        news: feed.news.clone(),
+    };
+    // Cache é conforto: se não gravar, o modo sem conexão só mostra menos.
+    if let Ok(json) = serde_json::to_string(&cache) {
+        let _ = std::fs::create_dir_all(install);
+        let _ = std::fs::write(cache_path(install), json);
+    }
+}
+
+fn platform_key() -> String {
+    feed::target_key()
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH))
 }
 
 fn status() -> Result<(feed::Feed, UpdateStatus), DistError> {
     let feed = download::fetch_feed(FEED_URL, FEED_MAX_BYTES)?;
     let install = paths::install_dir()?;
+    save_cache(&install, &feed);
     let installed = state::read_state(&install).map(|s| s.version);
-    let (platform, platform_notice) = match feed.current_target() {
-        Ok((key, _)) => (key.to_string(), None),
-        Err(e) => (
-            format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
-            Some(e.to_string()),
-        ),
+    let (platform, platform_notice, package_bytes) = match feed.current_target() {
+        Ok((key, t)) => (key.to_string(), None, Some(t.size_bytes)),
+        Err(e) => (platform_key(), Some(e.to_string()), None),
     };
     let update_available = platform_notice.is_none()
         && match &installed {
@@ -57,22 +142,40 @@ fn status() -> Result<(feed::Feed, UpdateStatus), DistError> {
         launcher_supported,
         platform,
         platform_notice,
+        package_bytes,
         news: feed.news.clone(),
     };
     Ok((feed, st))
 }
 
 #[tauri::command]
-async fn check_update() -> Result<UpdateStatus, String> {
+async fn check_update() -> Result<UpdateStatus, CmdError> {
     tauri::async_runtime::spawn_blocking(|| status().map(|(_, s)| s))
         .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())
+        .map_err(|e| CmdError::from(e.to_string()))?
+        .map_err(CmdError::from)
+}
+
+/// Dados locais, sem rede. Alimenta a tela quando o feed não responde.
+#[tauri::command]
+fn local_status() -> Result<LocalStatus, CmdError> {
+    let install = paths::install_dir()?;
+    let installed = state::read_state(&install).map(|s| s.version);
+    let cache = std::fs::read_to_string(cache_path(&install))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Cache>(&t).ok());
+    Ok(LocalStatus {
+        installed,
+        platform: platform_key(),
+        install_dir: paths::app_dir(&install).display().to_string(),
+        cache,
+    })
 }
 
 #[tauri::command]
-async fn install_latest(on_progress: Channel<Progress>) -> Result<(), String> {
+async fn install_latest(on_progress: Channel<Progress>) -> Result<(), CmdError> {
     tauri::async_runtime::spawn_blocking(move || -> Result<(), DistError> {
+        CANCEL.store(false, Ordering::Relaxed);
         let (feed, st) = status()?;
         if !st.launcher_supported {
             return Err(DistError::Feed("o launcher está desatualizado".into()));
@@ -82,9 +185,29 @@ async fn install_latest(on_progress: Channel<Progress>) -> Result<(), String> {
         let downloads = paths::downloads_dir(&install_dir);
         std::fs::create_dir_all(&downloads).map_err(|e| DistError::io(&downloads, e))?;
         let archive = downloads.join(format!("klyn-{}-{key}.zip", feed.latest_version));
-        download::download_package(target, &archive, &mut |received, total| {
-            let _ = on_progress.send(Progress { received, total });
-        })?;
+        let send = |stage: &'static str, received: u64, total: u64| {
+            let _ = on_progress.send(Progress {
+                stage,
+                received,
+                total,
+            });
+        };
+        let mut verifying = false;
+        download::download_package_cancellable(
+            target,
+            &archive,
+            &mut |received, total| {
+                // O SHA-256 é calculado durante o download e conferido ao fim do último bloco.
+                if total > 0 && received >= total && !verifying {
+                    verifying = true;
+                    send("verify", received, total);
+                } else if !verifying {
+                    send("download", received, total);
+                }
+            },
+            &CANCEL,
+        )?;
+        send("extract", 0, 0);
         let exe = install::install_app(&archive, &install_dir, &target.executable)?;
         state::write_state(
             &install_dir,
@@ -92,6 +215,7 @@ async fn install_latest(on_progress: Channel<Progress>) -> Result<(), String> {
                 version: feed.latest_version.clone(),
                 target: key.to_string(),
                 executable: target.executable.clone(),
+                exe_sha256: integrity::hash_file(&exe).ok(),
             },
         )?;
         let _ = std::fs::remove_file(&archive);
@@ -100,26 +224,85 @@ async fn install_latest(on_progress: Channel<Progress>) -> Result<(), String> {
         Ok(())
     })
     .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| e.to_string())
+    .map_err(|e| CmdError::from(e.to_string()))?
+    .map_err(CmdError::from)
+}
+
+/// Cancela a instalação em andamento. Nada é alterado: a troca só acontece depois da verificação.
+#[tauri::command]
+fn cancel_install() {
+    CANCEL.store(true, Ordering::Relaxed);
+}
+
+/// Resultado de "Verificar arquivos".
+#[derive(Serialize)]
+struct Verification {
+    /// `intact`, `present-no-record`, `changed` ou `missing`.
+    result: &'static str,
 }
 
 #[tauri::command]
-fn launch_app() -> Result<(), String> {
-    let install = paths::install_dir().map_err(|e| e.to_string())?;
-    let st = state::read_state(&install).ok_or("o Klyn ainda não está instalado")?;
+async fn verify_files() -> Result<Verification, CmdError> {
+    tauri::async_runtime::spawn_blocking(|| -> Result<Verification, DistError> {
+        let install = paths::install_dir()?;
+        let Some(st) = state::read_state(&install) else {
+            return Ok(Verification { result: "missing" });
+        };
+        let result = match integrity::verify_install(&install, &st)? {
+            Integrity::Intact => "intact",
+            Integrity::PresentNoRecord => "present-no-record",
+            Integrity::Changed => "changed",
+            Integrity::Missing => "missing",
+        };
+        Ok(Verification { result })
+    })
+    .await
+    .map_err(|e| CmdError::from(e.to_string()))?
+    .map_err(CmdError::from)
+}
+
+/// Abre a pasta da instalação no gerenciador de arquivos. O caminho vem só do launcher,
+/// nunca do frontend.
+#[tauri::command]
+fn open_install_dir() -> Result<(), CmdError> {
+    let install = paths::install_dir()?;
+    let dir = paths::app_dir(&install);
+    let dir = if dir.is_dir() { dir } else { install };
+    let opener = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    Command::new(opener)
+        .arg(&dir)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| CmdError::from(format!("não foi possível abrir {}: {e}", dir.display())))
+}
+
+#[tauri::command]
+fn launch_app() -> Result<(), CmdError> {
+    let install = paths::install_dir()?;
+    let st = state::read_state(&install)
+        .ok_or_else(|| CmdError::from("o Klyn ainda não está instalado".to_string()))?;
     let exe = paths::app_dir(&install).join(&st.executable);
     Command::new(&exe)
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("não foi possível abrir {}: {e}", exe.display()))
+        .map_err(|e| CmdError::from(format!("não foi possível abrir {}: {e}", exe.display())))
 }
 
 pub fn run() {
     let result = tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             check_update,
+            local_status,
             install_latest,
+            cancel_install,
+            verify_files,
+            open_install_dir,
             launch_app
         ])
         .run(tauri::generate_context!());
