@@ -34,8 +34,10 @@ jobs:
           cache: pnpm
       - name: Instalar dependências do frontend
         run: pnpm install --frozen-lockfile
-      - name: Construir o frontend (exigido pelo Tauri)
-        run: pnpm --filter @klyn/desktop build
+      - name: Construir os frontends (exigidos pelo Tauri)
+        run: |
+          pnpm --filter @klyn/desktop build
+          pnpm --filter @klyn/launcher build
       - name: Instalar toolchain fixada em rust-toolchain.toml
         run: rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
@@ -52,7 +54,7 @@ jobs:
       # Ver docs/known-issues.md.
       - name: testes (sem o shell Tauri)
         if: runner.os == 'Windows'
-        run: cargo test --workspace --exclude klyn-desktop
+        run: cargo test --workspace --exclude klyn-desktop --exclude klyn-launcher
       - name: Diagnóstico dos leitores no Windows (saída visível)
         if: runner.os == 'Windows'
         run: cargo test -p klyn-platform-windows --test windows_smoke --test windows_readonly -- --nocapture --test-threads=1
@@ -78,13 +80,17 @@ jobs:
       - run: pnpm --filter @klyn/desktop format:check
       - run: pnpm --filter @klyn/desktop test
       - run: pnpm --filter @klyn/desktop build
+      - run: pnpm --filter @klyn/launcher typecheck
+      - run: pnpm --filter @klyn/launcher format:check
+      - run: pnpm --filter @klyn/launcher test
+      - run: pnpm --filter @klyn/launcher build
 
   architecture:
     name: Regras de arquitetura
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: klyn-core sem dependências internas e só klyn-desktop depende de tauri
+      - name: klyn-core sem dependências internas, tauri só nos shells e rede só em klyn-distribution
         run: python3 scripts/check_architecture.py
 
   deny:

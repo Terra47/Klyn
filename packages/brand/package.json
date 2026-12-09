@@ -1,0 +1,9 @@
+{
+  "name": "@klyn/brand",
+  "private": true,
+  "version": "0.10.3",
+  "description": "Tokens de design compartilhados entre o aplicativo e o launcher.",
+  "exports": {
+    "./tokens.css": "./tokens.css"
+  }
+}
