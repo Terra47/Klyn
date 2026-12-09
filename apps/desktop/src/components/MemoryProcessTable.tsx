@@ -48,7 +48,7 @@ function GrowthCell({ state, locale }: { state: GrowthState; locale: string }) {
         </span>
       );
     default:
-      return <span className="text-xs text-muted">—</span>;
+      return <span className="text-xs text-muted">-</span>;
   }
 }
 
@@ -93,7 +93,7 @@ export function MemoryProcessTable({
       if (!next.delete(key)) next.add(key);
       return next;
     });
-  const bytes = (n: number | null) => (n == null ? "—" : formatBytes(n, locale));
+  const bytes = (n: number | null) => (n == null ? "-" : formatBytes(n, locale));
 
   const procRow = (p: Process, child: boolean) => (
     <tr key={p.pid} className={`border-t border-border ${child ? "text-muted" : ""}`}>

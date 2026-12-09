@@ -17,7 +17,7 @@ pub struct MemoryInfo {
     pub source: String,
 }
 
-/// Memória em detalhe (Fase 5). Valores que o sistema não informa ficam `Unavailable`/`Denied`.
+/// Memória em detalhe. Valores que o sistema não informa ficam `Unavailable`/`Denied`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MemoryDetail {
     pub physical_total_bytes: u64,
@@ -277,7 +277,7 @@ pub struct DiskHealthInfo {
     /// `Healthy`, `Warning`, `Unhealthy` ou `Unknown`, como o Windows classifica.
     pub health: DiskHealthState,
     pub temperature_c: Option<u32>,
-    /// Desgaste acumulado, 0–100 (100 = fim da vida), quando o disco informa.
+    /// Desgaste acumulado, 0 a 100 (100 = fim da vida), quando o disco informa.
     pub wear_percent: Option<u32>,
     pub power_on_hours: Option<u64>,
     pub read_errors: Option<u64>,

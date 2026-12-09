@@ -9,7 +9,7 @@ function Row({ label, value }: { label: string; value: string | null | undefined
     <div className="flex justify-between gap-4 py-1 text-sm">
       <dt className="text-muted">{label}</dt>
       <dd className="selectable break-all text-right">
-        {value && value.trim() !== "" ? value : "—"}
+        {value && value.trim() !== "" ? value : "-"}
       </dd>
     </div>
   );
@@ -64,7 +64,7 @@ export function HardwarePanel() {
           </div>
           <div>
             <h3 className="text-sm font-medium">{t("hardware.cpu")}</h3>
-            {hw.cpus.length === 0 && <p className="text-sm text-muted">—</p>}
+            {hw.cpus.length === 0 && <p className="text-sm text-muted">-</p>}
             {hw.cpus.map((c, i) => (
               <dl key={`${c.name}-${i}`} className="mt-1">
                 <Row label={t("hardware.name")} value={c.name} />
@@ -85,7 +85,7 @@ export function HardwarePanel() {
           </div>
           <div>
             <h3 className="text-sm font-medium">{t("hardware.gpu")}</h3>
-            {hw.gpus.length === 0 && <p className="text-sm text-muted">—</p>}
+            {hw.gpus.length === 0 && <p className="text-sm text-muted">-</p>}
             {hw.gpus.map((g, i) => (
               <dl key={`${g.name}-${i}`} className="mt-1">
                 <Row label={t("hardware.name")} value={g.name} />
@@ -95,7 +95,7 @@ export function HardwarePanel() {
           </div>
           <div>
             <h3 className="text-sm font-medium">{t("hardware.memory")}</h3>
-            {hw.memoryModules.length === 0 && <p className="text-sm text-muted">—</p>}
+            {hw.memoryModules.length === 0 && <p className="text-sm text-muted">-</p>}
             {hw.memoryModules.length > 0 && (
               <p className="mt-1 text-xs text-muted">
                 {hw.memorySlots == null
@@ -131,7 +131,7 @@ export function HardwarePanel() {
           </div>
           <div className="md:col-span-2">
             <h3 className="text-sm font-medium">{t("hardware.disks")}</h3>
-            {hw.disks.length === 0 && <p className="text-sm text-muted">—</p>}
+            {hw.disks.length === 0 && <p className="text-sm text-muted">-</p>}
             {hw.disks.map((d, i) => (
               <dl key={`${d.model}-${i}`} className="mt-1">
                 <Row

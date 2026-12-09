@@ -1,4 +1,4 @@
-//! Modelo Plan/Apply (seção 10.3 do guia): plano → pré-visualização → confirmação → aplicação.
+//! Modelo Plan/Apply (KLYN_GUIDE.md, seção 10.3): plano → pré-visualização → confirmação → aplicação.
 //!
 //! Só existe um caminho para executar algo que altera o sistema: obter um [`ApprovedPlan`], que
 //! o próprio núcleo cria após revisar todos os itens contra as políticas. O resultado de um plano

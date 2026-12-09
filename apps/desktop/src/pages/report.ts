@@ -13,10 +13,10 @@ export type ReportData = {
 type T = (key: string, opts?: Record<string, unknown>) => string;
 
 const dash = (v: string | number | null | undefined) =>
-  v === null || v === undefined || v === "" ? "—" : String(v);
+  v === null || v === undefined || v === "" ? "-" : String(v);
 
 const unit = (v: number | null | undefined, u: string) =>
-  v === null || v === undefined ? "—" : `${v}${u}`;
+  v === null || v === undefined ? "-" : `${v}${u}`;
 
 /**
  * Monta o relatório em Markdown. Inclui só o que as telas já mostram (equipamento, discos,

@@ -40,7 +40,7 @@ impl CpuSample {
             unavailable_reason: Some(reason.into()),
             unit: "%".into(),
             window_ms: 0,
-            source: "—".into(),
+            source: "-".into(),
         }
     }
 }

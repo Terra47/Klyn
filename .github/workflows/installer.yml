@@ -1,6 +1,6 @@
 name: Instalador (NSIS)
 
-# Gera o instalador de teste do Windows. Não é assinado (D13): o SmartScreen vai avisar.
+# Gera o instalador de teste do Windows. Não é assinado (o projeto não usa certificado de assinatura): o SmartScreen vai avisar.
 on:
   workflow_dispatch:
   pull_request:
@@ -45,7 +45,7 @@ jobs:
           if (Has "target/release/klyn-desktop.exe" "requireAdministrator") { throw "klyn-desktop.exe não pode pedir administrador" }
           if (-not (Has "target/release/klyn-helper.exe" "requireAdministrator")) { throw "klyn-helper.exe sem requireAdministrator" }
           Write-Host "manifestos ok"
-      - name: Medir consumo do Klyn em repouso (orçamento da Fase 4)
+      - name: Medir consumo do Klyn em repouso (orçamento de consumo)
         timeout-minutes: 5
         shell: pwsh
         run: ./scripts/measure-budget.ps1 -Exe target/release/klyn-desktop.exe -Enforce

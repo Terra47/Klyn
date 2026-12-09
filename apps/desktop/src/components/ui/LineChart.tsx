@@ -136,7 +136,7 @@ export function LineChart({
     <figure className="m-0">
       <div ref={host} role="img" aria-label={label} className="w-full" />
       <figcaption className="sr-only">
-        {label}: {last == null ? "—" : `${last}${unit}`}
+        {label}: {last == null ? "-" : `${last}${unit}`}
       </figcaption>
     </figure>
   );

@@ -262,7 +262,7 @@ export const ptBR = {
     clock: "Clock máximo",
     driver: "Driver",
     module: "Pente {{n}}",
-    note: "Os dados vêm do que o Windows e o fabricante registram; campos que o sistema não informa aparecem como —.",
+    note: "Os dados vêm do que o Windows e o fabricante registram; campos que o sistema não informa aparecem como hífen (-).",
   },
   events: {
     filter: "Mostrar",
@@ -323,7 +323,7 @@ export const ptBR = {
     wear: "Desgaste",
     cycles: "Ciclos de carga",
     footnote:
-      "Nem todo equipamento informa capacidade e ciclos. Um campo com — não foi informado; não quer dizer zero.",
+      "Nem todo equipamento informa capacidade e ciclos. Um campo com hífen (-) não foi informado; não quer dizer zero.",
     note: {
       WornOut: "A bateria já perdeu bastante capacidade e dura bem menos que quando nova.",
     },
@@ -676,7 +676,7 @@ export const ptBR = {
       Unknown: "Não informado",
     },
     footnote:
-      "Nem todo disco informa temperatura, desgaste ou erros. Um campo com — não foi informado pelo disco; não quer dizer zero.",
+      "Nem todo disco informa temperatura, desgaste ou erros. Um campo com hífen (-) não foi informado pelo disco; não quer dizer zero.",
     kind: "Tipo",
     size: "Tamanho",
     temperature: "Temperatura",

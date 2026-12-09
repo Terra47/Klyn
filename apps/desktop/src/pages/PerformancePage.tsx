@@ -129,7 +129,7 @@ export function PerformancePage() {
     () => void load(),
   );
 
-  const dash = "—";
+  const dash = "-";
   const focusNames = useMemo(
     () =>
       new Set(

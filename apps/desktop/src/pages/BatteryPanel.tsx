@@ -8,7 +8,7 @@ function Row({ label, value }: { label: string; value: string | null | undefined
   return (
     <div className="flex justify-between gap-4 py-0.5 text-sm">
       <dt className="text-muted">{label}</dt>
-      <dd className="text-right">{value && value !== "" ? value : "—"}</dd>
+      <dd className="text-right">{value && value !== "" ? value : "-"}</dd>
     </div>
   );
 }

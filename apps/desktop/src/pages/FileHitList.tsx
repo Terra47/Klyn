@@ -18,7 +18,7 @@ export type Hit = {
 };
 
 export function formatDate(ms: number | null | undefined, locale: string): string {
-  if (ms == null) return "—";
+  if (ms == null) return "-";
   return new Date(ms).toLocaleDateString(locale, {
     year: "numeric",
     month: "short",

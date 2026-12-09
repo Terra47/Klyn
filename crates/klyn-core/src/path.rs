@@ -3,7 +3,7 @@
 //! A normalização é a primeira defesa contra caminhos disfarçados (`..`, barras trocadas, nomes
 //! curtos 8.3, fluxos alternativos, prefixos de dispositivo). Ela **não** substitui a verificação
 //! pelo handle feita pelo auxiliar elevado: links simbólicos e junções só aparecem ao abrir o
-//! arquivo de verdade (ver seção 10.2 do guia).
+//! arquivo de verdade (ver KLYN_GUIDE.md, seção 10.2).
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;

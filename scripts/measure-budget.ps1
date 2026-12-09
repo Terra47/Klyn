@@ -1,6 +1,6 @@
 # Mede o consumo do próprio Klyn em repouso: CPU e RAM da árvore de processos (app + WebView2).
 # Uso: pwsh scripts/measure-budget.ps1 -Exe target/release/klyn-desktop.exe [-Enforce]
-# Orçamento (Fase 4, decisão da Terra em 2026-11-02): vale para o processo Rust (klyn-desktop.exe):
+# Orçamento (decisão de 2026-11-02): vale para o processo Rust (klyn-desktop.exe):
 # < 1 % de CPU (da máquina) e <= 150 MB de RAM em repouso. A árvore com WebView2 só é informada.
 param(
   [Parameter(Mandatory = $true)][string]$Exe,

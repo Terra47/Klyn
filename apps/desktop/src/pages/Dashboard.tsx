@@ -143,7 +143,7 @@ export function Dashboard() {
               <div className="border-t border-border">
                 <Row
                   label={t("dashboard.uptime")}
-                  value={up === null ? "—" : t("dashboard.uptimeValue", up)}
+                  value={up === null ? "-" : t("dashboard.uptimeValue", up)}
                 />
                 {mem?.usedBytes != null && mem.totalBytes != null && (
                   <Row
@@ -222,7 +222,7 @@ export function Dashboard() {
                 <li key={g.key}>
                   <Row
                     label={`${t(`activity.op.${g.operation}`, { defaultValue: g.operation })}: ${g.items[0]?.target ?? ""}`}
-                    hint={`${g.atMs == null ? "—" : new Date(g.atMs).toLocaleString(locale)}${g.items[0]?.failure ? ` · ${g.items[0].failure}` : ""}`}
+                    hint={`${g.atMs == null ? "-" : new Date(g.atMs).toLocaleString(locale)}${g.items[0]?.failure ? ` · ${g.items[0].failure}` : ""}`}
                     action={
                       <>
                         {canRestore(g) && (
@@ -248,7 +248,7 @@ export function Dashboard() {
                       op: t(`activity.op.${g.operation}`, { defaultValue: g.operation }),
                       count: g.items.length,
                     })}
-                    hint={g.atMs == null ? "—" : new Date(g.atMs).toLocaleString(locale)}
+                    hint={g.atMs == null ? "-" : new Date(g.atMs).toLocaleString(locale)}
                     action={
                       <>
                         {canRestore(g) && (
@@ -295,19 +295,19 @@ export function Dashboard() {
           <dd className="selectable font-mono text-xs">
             {snapshot
               ? `${snapshot.cpu.source}${snapshot.cpu.unavailableReason ? ` · ${snapshot.cpu.unavailableReason}` : ""}`
-              : "—"}
+              : "-"}
           </dd>
           <dt>{t("dashboard.memory")}</dt>
           <dd className="selectable font-mono text-xs">
             {mem
               ? `${mem.source}${mem.usedPercent.unavailableReason ? ` · ${mem.usedPercent.unavailableReason}` : ""}`
-              : "—"}
+              : "-"}
           </dd>
           <dt>{t("dashboard.gpu")}</dt>
           <dd className="selectable font-mono text-xs">
             {snapshot?.gpu
               ? `${snapshot.gpu.source}${snapshot.gpu.utilization.unavailableReason ? ` · ${snapshot.gpu.utilization.unavailableReason}` : ""}`
-              : "—"}
+              : "-"}
           </dd>
           <dt>{t("dashboard.uptime")}</dt>
           <dd className="selectable font-mono text-xs">{t("dashboard.uptimeSource")}</dd>
