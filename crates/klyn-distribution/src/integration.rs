@@ -4,7 +4,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::paths::xdg_data_home;
 use crate::DistError;
 
 /// Texto do `klyn.desktop`. O caminho do executável vai entre aspas, com os caracteres
@@ -63,7 +62,7 @@ pub fn create_shortcuts(exe: &Path) -> Result<(), DistError> {
     }
     #[cfg(not(windows))]
     {
-        let dir = xdg_data_home()?.join("applications");
+        let dir = crate::paths::xdg_data_home()?.join("applications");
         write_desktop_entry(&dir, exe, None).map(|_| ())
     }
 }
@@ -79,7 +78,7 @@ pub fn remove_shortcuts() -> Result<(), DistError> {
     }
     #[cfg(not(windows))]
     {
-        let file = xdg_data_home()?.join("applications/klyn.desktop");
+        let file = crate::paths::xdg_data_home()?.join("applications/klyn.desktop");
         match fs::remove_file(&file) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),

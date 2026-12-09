@@ -10,11 +10,7 @@ export interface UpdateStatus {
 }
 
 export type Action =
-  | "install"
-  | "update"
-  | "launch"
-  | "launcher-outdated"
-  | "no-build";
+  "install" | "update" | "launch" | "launcher-outdated" | "no-build";
 
 /** Escolhe a ação principal a mostrar. O launcher desatualizado vence qualquer outra. */
 export function primaryAction(s: UpdateStatus): Action {

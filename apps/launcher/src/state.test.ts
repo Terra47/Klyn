@@ -34,7 +34,11 @@ describe("primaryAction", () => {
   });
   it("abre o que já está instalado mesmo sem build novo", () => {
     expect(
-      primaryAction({ ...base, platformNotice: "sem build", updateAvailable: false }),
+      primaryAction({
+        ...base,
+        platformNotice: "sem build",
+        updateAvailable: false,
+      }),
     ).toBe("launch");
   });
   it("pede para atualizar o launcher antes de tudo", () => {
