@@ -7,7 +7,7 @@ pub enum DistError {
     Feed(String),
     #[error("versão inválida \"{0}\"")]
     Version(String),
-    #[error("endereço recusado (só HTTPS é aceito): {0}")]
+    #[error("endereço recusado (só HTTPS é aceito, e HTTP apenas em localhost): {0}")]
     InsecureUrl(String),
     #[error("falha de rede: {0}")]
     Network(String),
@@ -28,6 +28,14 @@ pub enum DistError {
     },
     #[error("não foi possível descobrir a pasta de dados do usuário")]
     NoDataDir,
+    #[error("o launcher está desatualizado: a versão mínima exigida é {0}")]
+    LauncherOutdated(String),
+    #[error("o Klyn está aberto e não fechou a tempo; feche-o e tente de novo")]
+    AppRunning,
+    #[error("o Klyn não está instalado")]
+    NotInstalled,
+    #[error("falha ao usar o Windows: {0}")]
+    System(String),
 }
 
 impl DistError {

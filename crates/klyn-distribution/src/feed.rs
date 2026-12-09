@@ -5,6 +5,21 @@ use serde::{Deserialize, Serialize};
 
 use crate::DistError;
 
+/// Endereço do feed publicado.
+pub const DEFAULT_FEED_URL: &str = "https://raw.githubusercontent.com/Terra47/Klyn/main/feed.json";
+
+/// Variável de ambiente que troca o endereço do feed, para testes locais.
+pub const FEED_URL_ENV: &str = "KLYN_FEED_URL";
+
+/// Endereço do feed: o da variável `KLYN_FEED_URL`, se definida e não vazia, senão o publicado.
+pub fn feed_url() -> String {
+    std::env::var(FEED_URL_ENV)
+        .ok()
+        .map(|v| v.trim().to_string())
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| DEFAULT_FEED_URL.to_string())
+}
+
 /// Pacote da versão mais recente.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Download {
@@ -49,7 +64,7 @@ pub fn parse_feed(json: &str) -> Result<Feed, DistError> {
     if feed.download.size_bytes == 0 {
         return Err(DistError::Feed("size_bytes deve ser maior que zero".into()));
     }
-    require_https(&feed.download.url)?;
+    require_secure(&feed.download.url)?;
     Ok(feed)
 }
 
@@ -68,12 +83,36 @@ pub fn launcher_supported(launcher_version: &str, feed: &Feed) -> Result<bool, D
     Ok(parse_version(launcher_version)? >= parse_version(&feed.min_launcher_version)?)
 }
 
-pub(crate) fn require_https(url: &str) -> Result<(), DistError> {
-    if url.len() > "https://".len() && url[.."https://".len()].eq_ignore_ascii_case("https://") {
+/// Aceita HTTPS e, só para testes locais, HTTP em `localhost`, `127.0.0.1` ou `[::1]`.
+pub(crate) fn require_secure(url: &str) -> Result<(), DistError> {
+    if is_https(url) || is_loopback_http(url) {
         Ok(())
     } else {
         Err(DistError::InsecureUrl(url.to_string()))
     }
+}
+
+pub(crate) fn is_https(url: &str) -> bool {
+    url.len() > "https://".len() && url[.."https://".len()].eq_ignore_ascii_case("https://")
+}
+
+fn is_loopback_http(url: &str) -> bool {
+    let Some(rest) = url
+        .get(.."http://".len())
+        .filter(|p| p.eq_ignore_ascii_case("http://"))
+        .map(|_| &url["http://".len()..])
+    else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.contains('@') {
+        return false;
+    }
+    let host = match authority.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or(""),
+        None => authority.split(':').next().unwrap_or(""),
+    };
+    host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1"
 }
 
 fn is_sha256_hex(s: &str) -> bool {
@@ -107,6 +146,38 @@ mod tests {
     fn repository_example_feed_is_valid() {
         let text = include_str!("../../../docs/distribution/feed.example.json");
         assert!(parse_feed(text).is_ok());
+    }
+
+    #[test]
+    fn plain_http_is_accepted_only_for_loopback() {
+        for ok in [
+            "http://localhost:8000/f.zip",
+            "http://127.0.0.1/f.zip",
+            "http://[::1]:80/f.zip",
+            "https://example.org/f.zip",
+        ] {
+            assert!(require_secure(ok).is_ok(), "{ok}");
+        }
+        for bad in [
+            "http://example.org/f.zip",
+            "http://127.0.0.1@example.org/f.zip",
+            "http://localhost.example.org/f.zip",
+            "ftp://localhost/f.zip",
+            "http://",
+        ] {
+            assert!(require_secure(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn feed_url_uses_the_environment_override() {
+        std::env::remove_var(FEED_URL_ENV);
+        assert_eq!(feed_url(), DEFAULT_FEED_URL);
+        std::env::set_var(FEED_URL_ENV, " http://localhost:8000/feed.json ");
+        assert_eq!(feed_url(), "http://localhost:8000/feed.json");
+        std::env::set_var(FEED_URL_ENV, "  ");
+        assert_eq!(feed_url(), DEFAULT_FEED_URL);
+        std::env::remove_var(FEED_URL_ENV);
     }
 
     #[test]

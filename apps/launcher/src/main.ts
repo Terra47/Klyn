@@ -21,7 +21,7 @@ async function showStatus(): Promise<void> {
   render([el("h1", "Klyn"), el("p", "Verificando versões...")]);
   let status: UpdateStatus;
   try {
-    status = await invoke<UpdateStatus>("check_update");
+    status = await invoke<UpdateStatus>("check_feed");
   } catch (e) {
     const retry = el("button", "Tentar de novo");
     retry.onclick = () => void showStatus();
@@ -60,11 +60,13 @@ async function run(action: string, button: HTMLButtonElement): Promise<void> {
     bar.max = 1;
     bar.value = 0;
     root?.append(bar);
-    const channel = new Channel<{ received: number; total: number }>();
+    const channel = new Channel<
+      { event: "stage"; stage: string } | { event: "progress"; percent: number }
+    >();
     channel.onmessage = (p) => {
-      bar.value = p.total > 0 ? p.received / p.total : 0;
+      if (p.event === "progress") bar.value = p.percent / 100;
     };
-    await invoke("install_latest", { onProgress: channel });
+    await invoke("install_or_update", { onEvent: channel });
     await showStatus();
   } catch (e) {
     render([

@@ -3,29 +3,47 @@
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 
-use crate::feed::{require_https, Download};
+use crate::feed::{is_https, require_secure, Download, Feed};
 use crate::DistError;
 
 const CHUNK: usize = 64 * 1024;
+const FEED_TIMEOUT: Duration = Duration::from_secs(5);
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
+
+/// Andamento do download.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DownloadProgress {
+    pub received: u64,
+    pub total: u64,
+    /// De 0 a 100.
+    pub percent: f64,
+    /// Velocidade média dos últimos instantes, em MB/s (1 MB = 1.000.000 bytes).
+    pub speed_mbps: f64,
+}
+
+fn agent(url: &str, timeout: Duration) -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .https_only(is_https(url))
+        .timeout_global(Some(timeout))
+        .build()
+        .into()
+}
 
 /// Baixa o pacote para `dest`. O arquivo só aparece em `dest` depois de conferido; durante o
-/// download existe como `dest.part`. `on_progress` recebe (bytes recebidos, total declarado).
+/// download existe como `dest.part`. `on_progress` é chamado no máximo a cada 100 ms e ao final.
 pub fn download_package(
     pkg: &Download,
     dest: &Path,
-    on_progress: &mut dyn FnMut(u64, u64),
+    on_progress: &mut dyn FnMut(&DownloadProgress),
 ) -> Result<(), DistError> {
-    require_https(&pkg.url)?;
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .https_only(true)
-        .timeout_global(Some(Duration::from_secs(600)))
-        .build()
-        .into();
-    let response = agent
+    require_secure(&pkg.url)?;
+    let response = agent(&pkg.url, Duration::from_secs(600))
         .get(&pkg.url)
         .call()
         .map_err(|e| DistError::Network(e.to_string()))?;
@@ -33,16 +51,14 @@ pub fn download_package(
     save_verified(body.as_reader(), pkg, dest, on_progress)
 }
 
-/// Baixa um documento de texto pequeno (o feed). Para de ler em `max_bytes`.
-pub fn fetch_feed(url: &str, max_bytes: u64) -> Result<crate::feed::Feed, DistError> {
-    require_https(url)?;
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .https_only(true)
-        .timeout_global(Some(Duration::from_secs(20)))
-        .build()
-        .into();
-    let response = agent
+/// Baixa e valida o feed, com limite de 5 segundos e sem aceitar resposta em cache. Para de
+/// ler em `max_bytes`.
+pub fn fetch_feed(url: &str, max_bytes: u64) -> Result<Feed, DistError> {
+    require_secure(url)?;
+    let response = agent(url, FEED_TIMEOUT)
         .get(url)
+        .header("Cache-Control", "no-cache")
+        .header("Pragma", "no-cache")
         .call()
         .map_err(|e| DistError::Network(e.to_string()))?;
     let mut text = String::new();
@@ -64,7 +80,7 @@ pub fn save_verified(
     mut reader: impl Read,
     pkg: &Download,
     dest: &Path,
-    on_progress: &mut dyn FnMut(u64, u64),
+    on_progress: &mut dyn FnMut(&DownloadProgress),
 ) -> Result<(), DistError> {
     let part = dest.with_extension("part");
     let result = copy_checked(&mut reader, pkg, &part, on_progress);
@@ -81,12 +97,22 @@ fn copy_checked(
     reader: &mut impl Read,
     pkg: &Download,
     part: &Path,
-    on_progress: &mut dyn FnMut(u64, u64),
+    on_progress: &mut dyn FnMut(&DownloadProgress),
 ) -> Result<(), DistError> {
     let mut file = File::create(part).map_err(|e| DistError::io(part, e))?;
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; CHUNK];
     let mut received: u64 = 0;
+    let started = Instant::now();
+    let mut last_report = started;
+    let mut last_bytes: u64 = 0;
+    let mut speed_mbps = 0.0;
+    let report = |received: u64, speed_mbps: f64| DownloadProgress {
+        received,
+        total: pkg.size_bytes,
+        percent: (received as f64 / pkg.size_bytes as f64 * 100.0).min(100.0),
+        speed_mbps,
+    };
     loop {
         let n = reader
             .read(&mut buf)
@@ -104,7 +130,13 @@ fn copy_checked(
         let chunk = &buf[..n];
         hasher.update(chunk);
         file.write_all(chunk).map_err(|e| DistError::io(part, e))?;
-        on_progress(received, pkg.size_bytes);
+        let elapsed = last_report.elapsed();
+        if elapsed >= PROGRESS_INTERVAL {
+            speed_mbps = (received - last_bytes) as f64 / elapsed.as_secs_f64() / 1_000_000.0;
+            last_report = Instant::now();
+            last_bytes = received;
+            on_progress(&report(received, speed_mbps));
+        }
     }
     file.flush().map_err(|e| DistError::io(part, e))?;
     if received != pkg.size_bytes {
@@ -116,10 +148,11 @@ fn copy_checked(
     if hex(hasher.finalize().as_slice()) != pkg.sha256.to_ascii_lowercase() {
         return Err(DistError::HashMismatch);
     }
+    on_progress(&report(received, speed_mbps));
     Ok(())
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
@@ -140,10 +173,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let data = vec![7u8; 200_000];
         let dest = dir.path().join("p.zip");
-        let mut last = (0, 0);
-        save_verified(&data[..], &pkg_for(&data), &dest, &mut |a, b| last = (a, b)).unwrap();
+        let mut last = None;
+        save_verified(&data[..], &pkg_for(&data), &dest, &mut |p| last = Some(*p)).unwrap();
         assert_eq!(fs::read(&dest).unwrap(), data);
-        assert_eq!(last, (200_000, 200_000));
+        let last = last.unwrap();
+        assert_eq!((last.received, last.total), (200_000, 200_000));
+        assert!((last.percent - 100.0).abs() < f64::EPSILON);
         assert!(!dir.path().join("p.part").exists());
     }
 
@@ -154,7 +189,7 @@ mod tests {
         let mut pkg = pkg_for(&data);
         pkg.sha256 = hex(Sha256::digest(b"outro").as_slice());
         let dest = dir.path().join("p.zip");
-        let err = save_verified(&data[..], &pkg, &dest, &mut |_, _| {}).unwrap_err();
+        let err = save_verified(&data[..], &pkg, &dest, &mut |_| {}).unwrap_err();
         assert!(matches!(err, DistError::HashMismatch));
         assert!(!dest.exists() && !dir.path().join("p.part").exists());
     }
@@ -167,12 +202,12 @@ mod tests {
         let mut pkg = pkg_for(&data);
         pkg.size_bytes = 5;
         assert!(matches!(
-            save_verified(&data[..], &pkg, &dest, &mut |_, _| {}),
+            save_verified(&data[..], &pkg, &dest, &mut |_| {}),
             Err(DistError::SizeMismatch { .. })
         ));
         pkg.size_bytes = 50;
         assert!(matches!(
-            save_verified(&data[..], &pkg, &dest, &mut |_, _| {}),
+            save_verified(&data[..], &pkg, &dest, &mut |_| {}),
             Err(DistError::SizeMismatch { .. })
         ));
         assert!(!dest.exists());
@@ -184,7 +219,7 @@ mod tests {
         pkg.url = "http://example.org/x.zip".into();
         let dest = tempfile::tempdir().unwrap().path().join("p.zip");
         assert!(matches!(
-            download_package(&pkg, &dest, &mut |_, _| {}),
+            download_package(&pkg, &dest, &mut |_| {}),
             Err(DistError::InsecureUrl(_))
         ));
     }
