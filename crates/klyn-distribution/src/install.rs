@@ -1,36 +1,69 @@
-//! Instalação de uma versão: extrai em pasta temporária e troca por renomeação, de modo que
-//! uma falha no meio nunca deixa uma versão pela metade.
+//! Instalação: extrai em pasta temporária e troca `app/` por renomeação, de modo que uma
+//! falha no meio nunca deixa a instalação pela metade.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::extract::{extract_zip, Limits};
-use crate::feed::parse_version;
-use crate::paths::version_dir;
+use crate::paths::app_dir;
 use crate::DistError;
 
-/// Instala `archive` como `versions/<version>` dentro de `install`. Devolve a pasta final.
-/// Uma instalação existente da mesma versão é substituída só depois de a nova estar completa.
-pub fn install_version(
-    archive: &Path,
-    install: &Path,
-    version: &str,
-) -> Result<PathBuf, DistError> {
-    let version = parse_version(version)?.to_string();
-    let final_dir = version_dir(install, &version);
-    let staging = install.join("versions").join(format!(".{version}.staging"));
-    if staging.exists() {
-        fs::remove_dir_all(&staging).map_err(|e| DistError::io(&staging, e))?;
+/// Instala `archive` em `<install>/app`. Devolve o caminho do executável.
+///
+/// O pacote precisa conter `executable` na raiz. A instalação anterior só é removida depois
+/// de a nova estar completa; se a troca falhar, a anterior é restaurada.
+pub fn install_app(archive: &Path, install: &Path, executable: &str) -> Result<PathBuf, DistError> {
+    let app = app_dir(install);
+    let staging = install.join(".app.staging");
+    let backup = install.join(".app.old");
+    for leftover in [&staging, &backup] {
+        if leftover.exists() {
+            fs::remove_dir_all(leftover).map_err(|e| DistError::io(leftover, e))?;
+        }
     }
     if let Err(e) = extract_zip(archive, &staging, Limits::default()) {
         let _ = fs::remove_dir_all(&staging);
         return Err(e);
     }
-    if final_dir.exists() {
-        fs::remove_dir_all(&final_dir).map_err(|e| DistError::io(&final_dir, e))?;
+    let staged_exe = staging.join(executable);
+    if !staged_exe.is_file() {
+        let _ = fs::remove_dir_all(&staging);
+        return Err(DistError::MissingExecutable(executable.to_string()));
     }
-    fs::rename(&staging, &final_dir).map_err(|e| DistError::io(&final_dir, e))?;
-    Ok(final_dir)
+    if let Err(e) = make_executable(&staged_exe) {
+        let _ = fs::remove_dir_all(&staging);
+        return Err(e);
+    }
+    let had_previous = app.exists();
+    if had_previous {
+        fs::rename(&app, &backup).map_err(|e| DistError::io(&app, e))?;
+    }
+    if let Err(e) = fs::rename(&staging, &app) {
+        if had_previous {
+            let _ = fs::rename(&backup, &app);
+        }
+        let _ = fs::remove_dir_all(&staging);
+        return Err(DistError::io(&app, e));
+    }
+    if had_previous {
+        let _ = fs::remove_dir_all(&backup);
+    }
+    Ok(app.join(executable))
+}
+
+/// Dá permissão de execução (`0o755`) ao binário. No Windows não há o que fazer.
+pub fn make_executable(path: &Path) -> Result<(), DistError> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o755))
+            .map_err(|e| DistError::io(path, e))
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -51,33 +84,49 @@ mod tests {
     }
 
     #[test]
-    fn installs_and_replaces_a_version() {
+    fn installs_and_replaces_the_app() {
         let dir = tempfile::tempdir().unwrap();
-        let first = zip_with(&[("klyn.exe", b"v1"), ("velho.txt", b"x")]);
-        let out = install_version(first.path(), dir.path(), "0.11.0").unwrap();
-        assert_eq!(fs::read(out.join("klyn.exe")).unwrap(), b"v1");
-        let second = zip_with(&[("klyn.exe", b"v2")]);
-        let out = install_version(second.path(), dir.path(), "0.11.0").unwrap();
-        assert_eq!(fs::read(out.join("klyn.exe")).unwrap(), b"v2");
-        assert!(!out.join("velho.txt").exists());
+        let first = zip_with(&[("klyn", b"v1"), ("velho.txt", b"x")]);
+        let exe = install_app(first.path(), dir.path(), "klyn").unwrap();
+        assert_eq!(fs::read(&exe).unwrap(), b"v1");
+        let second = zip_with(&[("klyn", b"v2")]);
+        let exe = install_app(second.path(), dir.path(), "klyn").unwrap();
+        assert_eq!(fs::read(&exe).unwrap(), b"v2");
+        assert!(!app_dir(dir.path()).join("velho.txt").exists());
+        assert!(!dir.path().join(".app.old").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn extracted_binary_gets_execute_permission() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let z = zip_with(&[("klyn", b"#!/bin/sh\n")]);
+        let exe = install_app(z.path(), dir.path(), "klyn").unwrap();
+        let mode = fs::metadata(exe).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o755);
     }
 
     #[test]
-    fn failed_extraction_keeps_the_previous_version_and_leaves_no_staging() {
+    fn failed_extraction_keeps_the_previous_app_and_leaves_no_staging() {
         let dir = tempfile::tempdir().unwrap();
-        let ok = zip_with(&[("klyn.exe", b"v1")]);
-        install_version(ok.path(), dir.path(), "0.11.0").unwrap();
+        let ok = zip_with(&[("klyn", b"v1")]);
+        install_app(ok.path(), dir.path(), "klyn").unwrap();
         let bad = zip_with(&[("../fora", b"x")]);
-        assert!(install_version(bad.path(), dir.path(), "0.11.0").is_err());
-        let kept = version_dir(dir.path(), "0.11.0").join("klyn.exe");
-        assert_eq!(fs::read(kept).unwrap(), b"v1");
-        assert!(!dir.path().join("versions/.0.11.0.staging").exists());
+        assert!(install_app(bad.path(), dir.path(), "klyn").is_err());
+        assert_eq!(fs::read(app_dir(dir.path()).join("klyn")).unwrap(), b"v1");
+        assert!(!dir.path().join(".app.staging").exists());
     }
 
     #[test]
-    fn version_text_cannot_escape_the_install_folder() {
+    fn package_without_the_executable_is_refused_and_changes_nothing() {
         let dir = tempfile::tempdir().unwrap();
-        let z = zip_with(&[("a", b"1")]);
-        assert!(install_version(z.path(), dir.path(), "../../x").is_err());
+        let ok = zip_with(&[("klyn", b"v1")]);
+        install_app(ok.path(), dir.path(), "klyn").unwrap();
+        let wrong = zip_with(&[("outro", b"x")]);
+        let err = install_app(wrong.path(), dir.path(), "klyn").unwrap_err();
+        assert!(matches!(err, DistError::MissingExecutable(_)));
+        assert_eq!(fs::read(app_dir(dir.path()).join("klyn")).unwrap(), b"v1");
+        assert!(!dir.path().join(".app.staging").exists());
     }
 }

@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-use crate::feed::{require_https, Download};
+use crate::feed::{require_https, Target};
 use crate::DistError;
 
 const CHUNK: usize = 64 * 1024;
@@ -15,7 +15,7 @@ const CHUNK: usize = 64 * 1024;
 /// Baixa o pacote para `dest`. O arquivo só aparece em `dest` depois de conferido; durante o
 /// download existe como `dest.part`. `on_progress` recebe (bytes recebidos, total declarado).
 pub fn download_package(
-    pkg: &Download,
+    pkg: &Target,
     dest: &Path,
     on_progress: &mut dyn FnMut(u64, u64),
 ) -> Result<(), DistError> {
@@ -62,7 +62,7 @@ pub fn fetch_feed(url: &str, max_bytes: u64) -> Result<crate::feed::Feed, DistEr
 /// Para de ler se o fluxo passar do tamanho declarado, então um servidor hostil não enche o disco.
 pub fn save_verified(
     mut reader: impl Read,
-    pkg: &Download,
+    pkg: &Target,
     dest: &Path,
     on_progress: &mut dyn FnMut(u64, u64),
 ) -> Result<(), DistError> {
@@ -79,7 +79,7 @@ pub fn save_verified(
 
 fn copy_checked(
     reader: &mut impl Read,
-    pkg: &Download,
+    pkg: &Target,
     part: &Path,
     on_progress: &mut dyn FnMut(u64, u64),
 ) -> Result<(), DistError> {
@@ -127,11 +127,12 @@ fn hex(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
 
-    fn pkg_for(data: &[u8]) -> Download {
-        Download {
+    fn pkg_for(data: &[u8]) -> Target {
+        Target {
             url: "https://example.org/x.zip".into(),
             sha256: hex(Sha256::digest(data).as_slice()),
             size_bytes: data.len() as u64,
+            executable: "klyn".into(),
         }
     }
 

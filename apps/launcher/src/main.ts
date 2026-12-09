@@ -30,7 +30,7 @@ async function showStatus(): Promise<void> {
   }
   const action = primaryAction(status);
   const button = el("button", LABELS[action]);
-  button.disabled = action === "launcher-outdated";
+  button.disabled = action === "launcher-outdated" || action === "no-build";
   button.onclick = () => void run(action, button);
   const nodes: HTMLElement[] = [
     el("h1", "Klyn"),
@@ -40,6 +40,7 @@ async function showStatus(): Promise<void> {
     ),
     button,
   ];
+  if (status.platformNotice) nodes.push(el("p", status.platformNotice));
   if (status.news.length > 0) {
     const list = el("ul");
     for (const item of status.news)

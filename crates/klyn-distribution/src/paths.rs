@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 use crate::DistError;
 
-/// Pasta de instalação por usuário: `%LocalAppData%\Klyn` no Windows, `$XDG_DATA_HOME/klyn`
-/// (ou `~/.local/share/klyn`) no Linux. Não exige administrador.
+/// Pasta de dados por usuário: `%LocalAppData%\Klyn` no Windows, `$XDG_DATA_HOME/klyn`
+/// (ou `~/.local/share/klyn`) no Linux. Não exige administrador nem sudo.
 pub fn install_dir() -> Result<PathBuf, DistError> {
     #[cfg(windows)]
     {
@@ -16,20 +16,34 @@ pub fn install_dir() -> Result<PathBuf, DistError> {
     }
     #[cfg(not(windows))]
     {
-        let base = std::env::var_os("XDG_DATA_HOME")
-            .filter(|v| !v.is_empty())
-            .map(PathBuf::from)
-            .or_else(|| {
-                std::env::var_os("HOME")
-                    .filter(|v| !v.is_empty())
-                    .map(|h| PathBuf::from(h).join(".local/share"))
-            })
-            .ok_or(DistError::NoDataDir)?;
-        Ok(base.join("klyn"))
+        Ok(xdg_data_home()?.join("klyn"))
     }
 }
 
-/// Pasta de uma versão instalada dentro de `install`.
-pub fn version_dir(install: &Path, version: &str) -> PathBuf {
-    install.join("versions").join(version)
+/// `$XDG_DATA_HOME` ou `~/.local/share`. Só faz sentido fora do Windows.
+pub fn xdg_data_home() -> Result<PathBuf, DistError> {
+    std::env::var_os("XDG_DATA_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .filter(|v| !v.is_empty())
+                .map(|h| PathBuf::from(h).join(".local/share"))
+        })
+        .ok_or(DistError::NoDataDir)
+}
+
+/// Pasta com os arquivos da versão instalada: `<install>/app`.
+pub fn app_dir(install: &Path) -> PathBuf {
+    install.join("app")
+}
+
+/// Arquivo de estado: `<install>/state.json`.
+pub fn state_path(install: &Path) -> PathBuf {
+    install.join("state.json")
+}
+
+/// Pasta temporária dos downloads: `<install>/downloads`.
+pub fn downloads_dir(install: &Path) -> PathBuf {
+    install.join("downloads")
 }

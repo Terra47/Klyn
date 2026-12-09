@@ -6,6 +6,8 @@ const base: UpdateStatus = {
   latest: "0.10.0",
   updateAvailable: false,
   launcherSupported: true,
+  platform: "windows-x86_64",
+  platformNotice: null,
   news: [],
 };
 
@@ -20,6 +22,20 @@ describe("primaryAction", () => {
   });
   it("abre quando está em dia", () => {
     expect(primaryAction(base)).toBe("launch");
+  });
+  it("avisa quando não há build para a plataforma e nada está instalado", () => {
+    expect(
+      primaryAction({
+        ...base,
+        installed: null,
+        platformNotice: "ainda não há Klyn para macos aarch64",
+      }),
+    ).toBe("no-build");
+  });
+  it("abre o que já está instalado mesmo sem build novo", () => {
+    expect(
+      primaryAction({ ...base, platformNotice: "sem build", updateAvailable: false }),
+    ).toBe("launch");
   });
   it("pede para atualizar o launcher antes de tudo", () => {
     expect(

@@ -1,17 +1,15 @@
 //! Launcher do Klyn: consulta o feed, baixa e instala a versão mais recente e abre o aplicativo.
 //! Toda a rede passa pela crate `klyn-distribution`.
 
-use std::path::PathBuf;
 use std::process::Command;
 
-use klyn_distribution::{download, feed, install, paths, DistError};
+use klyn_distribution::{download, feed, install, integration, paths, state, DistError};
 use serde::Serialize;
 use tauri::ipc::Channel;
 
 /// Endereço do feed. Fica fixo no binário: o launcher não aceita outro destino.
 const FEED_URL: &str = "https://raw.githubusercontent.com/Terra47/Klyn/main/feed.json";
 const FEED_MAX_BYTES: u64 = 256 * 1024;
-const CURRENT_FILE: &str = "current.txt";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,6 +18,12 @@ struct UpdateStatus {
     latest: String,
     update_available: bool,
     launcher_supported: bool,
+    /// Plataforma deste computador, por exemplo `linux-x86_64`, ou o sistema e a arquitetura
+    /// se não houver suporte.
+    platform: String,
+    /// Preenchido quando não há pacote para esta plataforma. Instalar e atualizar ficam
+    /// indisponíveis, mas abrir o que já está instalado continua funcionando.
+    platform_notice: Option<String>,
     news: Vec<feed::NewsItem>,
 }
 
@@ -29,36 +33,30 @@ struct Progress {
     total: u64,
 }
 
-fn installed_version(install: &std::path::Path) -> Option<String> {
-    let text = std::fs::read_to_string(install.join(CURRENT_FILE)).ok()?;
-    let v = text.trim().to_string();
-    feed::parse_version(&v).ok()?;
-    paths::version_dir(install, &v).is_dir().then_some(v)
-}
-
-fn app_binary(install: &std::path::Path, version: &str) -> PathBuf {
-    let name = if cfg!(windows) {
-        "klyn-desktop.exe"
-    } else {
-        "klyn-desktop"
-    };
-    paths::version_dir(install, version).join(name)
-}
-
 fn status() -> Result<(feed::Feed, UpdateStatus), DistError> {
     let feed = download::fetch_feed(FEED_URL, FEED_MAX_BYTES)?;
     let install = paths::install_dir()?;
-    let installed = installed_version(&install);
-    let update_available = match &installed {
-        Some(v) => feed::is_newer(v, &feed.latest_version)?,
-        None => true,
+    let installed = state::read_state(&install).map(|s| s.version);
+    let (platform, platform_notice) = match feed.current_target() {
+        Ok((key, _)) => (key.to_string(), None),
+        Err(e) => (
+            format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
+            Some(e.to_string()),
+        ),
     };
+    let update_available = platform_notice.is_none()
+        && match &installed {
+            Some(v) => feed::is_newer(v, &feed.latest_version)?,
+            None => true,
+        };
     let launcher_supported = feed::launcher_supported(env!("CARGO_PKG_VERSION"), &feed)?;
     let st = UpdateStatus {
         installed,
         latest: feed.latest_version.clone(),
         update_available,
         launcher_supported,
+        platform,
+        platform_notice,
         news: feed.news.clone(),
     };
     Ok((feed, st))
@@ -79,17 +77,26 @@ async fn install_latest(on_progress: Channel<Progress>) -> Result<(), String> {
         if !st.launcher_supported {
             return Err(DistError::Feed("o launcher está desatualizado".into()));
         }
+        let (key, target) = feed.current_target()?;
         let install_dir = paths::install_dir()?;
-        let downloads = install_dir.join("downloads");
+        let downloads = paths::downloads_dir(&install_dir);
         std::fs::create_dir_all(&downloads).map_err(|e| DistError::io(&downloads, e))?;
-        let archive = downloads.join(format!("klyn-{}.zip", feed.latest_version));
-        download::download_package(&feed.download, &archive, &mut |received, total| {
+        let archive = downloads.join(format!("klyn-{}-{key}.zip", feed.latest_version));
+        download::download_package(target, &archive, &mut |received, total| {
             let _ = on_progress.send(Progress { received, total });
         })?;
-        install::install_version(&archive, &install_dir, &feed.latest_version)?;
-        let current = install_dir.join(CURRENT_FILE);
-        std::fs::write(&current, &feed.latest_version).map_err(|e| DistError::io(&current, e))?;
+        let exe = install::install_app(&archive, &install_dir, &target.executable)?;
+        state::write_state(
+            &install_dir,
+            &state::State {
+                version: feed.latest_version.clone(),
+                target: key.to_string(),
+                executable: target.executable.clone(),
+            },
+        )?;
         let _ = std::fs::remove_file(&archive);
+        // Atalhos são um conforto: se falharem, a instalação continua valendo.
+        let _ = integration::create_shortcuts(&exe);
         Ok(())
     })
     .await
@@ -100,8 +107,8 @@ async fn install_latest(on_progress: Channel<Progress>) -> Result<(), String> {
 #[tauri::command]
 fn launch_app() -> Result<(), String> {
     let install = paths::install_dir().map_err(|e| e.to_string())?;
-    let version = installed_version(&install).ok_or("o Klyn ainda não está instalado")?;
-    let exe = app_binary(&install, &version);
+    let st = state::read_state(&install).ok_or("o Klyn ainda não está instalado")?;
+    let exe = paths::app_dir(&install).join(&st.executable);
     Command::new(&exe)
         .spawn()
         .map(|_| ())

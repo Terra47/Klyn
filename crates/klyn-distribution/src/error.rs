@@ -26,6 +26,12 @@ pub enum DistError {
         path: PathBuf,
         source: std::io::Error,
     },
+    #[error("ainda não há Klyn para {os} {arch}")]
+    UnsupportedPlatform { os: String, arch: String },
+    #[error("a versão {version} ainda não tem build publicada para {target}")]
+    NoBuild { target: String, version: String },
+    #[error("o pacote não contém o executável {0}")]
+    MissingExecutable(String),
     #[error("não foi possível descobrir a pasta de dados do usuário")]
     NoDataDir,
 }
