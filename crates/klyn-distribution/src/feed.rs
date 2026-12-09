@@ -53,7 +53,8 @@ pub struct Feed {
 /// Interpreta e valida o feed. Rejeita versões fora do SemVer, SHA-256 malformado, tamanho
 /// zero e endereços que não sejam HTTPS.
 pub fn parse_feed(json: &str) -> Result<Feed, DistError> {
-    let feed: Feed = serde_json::from_str(json).map_err(|e| DistError::Feed(e.to_string()))?;
+    let feed: Feed = serde_json::from_str(json.trim_start_matches('\u{feff}'))
+        .map_err(|e| DistError::Feed(e.to_string()))?;
     parse_version(&feed.latest_version)?;
     parse_version(&feed.min_launcher_version)?;
     if !is_sha256_hex(&feed.download.sha256) {
@@ -178,6 +179,11 @@ mod tests {
         std::env::set_var(FEED_URL_ENV, "  ");
         assert_eq!(feed_url(), DEFAULT_FEED_URL);
         std::env::remove_var(FEED_URL_ENV);
+    }
+
+    #[test]
+    fn accepts_a_feed_saved_with_a_utf8_bom() {
+        assert!(parse_feed(&format!("\u{feff}{GOOD}")).is_ok());
     }
 
     #[test]
