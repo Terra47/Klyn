@@ -1,6 +1,6 @@
 # Contribuindo com o Klyn
 
-O Klyn é **source-available** (PolyForm Noncommercial 1.0.0), gratuito e mantido por uma pessoa. Contribuições são bem-vindas, mas o projeto segue um plano por fases definido no [KLYN_MASTER_GUIDE.md](KLYN_MASTER_GUIDE.md).
+O Klyn é **source-available** (PolyForm Noncommercial 1.0.0), gratuito e mantido por uma pessoa. Contribuições são bem-vindas, mas o projeto segue um plano por fases definido no [KLYN_GUIDE.md](KLYN_GUIDE.md).
 
 ## Antes de começar
 
