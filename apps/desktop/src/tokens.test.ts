@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(new URL("./styles/tokens.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../../packages/brand/tokens.css", import.meta.url), "utf8");
 
 function block(selector: string): string {
   const start = css.indexOf(selector);

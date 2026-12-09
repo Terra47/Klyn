@@ -7,3 +7,5 @@ dist/
 .DS_Store
 apps/desktop/src-tauri/gen/
 apps/desktop/src-tauri/target/
+apps/launcher/src-tauri/gen/
+apps/launcher/src-tauri/target/
