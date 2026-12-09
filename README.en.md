@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Terra47/Klyn/releases/download/v0.4.2/Klyn_0.4.2_x64-setup.exe"><img src="docs/images/baixar.en.svg" alt="Download Klyn 0.4.2 for Windows" width="300"></a>
+  <a href="https://github.com/Terra47/Klyn/releases/download/v0.10.2/Klyn_0.10.2_x64-setup.exe"><img src="docs/images/baixar.en.svg" alt="Download Klyn 0.10.2 for Windows" width="300"></a>
 </p>
 
 <p align="center">
@@ -85,6 +85,22 @@ Installed programs, traditional and from the Microsoft Store, with size, version
   <img src="docs/images/captura-aplicativos.png" alt="Apps screen: installed programs with version, publisher, size and an Uninstall button." width="100%">
 </p>
 
+### Storage
+
+Four tabs: overview (usage per disk, usage over time and disk health), scan, file search and cleanup. Cleanup shows every folder and item before anything happens, and what you clean goes to quarantine. Rarely used files can be moved to another disk, with a SHA-256 check before the original is removed.
+
+<p align="center">
+  <img src="docs/images/captura-armazenamento.png" alt="Storage screen: usage of disks C and D, usage over time with a forecast of when each fills, and disk health." width="100%">
+</p>
+
+### Tools
+
+Diagnostics that only run when you ask: a bottleneck summary (what limits the PC most right now), hardware (processor, graphics card, memory modules and slots, disks, motherboard), battery, critical Windows events with guidance, a repair guide (SFC and DISM) and a system report with no personal data that you can compare with another one.
+
+<p align="center">
+  <img src="docs/images/captura-ferramentas.png" alt="Tools screen: bottleneck summary and hardware description (system, processor, graphics card, memory and disks)." width="100%">
+</p>
+
 ## What it does
 
 | Area | Features |
@@ -122,7 +138,7 @@ Installed programs, traditional and from the Microsoft Store, with size, version
 
 You need Windows 10 (22H2) or Windows 11.
 
-1. [Download the installer](https://github.com/Terra47/Klyn/releases/download/v0.4.2/Klyn_0.4.2_x64-setup.exe) (`Klyn_0.4.2_x64-setup.exe`, 3.9 MB). If you have an older version, uninstall it first.
+1. [Download the installer](https://github.com/Terra47/Klyn/releases/download/v0.10.2/Klyn_0.10.2_x64-setup.exe) (`Klyn_0.10.2_x64-setup.exe`). If you have an older version, uninstall it first.
 2. Open the downloaded file.
 3. If **"Windows protected your PC"** appears, click **More info** and then **Run anyway**.
 4. Follow the installer. It asks whether Klyn should always open as administrator. The default answer is no, and you can change it later in Settings.
@@ -136,7 +152,7 @@ Klyn is free and does not use a code-signing certificate, which is paid and rene
 The same releases page has `SHA256SUMS.txt`. In PowerShell, in the download folder:
 
 ```powershell
-Get-FileHash .\Klyn_0.4.2_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Klyn_0.10.2_x64-setup.exe -Algorithm SHA256
 ```
 
 The result must match the file.
@@ -158,7 +174,7 @@ In **Windows Settings → Apps**, like any program. The uninstaller also removes
 
 | | Status |
 |---|---|
-| Windows 10 22H2 and Windows 11 | Code is at version 0.10.2. The installer on the releases page is still 0.4.2; later versions have no release yet. Tested on one real machine running Windows 10; more testing on Windows 11 and other computers is under way. |
+| Windows 10 22H2 and Windows 11 | Available (version 0.10.2). Tested on one real machine running Windows 10; more testing on Windows 11 and other computers is under way. |
 | Automatic cleanup with Klyn closed | Available, off by default. Still needs more testing on different computers. |
 | Linux | Planned, no date. Today the code only reads CPU, memory and processes on Linux. |
 | Code signing | Not planned. The project is free and uses no certificate. |
