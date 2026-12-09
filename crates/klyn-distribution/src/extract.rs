@@ -37,7 +37,10 @@ pub fn extract_zip(archive: &Path, dest: &Path, limits: Limits) -> Result<(), Di
         let mut entry = zip
             .by_index(i)
             .map_err(|e| DistError::Archive(e.to_string()))?;
-        let name = entry.name().to_string();
+        let name = entry
+            .name()
+            .map_err(|e| DistError::Archive(e.to_string()))?
+            .to_string();
         let rel = safe_relative(&name).ok_or_else(|| DistError::UnsafeEntry(name.clone()))?;
         if is_symlink(entry.unix_mode()) {
             return Err(DistError::UnsafeEntry(name));
