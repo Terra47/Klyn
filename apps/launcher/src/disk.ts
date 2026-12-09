@@ -36,7 +36,8 @@ interface Target {
   light: number;
 }
 
-const FULL = 0.8;
+/** Preenchimento do estado normal: 1 cobre a peça inteira, igual ao logo oficial chapado. */
+const FULL = 1;
 
 function targetFor(phase: DiskPhase, spin: number): Target {
   const base: Target = {
@@ -85,14 +86,9 @@ function svg<K extends keyof SVGElementTagNameMap>(
   return node;
 }
 
-const DEFS = `
-<linearGradient id="kl-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3a3a"/><stop offset=".45" stop-color="#161616"/><stop offset="1" stop-color="#050505"/></linearGradient>
-<linearGradient id="kl-edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".35" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".3"/></linearGradient>
-<radialGradient id="kl-emis" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#e6e6e6"/><stop offset="1" stop-color="#b9b9b9"/></radialGradient>
-<linearGradient id="kl-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".5" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<linearGradient id="kl-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".02"/></linearGradient>
-<filter id="kl-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter>
-${PIECES.map((p, i) => `<clipPath id="kl-cp${i}"><path d="${p}"/></clipPath>`).join("")}`;
+const DEFS = PIECES.map(
+  (p, i) => `<clipPath id="kl-cp${i}"><path d="${p}"/></clipPath>`,
+).join("");
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 
@@ -144,44 +140,32 @@ export function mountDisk(host: SVGSVGElement): Disk {
   const groups: SVGGElement[] = [];
   const fills: SVGCircleElement[] = [];
   const bodies: SVGPathElement[] = [];
-  const glosses: SVGPathElement[] = [];
   const ghosts: SVGPathElement[] = [];
   PIECES.forEach((d, i) => {
     const g = svg("g", {});
-    const shadow = svg("path", {
-      d,
-      fill: "#000",
-      opacity: ".7",
-      transform: "translate(1.3 2.1)",
-      filter: "url(#kl-soft)",
-    });
-    const under = svg("path", {
-      d,
-      fill: "#070707",
-      transform: "translate(.7 1.1)",
-    });
-    const body = svg("path", { d, fill: "url(#kl-metal)" });
+    const body = svg("path", { d, fill: "#1b1b1b" });
     const fill = svg("circle", {
       cx: "32",
       cy: "32",
       r: "0",
-      fill: "url(#kl-emis)",
+      fill: "#fff",
       "clip-path": `url(#kl-cp${i})`,
     });
-    const gloss = svg("path", { d, fill: "url(#kl-gloss)", opacity: ".5" });
-    const ghost = svg("path", { d, fill: "url(#kl-glass)", opacity: "0" });
-    const edge = svg("path", {
+    // Sem brilho nem sombra: o logo é chapado. Só o estado "atualização" usa contorno.
+    const ghost = svg("path", {
       d,
-      fill: "none",
-      stroke: "url(#kl-edge)",
-      "stroke-width": ".3",
+      fill: "#fff",
+      "fill-opacity": ".06",
+      stroke: "#fff",
+      "stroke-opacity": ".55",
+      "stroke-width": ".35",
+      opacity: "0",
     });
-    g.append(shadow, under, body, fill, gloss, ghost, edge);
+    g.append(body, fill, ghost);
     host.append(g);
     groups.push(g);
     fills.push(fill);
     bodies.push(body);
-    glosses.push(gloss);
     ghosts.push(ghost);
   });
 
@@ -219,8 +203,7 @@ export function mountDisk(host: SVGSVGElement): Disk {
       fills[i]?.setAttribute("opacity", (cur.light * 0.92 + 0.08).toFixed(2));
       const gh = cur.ghost[i] ?? 0;
       ghosts[i]?.setAttribute("opacity", gh.toFixed(2));
-      bodies[i]?.setAttribute("opacity", (1 - gh * 0.85).toFixed(2));
-      glosses[i]?.setAttribute("opacity", (0.5 * (1 - gh)).toFixed(2));
+      bodies[i]?.setAttribute("opacity", (1 - gh).toFixed(2));
     }
     cur.ring = phase.kind === "busy" ? target.ring : lerp(cur.ring, 0, 0.2);
     cur.base = lerp(cur.base, target.base, 0.1);
