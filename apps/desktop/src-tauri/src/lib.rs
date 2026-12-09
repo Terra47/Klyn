@@ -402,7 +402,7 @@ async fn stream_snapshot(
                 Ok(g) => GpuDto::from(g),
                 Err(e) => GpuDto {
                     utilization: Reading::unavailable(e.to_string()),
-                    source: "—".into(),
+                    source: "-".into(),
                 },
             });
         }

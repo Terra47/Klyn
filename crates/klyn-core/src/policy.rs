@@ -1,8 +1,8 @@
-//! Políticas de segurança centrais (seção 10 do guia). Toda operação que altera o sistema passa
-//! por aqui antes de virar um plano aprovado, e o auxiliar elevado repete a verificação.
+//! Políticas de segurança do núcleo (KLYN_GUIDE.md, seção 10). Toda operação que altera o sistema
+//! passa por aqui antes de virar um plano aprovado, e o auxiliar elevado repete a verificação.
 //!
-//! As listas abaixo são o **rascunho inicial** da Fase 3 e precisam de revisão do Terra antes do
-//! portão. Elas são deliberadamente conservadoras: na dúvida, recusa ou exige confirmação reforçada.
+//! As listas abaixo aguardam revisão do mantenedor. São conservadoras: na dúvida, recusam ou
+//! exigem confirmação reforçada.
 
 use crate::path::{NormalizedPath, PathError};
 use crate::plan::{Operation, ServiceStartMode};
@@ -84,7 +84,7 @@ const USER_DATA_FOLDERS: &[&str] = &[
 
 /// Serviços cuja alteração é sempre recusada. Nomes de serviço em minúsculas.
 /// Trechos de nome (minúsculos) de componentes que o sistema, drivers ou o próprio Klyn
-/// usam. Lista inicial, a ser revisada pela Terra junto com as demais listas de proteção.
+/// usam. Lista inicial, a revisar junto com as demais listas de proteção.
 const PROTECTED_APP_MARKERS: &[&str] = &[
     "klyn",
     "webview2",

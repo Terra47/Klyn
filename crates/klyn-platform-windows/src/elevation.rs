@@ -35,7 +35,7 @@ use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// SDDL do pipe: sem herança (`P`); acesso total só para o usuário atual e para Administradores
-/// (o token elevado do helper). Ninguém mais — nem "Todos", nem "Usuários autenticados".
+/// (o token elevado do helper). Ninguém mais, nem "Todos" nem "Usuários autenticados".
 pub fn pipe_sddl(user_sid: &str) -> String {
     format!("D:P(A;;GA;;;{user_sid})(A;;GA;;;BA)")
 }

@@ -20,8 +20,8 @@ import { TrimPanel } from "./TrimPanel";
 
 type Reading = Detail["standbyBytes"];
 
-/** Número que pode ter virado `null` na ponte (NaN): mostra "—" em vez de inventar. */
-const fmt = (n: number | null, locale: string) => (n == null ? "—" : formatBytes(n, locale));
+/** Número que pode ter virado `null` na ponte (NaN): mostra "-" em vez de inventar. */
+const fmt = (n: number | null, locale: string) => (n == null ? "-" : formatBytes(n, locale));
 
 /** Uma medida da memória como linha de lista. Sem leitura: motivo explícito, nunca número. */
 function Stat({
@@ -150,7 +150,7 @@ export function MemoryPage() {
             {pieces.length > 0 ? (
               <MemoryRing pieces={pieces} label={t("memory.ringLabel")}>
                 <span className="text-4xl font-medium tabular-nums">
-                  {usedShown == null ? "—" : `${formatNumber(Math.round(usedShown), locale)} %`}
+                  {usedShown == null ? "-" : `${formatNumber(Math.round(usedShown), locale)} %`}
                 </span>
                 <span className="mt-1 text-sm text-muted">{t("memory.ringUsed")}</span>
               </MemoryRing>

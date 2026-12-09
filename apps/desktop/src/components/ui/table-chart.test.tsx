@@ -80,7 +80,7 @@ describe("LineChart", () => {
         yRange={[0, 100]}
       />,
     );
-    expect(screen.getByText("CPU: —")).toBeInTheDocument();
+    expect(screen.getByText("CPU: -")).toBeInTheDocument();
     expect(uplot.instances[0]?.setData).toHaveBeenLastCalledWith([
       [1, 2, 3],
       [10, 20, null],

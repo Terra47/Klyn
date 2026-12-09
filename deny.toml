@@ -1,4 +1,4 @@
-# Verificação de licenças, vulnerabilidades e fontes das dependências (guia, seção 12).
+# Verificação de licenças, vulnerabilidades e fontes das dependências (KLYN_GUIDE.md, seção 12).
 # Licenças permitidas: MIT, Apache-2.0, BSD, ISC, Zlib, MPL-2.0. GPL/AGPL são proibidas.
 
 [graph]

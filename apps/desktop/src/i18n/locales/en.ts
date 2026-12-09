@@ -261,7 +261,7 @@ export const en: Messages = {
     clock: "Max clock",
     driver: "Driver",
     module: "Module {{n}}",
-    note: "Data comes from what Windows and the manufacturer record; fields the system does not report show as —.",
+    note: "Data comes from what Windows and the manufacturer record; fields the system does not report show as a hyphen (-).",
   },
   events: {
     filter: "Show",
@@ -321,7 +321,7 @@ export const en: Messages = {
     wear: "Wear",
     cycles: "Charge cycles",
     footnote:
-      "Not every device reports capacity and cycles. A — means not reported; it does not mean zero.",
+      "Not every device reports capacity and cycles. A hyphen (-) means not reported; it does not mean zero.",
     note: {
       WornOut: "The battery has lost a lot of capacity and lasts much less than when new.",
     },
@@ -667,7 +667,7 @@ export const en: Messages = {
       Unknown: "Not reported",
     },
     footnote:
-      "Not every disk reports temperature, wear or errors. A field showing — was not reported by the disk; it does not mean zero.",
+      "Not every disk reports temperature, wear or errors. A field showing a hyphen (-) was not reported by the disk; it does not mean zero.",
     kind: "Type",
     size: "Size",
     temperature: "Temperature",

@@ -1,4 +1,4 @@
-//! Categorias de limpeza documentadas (Fase 6). Só o que está nesta lista pode virar candidato
+//! Categorias de limpeza documentadas. Só o que está nesta lista pode virar candidato
 //! à limpeza; qualquer outra pasta fica de fora. Cada categoria diz onde procurar, se é só um
 //! tipo de arquivo e se exige elevação. O núcleo não toca o disco: só descreve e resolve caminhos.
 
@@ -32,7 +32,7 @@ pub struct CleanupCategory {
 /// Código da pasta Downloads. Fica fora da lista manual "Candidatos à limpeza".
 pub const DOWNLOADS: &str = "downloads";
 
-/// Lista documentada. Para incluir outra categoria é preciso alterar este arquivo e o guia.
+/// Lista documentada. Para incluir outra categoria é preciso alterar este arquivo e o KLYN_GUIDE.md.
 pub const CATEGORIES: &[CleanupCategory] = &[
     CleanupCategory {
         id: "user_temp",

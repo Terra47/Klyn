@@ -17,11 +17,11 @@ export type ModuleInfo = {
   id: ModuleId;
   path: string;
   icon: LucideIcon;
-  /** Fase do guia em que o módulo ganha dados reais. */
+  /** Fase de desenvolvimento em que o módulo passou a ter dados reais. */
   phase: number;
 };
 
-/** Módulos A–H do guia (seção 9), na ordem do menu superior. */
+/** Módulos do menu superior, na ordem em que aparecem. */
 export const MODULES: readonly ModuleInfo[] = [
   { id: "dashboard", path: "/", icon: LayoutDashboard, phase: 4 },
   { id: "performance", path: "/performance", icon: Activity, phase: 4 },

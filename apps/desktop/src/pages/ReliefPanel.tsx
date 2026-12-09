@@ -115,7 +115,7 @@ export function ReliefPanel({
                     </span>
                   </div>
                   <span className="whitespace-nowrap text-sm tabular-nums">
-                    {c.privateBytes == null ? "—" : formatBytes(c.privateBytes, locale)}
+                    {c.privateBytes == null ? "-" : formatBytes(c.privateBytes, locale)}
                   </span>
                 </li>
               ))}
