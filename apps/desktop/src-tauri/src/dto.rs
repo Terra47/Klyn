@@ -1403,7 +1403,7 @@ pub struct SearchQueryDto {
 }
 
 /// Um arquivo encontrado. `blocked` diz por que o Klyn não o apaga (`protected` ou `personal`).
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FileHitDto {
     pub path: String,
@@ -1450,7 +1450,7 @@ pub struct ScanRequestDto {
     pub target: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ScanFolderDto {
     pub path: String,
@@ -1458,7 +1458,7 @@ pub struct ScanFolderDto {
     pub files: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ScanKindDto {
     pub kind: String,
@@ -1466,7 +1466,7 @@ pub struct ScanKindDto {
     pub bytes: f64,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ScanCopyDto {
     pub path: String,
@@ -1474,7 +1474,7 @@ pub struct ScanCopyDto {
     pub blocked: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ScanDuplicateDto {
     pub size_bytes: f64,
@@ -1482,7 +1482,7 @@ pub struct ScanDuplicateDto {
     pub copies: Vec<ScanCopyDto>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ScanReportDto {
     pub mode: String,
@@ -1503,9 +1503,12 @@ pub struct ScanReportDto {
     /// Pastas que mais cresceram desde a varredura anterior do mesmo alvo.
     pub growth: Vec<ScanGrowthDto>,
     pub growth_since_ms: Option<f64>,
+    /// Quando a varredura terminou (ms desde 1970). Vazio em relatórios salvos por versões antigas.
+    #[serde(default)]
+    pub finished_ms: Option<f64>,
 }
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ScanGrowthDto {
     pub path: String,
@@ -1710,4 +1713,64 @@ pub struct MoveItemDto {
 #[serde(rename_all = "camelCase")]
 pub struct MoveFilesDto {
     pub items: Vec<MoveItemDto>,
+}
+
+#[cfg(test)]
+mod scan_report_file_tests {
+    use super::*;
+
+    fn sample() -> ScanReportDto {
+        ScanReportDto {
+            mode: "complete".into(),
+            roots: vec!["C:\\".into()],
+            files: 3.0,
+            bytes: 300.0,
+            by_kind: vec![ScanKindDto {
+                kind: "video".into(),
+                files: 1.0,
+                bytes: 200.0,
+            }],
+            big_files: vec![FileHitDto {
+                path: "C:\\a.mkv".into(),
+                size_bytes: 200.0,
+                modified_ms: Some(1.0),
+                kind: "video".into(),
+                blocked: None,
+            }],
+            big_folders: vec![],
+            top_folders: vec![],
+            old_files: vec![],
+            duplicates: vec![],
+            unreadable_dirs: 0.0,
+            skipped_links: 0.0,
+            cancelled: false,
+            duplicates_checked: true,
+            growth: vec![],
+            growth_since_ms: None,
+            finished_ms: Some(1_700_000_000_000.0),
+        }
+    }
+
+    #[test]
+    fn saved_report_round_trips_through_json() {
+        let json = serde_json::to_vec(&sample()).unwrap();
+        let back: ScanReportDto = serde_json::from_slice(&json).unwrap();
+        assert_eq!(back.finished_ms, Some(1_700_000_000_000.0));
+        assert_eq!(back.big_files[0].path, "C:\\a.mkv");
+        assert_eq!(back.by_kind[0].bytes, 200.0);
+    }
+
+    #[test]
+    fn report_without_finished_time_still_loads() {
+        let mut v: serde_json::Value = serde_json::to_value(sample()).unwrap();
+        v.as_object_mut().unwrap().remove("finishedMs");
+        v.as_object_mut().unwrap().remove("growthSinceMs");
+        let back: ScanReportDto = serde_json::from_value(v).unwrap();
+        assert_eq!(back.finished_ms, None);
+    }
+
+    #[test]
+    fn garbage_file_does_not_load() {
+        assert!(serde_json::from_slice::<ScanReportDto>(b"{ nao e json").is_err());
+    }
 }

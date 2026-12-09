@@ -107,6 +107,46 @@ struct FullScanState {
     progress: Arc<ScanProgress>,
     status: Arc<klyn_services::scan::ScanStatus>,
     report: Option<ScanReportDto>,
+    /// Já tentou ler o relatório salvo da última abertura (só tenta uma vez por execução).
+    disk_checked: bool,
+}
+
+/// Arquivo com o último relatório de varredura, para não perder uma varredura demorada ao fechar o app.
+const LAST_SCAN_FILE: &str = "ultima-varredura.json";
+/// Limite de leitura do arquivo salvo: um arquivo maior que isso é ignorado.
+const LAST_SCAN_MAX_BYTES: u64 = 32 * 1024 * 1024;
+
+fn last_scan_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|d| d.join(LAST_SCAN_FILE))
+}
+
+/// Grava o relatório sem deixar um arquivo pela metade (escreve ao lado e troca). Falhar aqui só
+/// significa que o relatório não sobrevive ao fechamento do app; nada mais é afetado.
+fn save_last_scan(app: &tauri::AppHandle, report: &ScanReportDto) {
+    let Some(path) = last_scan_path(app) else {
+        return;
+    };
+    let Ok(json) = serde_json::to_vec(report) else {
+        return;
+    };
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let tmp = path.with_extension("json.tmp");
+    if std::fs::write(&tmp, json).is_ok() && std::fs::rename(&tmp, &path).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+}
+
+fn load_last_scan(app: &tauri::AppHandle) -> Option<ScanReportDto> {
+    let path = last_scan_path(app)?;
+    if std::fs::metadata(&path).ok()?.len() > LAST_SCAN_MAX_BYTES {
+        return None;
+    }
+    serde_json::from_slice(&std::fs::read(path).ok()?).ok()
 }
 
 fn open_journal(app: &tauri::AppHandle) -> Result<Store, String> {
@@ -1785,6 +1825,7 @@ async fn start_full_scan(
         st.running = true;
         st.started_ms = now_ms();
         st.report = None;
+        st.disk_checked = true;
         st.control = Arc::new(klyn_services::walk::Control::default());
         st.progress = Arc::new(ScanProgress::default());
         st.status = Arc::new(klyn_services::scan::ScanStatus::default());
@@ -1892,7 +1933,11 @@ async fn start_full_scan(
         skipped_links: r.skipped_links as f64,
         cancelled: r.cancelled,
         duplicates_checked: duplicates,
+        finished_ms: Some(now_ms()),
     });
+    if let Some(report) = &st.report {
+        save_last_scan(&app, report);
+    }
     drop(st);
     let _ = app.emit(SCAN_FINISHED_EVENT, finished);
     Ok(())
@@ -1900,8 +1945,42 @@ async fn start_full_scan(
 
 #[tauri::command]
 #[specta::specta]
-fn full_scan_status(scan: State<'_, FullScan>) -> Result<ScanStatusDto, String> {
+fn full_scan_status(
+    app: tauri::AppHandle,
+    scan: State<'_, FullScan>,
+) -> Result<ScanStatusDto, String> {
+    {
+        let mut st = scan
+            .0
+            .lock()
+            .map_err(|_| "estado indisponível".to_owned())?;
+        if !st.running && st.report.is_none() && !st.disk_checked {
+            st.disk_checked = true;
+            st.report = load_last_scan(&app);
+        }
+    }
     scan_status_dto(&scan, true)
+}
+
+/// Guarda o relatório depois de a pessoa limpar ou mover arquivos da lista: a varredura continua
+/// valendo, sem os itens que saíram, e é isso que fica salvo. Não toca em nenhum arquivo.
+#[tauri::command]
+#[specta::specta]
+fn update_scan_report(
+    report: ScanReportDto,
+    app: tauri::AppHandle,
+    scan: State<'_, FullScan>,
+) -> Result<(), String> {
+    let mut st = scan
+        .0
+        .lock()
+        .map_err(|_| "estado indisponível".to_owned())?;
+    if st.running {
+        return Err("há uma varredura em andamento".to_owned());
+    }
+    save_last_scan(&app, &report);
+    st.report = Some(report);
+    Ok(())
 }
 
 /// Andamento da varredura sem o relatório (leve): é o que o indicador do canto consulta a cada segundo.
@@ -2590,6 +2669,7 @@ fn builder() -> Builder<tauri::Wry> {
         disk_growth,
         start_full_scan,
         full_scan_status,
+        update_scan_report,
         scan_activity,
         notify_windows,
         pause_full_scan,

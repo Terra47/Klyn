@@ -24,23 +24,42 @@ const SIZES = [0, 10, 100, 500, 1024];
 const AGES = ["", "30", "90", "180", "365", "730"];
 const CUSTOM = "__custom";
 
+/** Campos e resultado da pesquisa, guardados para sobreviver a sair e voltar à tela (até fechar o Klyn). */
+const remembered: {
+  where: string;
+  custom: string;
+  name: string;
+  kinds: Set<string>;
+  minMb: string;
+  age: string;
+  result: Result | null;
+} = { where: "", custom: "", name: "", kinds: new Set(), minMb: "100", age: "", result: null };
+
 /** Pesquisa de arquivos por nome, tipo, tamanho, idade e pasta. Apagar passa pela pré-visualização. */
 export function SearchPanel() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const [volumes, setVolumes] = useState<VolumeDto_Serialize[]>([]);
-  const [where, setWhere] = useState("");
-  const [custom, setCustom] = useState("");
-  const [name, setName] = useState("");
-  const [kinds, setKinds] = useState<Set<string>>(new Set());
-  const [minMb, setMinMb] = useState("100");
-  const [age, setAge] = useState("");
+  const [where, setWhere] = useState(remembered.where);
+  const [custom, setCustom] = useState(remembered.custom);
+  const [name, setName] = useState(remembered.name);
+  const [kinds, setKinds] = useState<Set<string>>(remembered.kinds);
+  const [minMb, setMinMb] = useState(remembered.minMb);
+  const [age, setAge] = useState(remembered.age);
   const [running, setRunning] = useState(false);
   const [seen, setSeen] = useState(0);
-  const [result, setResult] = useState<Result | null>(null);
+  const [result, setResult] = useState<Result | null>(remembered.result);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    Object.assign(remembered, { where, custom, name, kinds, minMb, age, result });
+  }, [where, custom, name, kinds, minMb, age, result]);
+
+  useEffect(() => {
+    if (remembered.result === null)
+      void commands.fileSearchStatus().then((r) => {
+        if (r.status === "ok" && r.data.result) setResult((cur) => cur ?? r.data.result ?? null);
+      });
     void commands.listVolumes().then((r) => {
       if (r.status === "ok") {
         setVolumes(r.data);
@@ -98,6 +117,20 @@ export function SearchPanel() {
     const s = await commands.fileSearchStatus();
     if (s.status === "ok") setResult(s.data.result ?? null);
     setRunning(false);
+  }
+
+  /** Tira da lista o que foi limpo ou movido, sem pesquisar de novo. */
+  function removeFound(removed: string[]) {
+    const gone = new Set(removed);
+    setResult((r) =>
+      r
+        ? {
+            ...r,
+            hits: r.hits.filter((h) => !gone.has(h.path)),
+            matched: Math.max(0, (r.matched ?? 0) - r.hits.filter((h) => gone.has(h.path)).length),
+          }
+        : r,
+    );
   }
 
   const options = [
@@ -225,7 +258,7 @@ export function SearchPanel() {
           )}
           {result.hits.length > 0 && (
             <div className="mt-3">
-              <FileHitList hits={result.hits} onCleaned={() => void run()} sortable />
+              <FileHitList hits={result.hits} onCleaned={removeFound} sortable />
             </div>
           )}
         </div>

@@ -474,6 +474,10 @@ export const en: Messages = {
     grew: "+{{size}} (was {{before}})",
   },
   scan: {
+    doneAt:
+      "Scan finished on {{date}}. What you cleaned or moved is already out of the list; the rest may have changed since.",
+    doneEarlier: "Scanned earlier. The list may have changed since.",
+    again: "Scan again",
     title: "Scan",
     intro:
       "Finds what takes the most space, what has sat untouched for a long time and, if you ask, duplicate files. Read-only: nothing is deleted until you see the list and confirm. It runs slowly on purpose so it does not get in the way.",

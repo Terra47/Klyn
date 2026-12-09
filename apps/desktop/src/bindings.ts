@@ -99,6 +99,11 @@ export const commands = {
 	/**  Varredura somente leitura: `quick`, `complete`, `disk` ou `custom`. Uma por vez. */
 	startFullScan: (request: ScanRequestDto_Deserialize) => typedError<null, string>(__TAURI_INVOKE("start_full_scan", { request })),
 	fullScanStatus: () => typedError<ScanStatusDto_Serialize, string>(__TAURI_INVOKE("full_scan_status")),
+	/**
+	 *  Guarda o relatório depois de a pessoa limpar ou mover arquivos da lista: a varredura continua
+	 *  valendo, sem os itens que saíram, e é isso que fica salvo. Não toca em nenhum arquivo.
+	 */
+	updateScanReport: (report: ScanReportDto_Deserialize) => typedError<null, string>(__TAURI_INVOKE("update_scan_report", { report })),
 	/**  Andamento da varredura sem o relatório (leve): é o que o indicador do canto consulta a cada segundo. */
 	scanActivity: () => typedError<ScanStatusDto_Serialize, string>(__TAURI_INVOKE("scan_activity")),
 	/**
@@ -1316,6 +1321,8 @@ export type ScanReportDto_Deserialize = {
 	/**  Pastas que mais cresceram desde a varredura anterior do mesmo alvo. */
 	growth: ScanGrowthDto[],
 	growthSinceMs?: number | null,
+	/**  Quando a varredura terminou (ms desde 1970). Vazio em relatórios salvos por versões antigas. */
+	finishedMs?: number | null,
 };
 
 export type ScanReportDto_Serialize = {
@@ -1337,6 +1344,8 @@ export type ScanReportDto_Serialize = {
 	/**  Pastas que mais cresceram desde a varredura anterior do mesmo alvo. */
 	growth: ScanGrowthDto[],
 	growthSinceMs: number | null,
+	/**  Quando a varredura terminou (ms desde 1970). Vazio em relatórios salvos por versões antigas. */
+	finishedMs: number | null,
 };
 
 /**

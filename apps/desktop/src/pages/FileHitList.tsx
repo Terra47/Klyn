@@ -50,7 +50,8 @@ export function FileHitList({
   sortable,
 }: {
   hits: Hit[];
-  onCleaned: () => void;
+  /** Chamado com os caminhos que saíram (limpos ou movidos), para quem usa a lista tirá-los dela. */
+  onCleaned: (removed: string[]) => void;
   /** Mostra a escolha de ordem (tamanho, data, nome). */
   sortable?: boolean;
 }) {
@@ -61,9 +62,9 @@ export function FileHitList({
   const [order, setOrder] = useState<Order>("size");
   const [moving, setMoving] = useState(false);
   const hits = useMemo(() => (sortable ? ordered(input, order) : input), [input, order, sortable]);
-  const cleanup = useFileCleanup(() => {
+  const cleanup = useFileCleanup((removed) => {
     setSelected(new Set());
-    onCleaned();
+    onCleaned(removed);
   });
   const deletable = useMemo(() => hits.filter((h) => !h.blocked).map((h) => h.path), [hits]);
   const total = hits
@@ -157,10 +158,10 @@ export function FileHitList({
           paths={[...selected]}
           totalBytes={total}
           onClose={() => setMoving(false)}
-          onDone={() => {
+          onDone={(moved) => {
             setMoving(false);
             setSelected(new Set());
-            onCleaned();
+            onCleaned(moved);
           }}
         />
       )}

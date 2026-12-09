@@ -13,6 +13,7 @@ import { Select } from "../components/ui/Select";
 import { TextField } from "../components/ui/TextField";
 import { useFileCleanup } from "../lib/useFileCleanup";
 import { scanSuggestions } from "../lib/scanSuggestions";
+import { removePaths } from "../lib/scanReport";
 import { formatBytes, formatCount, formatNumber } from "../format";
 import { FileHitList, formatDate } from "./FileHitList";
 
@@ -25,13 +26,19 @@ function seconds(ms: number | null | undefined): string {
 }
 
 /** Cópias de um conjunto de duplicados: nunca deixa marcar todas, uma sempre fica. */
-function DuplicateSets({ report, onCleaned }: { report: Report; onCleaned: () => void }) {
+function DuplicateSets({
+  report,
+  onCleaned,
+}: {
+  report: Report;
+  onCleaned: (removed: string[]) => void;
+}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const cleanup = useFileCleanup(() => {
+  const cleanup = useFileCleanup((removed) => {
     setSelected(new Set());
-    onCleaned();
+    onCleaned(removed);
   });
   const sets = report.duplicates;
   const total = sets
@@ -124,23 +131,54 @@ function DuplicateSets({ report, onCleaned }: { report: Report; onCleaned: () =>
   );
 }
 
+/**
+ * Escolhas da tela que sobrevivem a sair e voltar (o resultado em si fica no núcleo e no disco).
+ * Vale enquanto o Klyn está aberto.
+ */
+const remembered: { mode: Mode; disk: string; custom: string; view: View } = {
+  mode: "quick",
+  disk: "",
+  custom: "",
+  view: "summary",
+};
+
+function whenDone(ms: number, locale: string): string {
+  return new Date(ms).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+}
+
 export function ScanPanel() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
-  const [mode, setMode] = useState<Mode>("quick");
+  const [mode, setModeState] = useState<Mode>(remembered.mode);
   const [volumes, setVolumes] = useState<VolumeDto_Serialize[]>([]);
-  const [disk, setDisk] = useState("");
-  const [custom, setCustom] = useState("");
+  const [disk, setDiskState] = useState(remembered.disk);
+  const [custom, setCustomState] = useState(remembered.custom);
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<View>("summary");
+  const [view, setViewState] = useState<View>(remembered.view);
   const [kindFilter, setKindFilter] = useState<string | null>(null);
+  const setMode = (m: Mode) => {
+    remembered.mode = m;
+    setModeState(m);
+  };
+  const setDisk = (d: string) => {
+    remembered.disk = d;
+    setDiskState(d);
+  };
+  const setCustom = (c: string) => {
+    remembered.custom = c;
+    setCustomState(c);
+  };
+  const setView = (v: View) => {
+    remembered.view = v;
+    setViewState(v);
+  };
 
   useEffect(() => {
     void commands.listVolumes().then((r) => {
       if (r.status === "ok") {
         setVolumes(r.data);
-        setDisk((d) => d || (r.data[0]?.mount ?? ""));
+        if (!remembered.disk) setDisk(r.data[0]?.mount ?? "");
       }
     });
     void commands.fullScanStatus().then((r) => {
@@ -162,7 +200,7 @@ export function ScanPanel() {
   const target = mode === "disk" ? disk : mode === "custom" ? custom.trim() : null;
   const canStart = !running && (mode === "quick" || mode === "complete" || !!target);
 
-  async function start() {
+  async function start(redo?: { mode: Mode; target: string | null }) {
     setError(null);
     setView("summary");
     setStatus((s) => ({
@@ -177,7 +215,7 @@ export function ScanPanel() {
       report: null,
       ...(s ? { report: null } : {}),
     }));
-    const r = await commands.startFullScan({ mode, target });
+    const r = await commands.startFullScan(redo ?? { mode, target });
     if (r.status === "error") setError(r.error);
     const s = await commands.fullScanStatus();
     if (s.status === "ok") setStatus(s.data);
@@ -199,7 +237,22 @@ export function ScanPanel() {
     [report],
   );
   const maxKind = Math.max(1, ...(report?.byKind ?? []).map((k) => k.bytes ?? 0));
-  const again = () => void start();
+  /** Tira da lista o que acabou de ser limpo ou movido, sem varrer de novo, e guarda o resultado. */
+  const applyRemoved = (removed: string[]) => {
+    if (!report || removed.length === 0) return;
+    const next = removePaths(report, removed);
+    setStatus((s) => (s ? { ...s, report: next } : s));
+    void commands.updateScanReport(next as Parameters<typeof commands.updateScanReport>[0]);
+  };
+  /** Varre de novo o mesmo que a varredura mostrada cobria. */
+  const rescan = () => {
+    if (!report) return;
+    const m = report.mode as Mode;
+    void start({
+      mode: m,
+      target: m === "disk" || m === "custom" ? (report.roots[0] ?? null) : null,
+    });
+  };
 
   return (
     <section aria-labelledby="varredura" className="flex flex-col gap-6">
@@ -299,6 +352,16 @@ export function ScanPanel() {
                   : ""}
               </p>
             )}
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <p className="text-xs text-muted">
+                {report.finishedMs != null
+                  ? t("scan.doneAt", { date: whenDone(report.finishedMs, locale) })
+                  : t("scan.doneEarlier")}
+              </p>
+              <Button variant="secondary" className="px-3 py-1 text-xs" onClick={rescan}>
+                {t("scan.again")}
+              </Button>
+            </div>
           </div>
           <SegmentedControl
             label={t("scan.view")}
@@ -478,7 +541,7 @@ export function ScanPanel() {
                     ? report.bigFiles.filter((f) => f.kind === kindFilter)
                     : report.bigFiles
                 }
-                onCleaned={again}
+                onCleaned={applyRemoved}
               />
             </>
           )}
@@ -488,7 +551,7 @@ export function ScanPanel() {
             ) : (
               <>
                 <p className="mb-3 text-xs text-muted">{t("scan.oldHint")}</p>
-                <FileHitList hits={report.oldFiles} onCleaned={again} />
+                <FileHitList hits={report.oldFiles} onCleaned={applyRemoved} />
               </>
             ))}
           {view === "folders" && (
@@ -506,7 +569,7 @@ export function ScanPanel() {
               ))}
             </ul>
           )}
-          {view === "duplicates" && <DuplicateSets report={report} onCleaned={again} />}
+          {view === "duplicates" && <DuplicateSets report={report} onCleaned={applyRemoved} />}
         </div>
       )}
     </section>
