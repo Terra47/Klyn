@@ -11,8 +11,9 @@ export const USER_FILES = "user_files";
  * Fluxo único para apagar arquivos escolhidos: pré-visualização com cada caminho, confirmação e
  * resultado. O destino (quarentena, Lixeira ou exclusão permanente) vem das Configurações.
  * `ask(paths)` abre a pré-visualização; `dialog` precisa ser renderizado pela página.
+ * `onDone` recebe os caminhos que de fato saíram do lugar, para a tela tirá-los da lista sem varrer de novo.
  */
-export function useFileCleanup(onDone: () => void): {
+export function useFileCleanup(onDone: (removed: string[]) => void): {
   ask: (paths: string[]) => Promise<void>;
   dialog: ReactNode;
 } {
@@ -53,16 +54,17 @@ export function useFileCleanup(onDone: () => void): {
       toast("failure", t("storage.cleanup.runFailed", { reason: r.error }));
       return;
     }
-    const ok = r.data.items.filter(
+    const removedItems = r.data.items.filter(
       (i) => i.status === "quarantined" || i.status === "deleted" || i.status === "recycled",
-    ).length;
+    );
+    const ok = removedItems.length;
     const bad = r.data.items.length - ok;
     toast(
       bad === 0 ? "success" : ok === 0 ? "failure" : "partial",
       t(`storage.cleanup.result.${destination}`, { ok, bad }) +
         (r.data.journaled ? "" : ` ${t("storage.cleanup.notJournaled")}`),
     );
-    onDone();
+    onDone(removedItems.map((i) => i.path));
   };
 
   const permanent = destination === "permanent";

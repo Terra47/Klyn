@@ -287,9 +287,14 @@ export function StoragePage() {
 
       {tab === "overview" && <DiskHealthPanel />}
 
-      {tab === "scan" && <ScanPanel />}
+      {/* Ficam montadas e só escondidas: trocar de aba não apaga a varredura nem a pesquisa. */}
+      <div hidden={tab !== "scan"}>
+        <ScanPanel />
+      </div>
 
-      {tab === "search" && <SearchPanel />}
+      <div hidden={tab !== "search"}>
+        <SearchPanel />
+      </div>
 
       {tab === "clean" && (
         <section aria-labelledby="limpeza" className="border-t border-border pt-6">

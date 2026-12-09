@@ -30,7 +30,8 @@ export function MoveFilesDialog({
   paths: string[];
   totalBytes: number;
   onClose: () => void;
-  onDone: () => void;
+  /** Recebe os caminhos de origem que foram movidos de verdade. */
+  onDone: (moved: string[]) => void;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -41,6 +42,7 @@ export function MoveFilesDialog({
   const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<MoveItemDto[] | null>(null);
+  const [movedSoFar, setMovedSoFar] = useState<string[]>([]);
 
   useEffect(() => {
     void commands.listVolumes().then((r) => {
@@ -85,10 +87,12 @@ export function MoveFilesDialog({
       moved === items.length ? "success" : moved === 0 ? "failure" : "partial",
       t("move.result", { ok: moved, total: items.length }),
     );
+    const movedPaths = items.filter((i) => i.status === "moved").map((i) => i.path);
     if (moved === items.length) {
-      onDone();
+      onDone(movedPaths);
       return;
     }
+    setMovedSoFar(movedPaths);
     setReport(items.filter((i) => i.status !== "moved"));
   };
 
@@ -111,7 +115,7 @@ export function MoveFilesDialog({
           ))}
         </ul>
         <div className="mt-6 flex justify-end">
-          <Button onClick={onDone}>{t("move.close")}</Button>
+          <Button onClick={() => onDone(movedSoFar)}>{t("move.close")}</Button>
         </div>
       </section>
     );

@@ -480,6 +480,10 @@ export const ptBR = {
     grew: "+{{size}} (antes {{before}})",
   },
   scan: {
+    doneAt:
+      "Varredura feita em {{date}}. O que você limpou ou moveu já saiu da lista; o resto pode ter mudado desde então.",
+    doneEarlier: "Varredura feita antes. A lista pode ter mudado desde então.",
+    again: "Varrer de novo",
     title: "Varredura",
     intro:
       "Levanta o que mais ocupa espaço, o que está parado há muito tempo e, se você pedir, arquivos duplicados. Só lê: nada é apagado sem você ver a lista e confirmar. Roda devagar de propósito, para não atrapalhar o uso do computador.",
