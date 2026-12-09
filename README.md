@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Terra47/Klyn/releases/download/v0.4.2/Klyn_0.4.2_x64-setup.exe"><img src="docs/images/baixar.svg" alt="Baixar o Klyn 0.4.2 para Windows" width="300"></a>
+  <a href="https://github.com/Terra47/Klyn/releases/download/v0.10.2/Klyn_0.10.2_x64-setup.exe"><img src="docs/images/baixar.svg" alt="Baixar o Klyn 0.10.2 para Windows" width="300"></a>
 </p>
 
 <p align="center">
@@ -83,6 +83,22 @@ Os programas instalados, tradicionais e da Microsoft Store, com tamanho, versão
   <img src="docs/images/captura-aplicativos.png" alt="Tela Aplicativos: lista de programas instalados com versão, editor, tamanho e botão Desinstalar." width="100%">
 </p>
 
+### Armazenamento
+
+Quatro abas: visão geral (ocupação de cada disco, evolução do uso e saúde dos discos), varredura, pesquisa de arquivos e limpeza. A limpeza mostra cada pasta e cada item antes de qualquer coisa, e o que sai vai para a quarentena. Arquivos pouco usados podem ser movidos para outro disco, com conferência por SHA-256 antes de apagar o original.
+
+<p align="center">
+  <img src="docs/images/captura-armazenamento.png" alt="Tela Armazenamento: ocupação dos discos C e D, evolução do uso com previsão de quando enche e saúde dos discos." width="100%">
+</p>
+
+### Ferramentas
+
+Diagnósticos que só rodam quando você pede: resumo do gargalo (o que mais limita o PC agora), equipamento (processador, placa de vídeo, pentes e slots de memória, discos, placa-mãe), bateria, eventos críticos do Windows com orientação, guia de reparo (SFC e DISM) e relatório do sistema, sem dados pessoais, que dá para comparar com outro.
+
+<p align="center">
+  <img src="docs/images/captura-ferramentas.png" alt="Tela Ferramentas: resumo de gargalo e descrição do equipamento (sistema, processador, placa de vídeo, memória e discos)." width="100%">
+</p>
+
 ## O que ele faz
 
 | Área | Recursos |
@@ -120,7 +136,7 @@ Os programas instalados, tradicionais e da Microsoft Store, com tamanho, versão
 
 Você precisa de Windows 10 (22H2) ou Windows 11.
 
-1. [Baixe o instalador](https://github.com/Terra47/Klyn/releases/download/v0.4.2/Klyn_0.4.2_x64-setup.exe) (`Klyn_0.4.2_x64-setup.exe`, 3,9 MB). Se já tinha uma versão antiga, desinstale-a antes.
+1. [Baixe o instalador](https://github.com/Terra47/Klyn/releases/download/v0.10.2/Klyn_0.10.2_x64-setup.exe) (`Klyn_0.10.2_x64-setup.exe`). Se já tinha uma versão antiga, desinstale-a antes.
 2. Abra o arquivo baixado.
 3. Se aparecer **"O Windows protegeu o computador"**, clique em **Mais informações** e depois em **Executar assim mesmo**.
 4. Siga o instalador. Ele pergunta se o Klyn deve abrir sempre como administrador. A resposta padrão é não, e dá para mudar depois em Configurações.
@@ -134,7 +150,7 @@ O Klyn é gratuito e não usa certificado de assinatura de código, que é pago 
 Na mesma página de versões há o `SHA256SUMS.txt`. No PowerShell, na pasta do download:
 
 ```powershell
-Get-FileHash .\Klyn_0.4.2_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Klyn_0.10.2_x64-setup.exe -Algorithm SHA256
 ```
 
 O resultado deve ser igual ao do arquivo.
@@ -156,7 +172,7 @@ Em **Configurações do Windows → Aplicativos**, como qualquer programa. O des
 
 | | Estado |
 |---|---|
-| Windows 10 22H2 e Windows 11 | Código na versão 0.10.2. O instalador publicado na página de releases ainda é o da 0.4.2; as versões seguintes ainda não têm release. Testado numa máquina real com Windows 10; mais testes no Windows 11 e em outros computadores estão em andamento. |
+| Windows 10 22H2 e Windows 11 | Disponível (versão 0.10.2). Testado numa máquina real com Windows 10; mais testes no Windows 11 e em outros computadores estão em andamento. |
 | Limpeza automática com o Klyn fechado | Disponível, desligada por padrão. Ainda precisa de mais testes em computadores diferentes. |
 | Linux | Planejado, sem data. Hoje o código só lê CPU, memória e processos no Linux. |
 | Assinatura de código | Não planejada. O projeto é gratuito e não usa certificado. |
