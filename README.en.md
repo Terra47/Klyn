@@ -5,7 +5,6 @@
 <p align="center">
   <a href="README.md">Português</a> · English
   ·  <a href="https://github.com/Terra47/Klyn/releases/latest"><img alt="Latest Klyn release" src="https://img.shields.io/github/v/release/Terra47/Klyn?color=444444"></a>
-  ·  <a href="LICENSE">PolyForm Noncommercial 1.0.0</a>
 </p>
 
 # Klyn
