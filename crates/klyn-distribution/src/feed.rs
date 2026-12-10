@@ -251,4 +251,11 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn feed_publicado_na_raiz_e_valido() {
+        let text = include_str!("../../../feed.json");
+        let feed = parse_feed(text).unwrap();
+        assert!(feed.targets.contains_key("windows-x86_64"));
+    }
 }

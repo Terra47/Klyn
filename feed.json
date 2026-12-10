@@ -1,0 +1,20 @@
+{
+  "latest_version": "0.10.3",
+  "min_launcher_version": "0.10.3",
+  "targets": {
+    "windows-x86_64": {
+      "url": "https://github.com/Terra47/Klyn/releases/download/pacote-v0.10.3/klyn-0.10.3-windows-x64.zip",
+      "sha256": "5e6ec7e2b221a4a0873a2c53cc025c580c988880042d75c25df9a5f12378c6de",
+      "size_bytes": 5923224,
+      "executable": "klyn-desktop.exe"
+    }
+  },
+  "news": [
+    {
+      "id": "2026-12-10-launcher",
+      "title": "Novo launcher do Klyn",
+      "date": "2026-12-10",
+      "body": "O launcher instala e atualiza o Klyn, confere o SHA-256 de cada pacote antes de trocar qualquer arquivo e abre sem pedir administrador. Sem conexão, ele abre o Klyn que já está instalado."
+    }
+  ]
+}
