@@ -7,7 +7,7 @@ pub enum DistError {
     Feed(String),
     #[error("versão inválida \"{0}\"")]
     Version(String),
-    #[error("endereço recusado (só HTTPS é aceito): {0}")]
+    #[error("endereço recusado (só HTTPS é aceito; http apenas para localhost): {0}")]
     InsecureUrl(String),
     #[error("falha de rede: {0}")]
     Network(String),
@@ -32,6 +32,8 @@ pub enum DistError {
     NoBuild { target: String, version: String },
     #[error("o pacote não contém o executável {0}")]
     MissingExecutable(String),
+    #[error("o Klyn está aberto e não fechou a tempo; feche-o e tente de novo")]
+    AppRunning,
     #[error("a instalação foi cancelada")]
     Cancelled,
     #[error("não foi possível descobrir a pasta de dados do usuário")]

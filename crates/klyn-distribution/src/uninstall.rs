@@ -5,7 +5,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 
 use crate::integration::remove_shortcuts;
-use crate::paths::{app_dir, downloads_dir, state_path};
+use crate::paths::{app_dir, downloads_dir, integrity_path, state_path};
 use crate::settings::settings_path;
 use crate::DistError;
 
@@ -24,6 +24,8 @@ fn managed_files(install: &Path) -> Vec<std::path::PathBuf> {
     vec![
         state_path(install),
         install.join("state.json.tmp"),
+        integrity_path(install),
+        install.join("integrity.json.tmp"),
         install.join("feed-cache.json"),
         settings_path(install),
         install.join("launcher-settings.json.tmp"),
@@ -84,6 +86,7 @@ mod tests {
         fs::write(app_dir(&install).join("klyn.exe"), b"x").unwrap();
         fs::create_dir_all(downloads_dir(&install)).unwrap();
         fs::write(state_path(&install), b"{}").unwrap();
+        fs::write(integrity_path(&install), b"{}").unwrap();
         fs::write(install.join("feed-cache.json"), b"{}").unwrap();
         fs::write(settings_path(&install), b"{}").unwrap();
         install
@@ -94,7 +97,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let install = populated(d.path());
         let n = uninstall_with(&install, || Ok(())).unwrap();
-        assert_eq!(n, 5);
+        assert_eq!(n, 6);
         assert!(!install.exists());
     }
 

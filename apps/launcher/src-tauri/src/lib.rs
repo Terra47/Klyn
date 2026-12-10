@@ -6,7 +6,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use klyn_distribution::integrity::{self, Integrity};
 use klyn_distribution::settings::{self, OpenBehavior, Settings};
-use klyn_distribution::{download, feed, install, integration, paths, state, uninstall, DistError};
+use klyn_distribution::{
+    download, feed, install, integration, paths, process, state, uninstall, DistError,
+};
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 
@@ -122,7 +124,10 @@ fn platform_key() -> String {
 }
 
 fn status() -> Result<(feed::Feed, UpdateStatus), DistError> {
-    let feed = download::fetch_feed(FEED_URL, FEED_MAX_BYTES)?;
+    let feed = download::fetch_feed(
+        &feed::resolve_feed_url(FEED_URL, std::env::var("KLYN_FEED_URL").ok().as_deref()),
+        FEED_MAX_BYTES,
+    )?;
     let install = paths::install_dir()?;
     save_cache(&install, &feed);
     let installed = state::read_state(&install).map(|s| s.version);
@@ -209,6 +214,12 @@ async fn install_latest(on_progress: Channel<Progress>) -> Result<(), CmdError> 
             &CANCEL,
         )?;
         send("extract", 0, 0);
+        // Fecha o Klyn aberto sem forçar; se não fechar, a instalação para e nada muda.
+        process::ensure_closed(
+            &target.executable,
+            &paths::app_dir(&install_dir),
+            std::time::Duration::from_secs(15),
+        )?;
         let exe = install::install_app(&archive, &install_dir, &target.executable)?;
         state::write_state(
             &install_dir,
@@ -219,6 +230,7 @@ async fn install_latest(on_progress: Channel<Progress>) -> Result<(), CmdError> 
                 exe_sha256: integrity::hash_file(&exe).ok(),
             },
         )?;
+        integrity::write_manifest(&install_dir)?;
         let _ = std::fs::remove_file(&archive);
         // Atalhos são um conforto: se falharem, a instalação continua valendo.
         let _ = integration::create_shortcuts(&exe);

@@ -67,7 +67,6 @@ export function useFileCleanup(onDone: (removed: string[]) => void): {
     onDone(removedItems.map((i) => i.path));
   };
 
-  const permanent = destination === "permanent";
   const dialog = review ? (
     <PlanPreview
       title={t(`storage.cleanup.planTitle.${destination}`)}
@@ -76,7 +75,7 @@ export function useFileCleanup(onDone: (removed: string[]) => void): {
         label: p,
         detail: t(`storage.cleanup.allowed.${destination}`),
       }))}
-      confirmLabel={t(permanent ? "storage.cleanup.confirmPermanent" : "storage.cleanup.confirm")}
+      confirmLabel={t(`storage.cleanup.confirm.${destination}`)}
       cancelLabel={t("storage.cleanup.cancel")}
       emptyText={t("storage.cleanup.noItems")}
       onConfirm={() => void confirm()}
