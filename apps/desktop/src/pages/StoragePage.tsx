@@ -363,11 +363,7 @@ export function StoragePage() {
               ? t(`storage.cleanup.allowed.${review.destination}`)
               : t("storage.cleanup.blocked"),
           }))}
-          confirmLabel={t(
-            review.destination === "permanent"
-              ? "storage.cleanup.confirmPermanent"
-              : "storage.cleanup.confirm",
-          )}
+          confirmLabel={t(`storage.cleanup.confirm.${review.destination}`)}
           cancelLabel={t("storage.cleanup.cancel")}
           emptyText={t("storage.cleanup.noItems")}
           onConfirm={() => void confirmClean()}

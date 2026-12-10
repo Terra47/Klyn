@@ -43,6 +43,11 @@ pub fn state_path(install: &Path) -> PathBuf {
     install.join("state.json")
 }
 
+/// Lista de SHA-256 de todos os arquivos instalados: `<install>/integrity.json`.
+pub fn integrity_path(install: &Path) -> PathBuf {
+    install.join("integrity.json")
+}
+
 /// Pasta temporária dos downloads: `<install>/downloads`.
 pub fn downloads_dir(install: &Path) -> PathBuf {
     install.join("downloads")

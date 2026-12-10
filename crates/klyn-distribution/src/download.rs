@@ -8,10 +8,22 @@ use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-use crate::feed::{require_https, Target};
+use crate::feed::{is_loopback_http, require_secure_url, Target};
 use crate::DistError;
 
 const CHUNK: usize = 64 * 1024;
+
+/// Cliente HTTP: só HTTPS, exceto endereço local (http), que também não segue redirecionamentos.
+fn build_agent(url: &str, timeout_secs: u64) -> ureq::Agent {
+    let local = is_loopback_http(url);
+    let mut cfg = ureq::Agent::config_builder()
+        .https_only(!local)
+        .timeout_global(Some(Duration::from_secs(timeout_secs)));
+    if local {
+        cfg = cfg.max_redirects(0);
+    }
+    cfg.build().into()
+}
 
 /// Baixa o pacote para `dest`. O arquivo só aparece em `dest` depois de conferido; durante o
 /// download existe como `dest.part`. `on_progress` recebe (bytes recebidos, total declarado).
@@ -31,14 +43,11 @@ pub fn download_package_cancellable(
     on_progress: &mut dyn FnMut(u64, u64),
     cancel: &AtomicBool,
 ) -> Result<(), DistError> {
-    require_https(&pkg.url)?;
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .https_only(true)
-        .timeout_global(Some(Duration::from_secs(600)))
-        .build()
-        .into();
+    require_secure_url(&pkg.url)?;
+    let agent = build_agent(&pkg.url, 600);
     let response = agent
         .get(&pkg.url)
+        .header("Cache-Control", "no-cache")
         .call()
         .map_err(|e| DistError::Network(e.to_string()))?;
     let mut body = response.into_body();
@@ -47,14 +56,11 @@ pub fn download_package_cancellable(
 
 /// Baixa um documento de texto pequeno (o feed). Para de ler em `max_bytes`.
 pub fn fetch_feed(url: &str, max_bytes: u64) -> Result<crate::feed::Feed, DistError> {
-    require_https(url)?;
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .https_only(true)
-        .timeout_global(Some(Duration::from_secs(20)))
-        .build()
-        .into();
+    require_secure_url(url)?;
+    let agent = build_agent(url, 20);
     let response = agent
         .get(url)
+        .header("Cache-Control", "no-cache")
         .call()
         .map_err(|e| DistError::Network(e.to_string()))?;
     let mut text = String::new();

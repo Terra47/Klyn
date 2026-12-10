@@ -12,7 +12,9 @@ Estrutura preparada para o modelo "launcher primeiro": um programa pequeno insta
 ## Regras
 
 - Somente `klyn-distribution` declara bibliotecas de rede (`scripts/check_architecture.py` falha caso contrário), e o aplicativo principal não alcança nenhuma delas.
-- O endereço do feed é fixo no launcher (`raw.githubusercontent.com/Terra47/Klyn/main/feed.json`). Só HTTPS é aceito, inclusive em redirecionamentos.
+- O endereço do feed é fixo no launcher (`raw.githubusercontent.com/Terra47/Klyn/main/feed.json`). Só HTTPS é aceito, inclusive em redirecionamentos. A única exceção é `http://` para `localhost`, `127.0.0.1` ou `[::1]`, usada em testes locais, sem seguir redirecionamentos. A variável `KLYN_FEED_URL` só tem efeito se apontar para um desses endereços locais; qualquer outro valor é ignorado. Toda requisição leva `Cache-Control: no-cache`.
+- Antes de trocar os arquivos, o launcher pede ao Klyn aberto que feche (`taskkill` sem `/F` no Windows, `SIGTERM` no Linux) e espera até 15 segundos. Se não fechar, a instalação para sem mudar nada. Nunca há encerramento forçado.
+- Depois de instalar, o launcher grava `integrity.json` com o SHA-256 de cada arquivo de `app/`. "Verificar arquivos" confere todos eles, e a desinstalação remove a lista.
 - A pasta de instalação é `%LocalAppData%\Klyn` (`versions\<versão>\` e `current.txt`). Não exige administrador.
 - A extração recusa caminhos absolutos, `..`, unidade, barra invertida e ligações simbólicas, e limita número de arquivos e tamanho descompactado.
 - O pacote esperado é um ZIP com `klyn-desktop.exe` na raiz.

@@ -103,7 +103,7 @@ pub fn parse_feed(json: &str) -> Result<Feed, DistError> {
                 "{key}: executable deve ser só o nome do arquivo"
             )));
         }
-        require_https(&t.url)?;
+        require_secure_url(&t.url)?;
     }
     Ok(feed)
 }
@@ -121,6 +121,50 @@ pub fn is_newer(current: &str, latest: &str) -> Result<bool, DistError> {
 /// `true` se o launcher em `launcher_version` atende ao mínimo exigido pelo feed.
 pub fn launcher_supported(launcher_version: &str, feed: &Feed) -> Result<bool, DistError> {
     Ok(parse_version(launcher_version)? >= parse_version(&feed.min_launcher_version)?)
+}
+
+/// Aceita `https://` sempre e `http://` só quando o host é a própria máquina (localhost,
+/// 127.0.0.1 ou [::1]), para testes locais sem rede.
+pub(crate) fn require_secure_url(url: &str) -> Result<(), DistError> {
+    if require_https(url).is_ok() || is_loopback_http(url) {
+        Ok(())
+    } else {
+        Err(DistError::InsecureUrl(url.to_string()))
+    }
+}
+
+/// `true` para `http://` apontando para localhost, 127.0.0.1 ou [::1].
+pub fn is_loopback_http(url: &str) -> bool {
+    let Some(rest) = url
+        .get(.."http://".len())
+        .filter(|p| p.eq_ignore_ascii_case("http://"))
+        .map(|_| &url["http://".len()..])
+    else {
+        return false;
+    };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.contains('@') {
+        return false;
+    }
+    let host = if let Some(v6) = authority.strip_prefix('[') {
+        match v6.split_once(']') {
+            Some((h, tail)) if tail.is_empty() || tail.starts_with(':') => h,
+            _ => return false,
+        }
+    } else {
+        authority.split(':').next().unwrap_or("")
+    };
+    host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1" || host == "::1"
+}
+
+/// Endereço do feed: o padrão, ou o valor de `KLYN_FEED_URL` se (e só se) apontar para a
+/// própria máquina por http. Qualquer outro valor é ignorado, para que uma variável de
+/// ambiente não redirecione o launcher para um servidor de fora.
+pub fn resolve_feed_url(default: &str, override_value: Option<&str>) -> String {
+    match override_value.map(str::trim) {
+        Some(v) if is_loopback_http(v) => v.to_string(),
+        _ => default.to_string(),
+    }
 }
 
 pub(crate) fn require_https(url: &str) -> Result<(), DistError> {
@@ -257,5 +301,31 @@ mod tests {
         let text = include_str!("../../../feed.json");
         let feed = parse_feed(text).unwrap();
         assert!(feed.targets.contains_key("windows-x86_64"));
+    }
+
+    #[test]
+    fn http_so_para_a_propria_maquina() {
+        assert!(is_loopback_http("http://localhost:8080/feed.json"));
+        assert!(is_loopback_http("http://127.0.0.1:9/x"));
+        assert!(is_loopback_http("http://[::1]:9/x"));
+        assert!(!is_loopback_http("http://localhost.evil.com/x"));
+        assert!(!is_loopback_http("http://127.0.0.1@evil.com/x"));
+        assert!(!is_loopback_http("http://example.com/"));
+        assert!(!is_loopback_http("https://localhost/"));
+        assert!(require_secure_url("https://example.com/a").is_ok());
+        assert!(require_secure_url("http://example.com/a").is_err());
+        assert!(require_secure_url("http://localhost:1/a").is_ok());
+    }
+
+    #[test]
+    fn feed_url_so_aceita_override_local() {
+        let d = "https://exemplo.org/feed.json";
+        assert_eq!(resolve_feed_url(d, None), d);
+        assert_eq!(resolve_feed_url(d, Some("https://outro.org/f.json")), d);
+        assert_eq!(resolve_feed_url(d, Some("http://outro.org/f.json")), d);
+        assert_eq!(
+            resolve_feed_url(d, Some("http://127.0.0.1:7000/feed.json")),
+            "http://127.0.0.1:7000/feed.json"
+        );
     }
 }
