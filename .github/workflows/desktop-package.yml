@@ -12,7 +12,7 @@ on:
         default: false
   pull_request:
     paths:
-      - "scripts/dist/**"
+      - "scripts/feed/**"
       - "docs/distribution/**"
       - ".github/workflows/desktop-package.yml"
 
@@ -48,7 +48,7 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           $zip = "dist/klyn-$v-windows-x64.zip"
           Compress-Archive -Path target/release/klyn-desktop.exe, target/release/klyn-helper.exe -DestinationPath $zip
-          python scripts/dist/make_feed.py --version $v --min-launcher $v `
+          python scripts/feed/make_feed.py --version $v --min-launcher $v `
             --news docs/distribution/news.json `
             --target "windows-x86_64=$zip=klyn-desktop.exe" `
             --base-url "https://github.com/Terra47/Klyn/releases/download/pacote-v$v" `
