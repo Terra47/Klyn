@@ -237,4 +237,18 @@ mod tests {
         assert!(launcher_supported("0.10.0", &feed).unwrap());
         assert!(!launcher_supported("0.2.9", &feed).unwrap());
     }
+
+    #[test]
+    fn notas_publicadas_sao_validas_e_sem_travessoes() {
+        let text = include_str!("../../../docs/distribution/news.json");
+        let news: Vec<NewsItem> = serde_json::from_str(text).unwrap();
+        assert!(!news.is_empty());
+        for n in news {
+            assert!(!n.id.is_empty() && !n.title.is_empty());
+            assert!(n.date.len() == 10, "data AAAA-MM-DD: {}", n.date);
+            for t in [&n.title, &n.body] {
+                assert!(!t.contains('\u{2014}') && !t.contains('\u{2013}'));
+            }
+        }
+    }
 }
