@@ -17,11 +17,7 @@ The app is available in Portuguese and English. This page is the English version
 
 [Download](#install) · [Screenshots](#klyn-up-close) · [What it does](#what-it-does) · [How it works](#how-it-works) · [Safety](#safety-and-privacy) · [Roadmap](#roadmap) · [FAQ](#faq) · [License](#license-and-credits)
 
-<p align="center">
-  <img src="docs/images/divisor-01.en.svg" alt="" width="100%">
-</p>
-
-## Why it exists
+<h2><a name="why-it-exists"></a><img src="docs/images/divisor-01.en.svg" alt="Why it exists" width="100%"></h2>
 
 Cleaner programs usually promise to "free RAM", hide where their numbers come from and delete files without showing the list. Klyn does the opposite: every value comes from a Windows API and the screen says which one. When a reading does not exist on a PC, the screen shows "unavailable" with the reason, never an estimate.
 
@@ -34,11 +30,7 @@ Cleaner programs usually promise to "free RAM", hide where their numbers come fr
 | No driver | It never installs or loads a kernel driver. With no sensor available, temperature shows as unavailable. |
 | Local | No account, no telemetry, no data sent anywhere. |
 
-<p align="center">
-  <img src="docs/images/divisor-02.en.svg" alt="" width="100%">
-</p>
-
-## Klyn up close
+<h2><a name="klyn-up-close"></a><img src="docs/images/divisor-02.en.svg" alt="Klyn up close" width="100%"></h2>
 
 ### Klyn Launcher
 
@@ -119,7 +111,7 @@ Diagnostics that only run when you ask: a bottleneck summary (what limits the PC
   <img src="docs/images/captura-ferramentas.png" alt="Tools screen: bottleneck summary and hardware description (system, processor, graphics card, memory and disks)." width="100%">
 </p>
 
-## What it does
+<h2><a name="what-it-does"></a><img src="docs/images/divisor-03.en.svg" alt="What it does" width="100%"></h2>
 
 | Area | Features |
 |---|---|
@@ -133,7 +125,7 @@ Diagnostics that only run when you ask: a bottleneck summary (what limits the PC
 | Temperature | CPU and GPU when a source exists (NVIDIA, HWiNFO, Core Temp, LibreHardwareMonitor and others); the Windows thermal zone as an approximation. With no source, unavailable plus a guide to enable one. |
 | Preferences | Light or dark theme, Portuguese and English, opening animation, administrator mode, tray background mode, preferences backup and restore. |
 
-## How it works
+<h2><a name="how-it-works"></a><img src="docs/images/divisor-04.en.svg" alt="How it works" width="100%"></h2>
 
 <p align="center">
   <img src="docs/images/fluxo.en.svg" alt="Five steps: measure, explain, preview, confirm, undo." width="100%">
@@ -152,11 +144,7 @@ Diagnostics that only run when you ask: a bottleneck summary (what limits the PC
 - Install or load a kernel driver.
 - Download anything on its own. To enable sensors it only opens the program's official page in your browser, when you click.
 
-<p align="center">
-  <img src="docs/images/divisor-03.en.svg" alt="" width="100%">
-</p>
-
-## Install
+<h2><a name="install"></a><img src="docs/images/divisor-05.en.svg" alt="Install" width="100%"></h2>
 
 You need Windows 10 (22H2) or Windows 11.
 
@@ -185,11 +173,7 @@ The result must match the file.
 
 To remove Klyn and the files the launcher manages, use **Settings** inside Klyn Launcher. To remove the launcher itself, use **Windows Settings → Apps**, like any program. If you turned on automatic cleanup, the uninstaller also removes its task.
 
-<p align="center">
-  <img src="docs/images/divisor-04.en.svg" alt="" width="100%">
-</p>
-
-## Safety and privacy
+<h2><a name="safety-and-privacy"></a><img src="docs/images/divisor-06.en.svg" alt="Safety and privacy" width="100%"></h2>
 
 - No account and no telemetry. Klyn does not send data from the computer. Klyn Launcher only connects to the project's official manifest and to GitHub Releases, to learn the current version and download the package whose SHA-256 it checks. The other possible connection happens when you click to open a sensor program's official page in your browser.
 - Protected items: system folders, personal documents, and critical processes and services cannot be changed by Klyn.
@@ -198,11 +182,7 @@ To remove Klyn and the files the launcher manages, use **Settings** inside Klyn 
 - Change log: everything Klyn changes is recorded and shown under "Recent activity". If the log cannot be opened, no change is made.
 - Security issues: see [SECURITY.md](.github/SECURITY.md).
 
-<p align="center">
-  <img src="docs/images/divisor-05.en.svg" alt="" width="100%">
-</p>
-
-## Roadmap
+<h2><a name="roadmap"></a><img src="docs/images/divisor-07.en.svg" alt="Roadmap" width="100%"></h2>
 
 | | Status |
 |---|---|
@@ -211,11 +191,7 @@ To remove Klyn and the files the launcher manages, use **Settings** inside Klyn 
 | Linux | Planned, no date. The launcher already has the user-level paths and the entry, but it has not been tested on a real Linux machine and there is no Klyn package for Linux. Klyn's code only reads CPU, memory and processes on Linux. |
 | Code signing | Not planned. The project is free and uses no certificate. |
 
-<p align="center">
-  <img src="docs/images/divisor-06.en.svg" alt="" width="100%">
-</p>
-
-## FAQ
+<h2><a name="faq"></a><img src="docs/images/divisor-08.en.svg" alt="FAQ" width="100%"></h2>
 
 **Is it safe?** The code can be read and Klyn blocks critical system items, but this is a beta version. If you are about to delete something important, keep quarantine as the destination, which is the default.
 
@@ -233,11 +209,7 @@ To remove Klyn and the files the launcher manages, use **Settings** inside Klyn 
 
 **I found a bug. What now?** Open an [issue](https://github.com/Terra47/Klyn/issues) with the version, what happened and what you expected. For security problems, use [SECURITY.md](.github/SECURITY.md).
 
-<p align="center">
-  <img src="docs/images/divisor-07.en.svg" alt="" width="100%">
-</p>
-
-## Development
+<h2><a name="development"></a><img src="docs/images/divisor-09.en.svg" alt="Development" width="100%"></h2>
 
 Klyn is written in Rust (core and system integration) and Tauri 2 with React and TypeScript (interface), with SQLite for local history. The launcher lives in `apps/launcher`, and the download, verification and extraction logic in `crates/klyn-distribution`, the only crate that uses the network. The document that guides the project, with decisions, architecture and safety rules, is [KLYN_GUIDE.md](docs/KLYN_GUIDE.md) (in Portuguese).
 
@@ -252,7 +224,7 @@ pnpm --filter @klyn/launcher typecheck test
 
 To contribute, read [CONTRIBUTING.md](.github/CONTRIBUTING.md) and the [CLA](docs/CLA.md) (still a draft, with no legal review).
 
-## License and credits
+<h2><a name="license-and-credits"></a><img src="docs/images/divisor-10.en.svg" alt="License and credits" width="100%"></h2>
 
 The code is source-available, under [PolyForm Noncommercial 1.0.0](LICENSE): you can read, use and modify it for non-commercial purposes, but not sell it or remove the credits. It is not open source software in the OSI sense. The name and mark Klyn are protected separately (see [TRADEMARKS.md](docs/TRADEMARKS.md)).
 

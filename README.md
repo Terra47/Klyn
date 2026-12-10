@@ -15,11 +15,7 @@ O Klyn é um monitor e mantenedor de sistema para Windows 10 e 11, instalado e a
 
 [Baixar](#instalação) · [Capturas](#o-klyn-por-dentro) · [O que ele faz](#o-que-ele-faz) · [Como ele trabalha](#como-ele-trabalha) · [Segurança](#segurança-e-privacidade) · [Roadmap](#roadmap) · [FAQ](#perguntas-frequentes) · [Licença](#licença-e-créditos)
 
-<p align="center">
-  <img src="docs/images/divisor-01.svg" alt="" width="100%">
-</p>
-
-## Por que existe
+<h2><a name="por-que-existe"></a><img src="docs/images/divisor-01.svg" alt="Por que existe" width="100%"></h2>
 
 Programas de limpeza costumam prometer "liberar RAM", omitir a origem dos números e apagar arquivos sem mostrar a lista. O Klyn faz o inverso: cada valor vem de uma API do Windows e a tela informa qual. Quando uma leitura não existe no PC, aparece "indisponível" com o motivo, nunca um valor estimado.
 
@@ -32,11 +28,7 @@ Programas de limpeza costumam prometer "liberar RAM", omitir a origem dos númer
 | Sem driver | Não instala nem carrega driver de kernel. Sem sensor disponível, a temperatura aparece como indisponível. |
 | Local | Sem conta, sem telemetria, sem envio de dados. |
 
-<p align="center">
-  <img src="docs/images/divisor-02.svg" alt="" width="100%">
-</p>
-
-## O Klyn por dentro
+<h2><a name="o-klyn-por-dentro"></a><img src="docs/images/divisor-02.svg" alt="O Klyn por dentro" width="100%"></h2>
 
 ### Klyn Launcher
 
@@ -117,7 +109,7 @@ Diagnósticos que só rodam quando você pede: resumo do gargalo (o que mais lim
   <img src="docs/images/captura-ferramentas.png" alt="Tela Ferramentas: resumo de gargalo e descrição do equipamento (sistema, processador, placa de vídeo, memória e discos)." width="100%">
 </p>
 
-## O que ele faz
+<h2><a name="o-que-ele-faz"></a><img src="docs/images/divisor-03.svg" alt="O que ele faz" width="100%"></h2>
 
 | Área | Recursos |
 |---|---|
@@ -131,7 +123,7 @@ Diagnósticos que só rodam quando você pede: resumo do gargalo (o que mais lim
 | Temperatura | CPU e GPU quando há fonte (NVIDIA, HWiNFO, Core Temp, LibreHardwareMonitor e outras); zona térmica do Windows como aproximação. Sem fonte, indisponível e um guia para ativar. |
 | Preferências | Tema claro ou escuro, português e inglês, animação de abertura, modo administrador, segundo plano na bandeja, backup e restauração das preferências. |
 
-## Como ele trabalha
+<h2><a name="como-ele-trabalha"></a><img src="docs/images/divisor-04.svg" alt="Como ele trabalha" width="100%"></h2>
 
 <p align="center">
   <img src="docs/images/fluxo.svg" alt="Cinco passos: medir, explicar, prévia, confirmar, desfazer." width="100%">
@@ -150,11 +142,7 @@ Diagnósticos que só rodam quando você pede: resumo do gargalo (o que mais lim
 - Instalar ou carregar driver de kernel.
 - Baixar nada sozinho. Para ativar sensores, ele só abre a página oficial do programa no seu navegador, quando você clica.
 
-<p align="center">
-  <img src="docs/images/divisor-03.svg" alt="" width="100%">
-</p>
-
-## Instalação
+<h2><a name="instalação"></a><img src="docs/images/divisor-05.svg" alt="Instalação" width="100%"></h2>
 
 Você precisa de Windows 10 (22H2) ou Windows 11.
 
@@ -183,11 +171,7 @@ O resultado deve ser igual ao do arquivo.
 
 Para remover o Klyn e os arquivos que o launcher gerencia, use **Configurações** dentro do Klyn Launcher. Para remover o próprio launcher, use **Configurações do Windows → Aplicativos**, como qualquer programa. Se você ligou a limpeza automática, o desinstalador remove também a tarefa dela.
 
-<p align="center">
-  <img src="docs/images/divisor-04.svg" alt="" width="100%">
-</p>
-
-## Segurança e privacidade
+<h2><a name="segurança-e-privacidade"></a><img src="docs/images/divisor-06.svg" alt="Segurança e privacidade" width="100%"></h2>
 
 - Sem conta e sem telemetria. O Klyn não envia dados do computador. O Klyn Launcher só se conecta ao manifesto oficial do projeto e ao GitHub Releases, para saber qual é a versão atual e baixar o pacote cujo SHA-256 ele confere. A outra conexão possível acontece quando você clica para abrir, no navegador, a página oficial de um programa de sensores.
 - Itens protegidos: pastas do sistema, documentos pessoais, processos e serviços críticos não podem ser alterados pelo Klyn.
@@ -196,11 +180,7 @@ Para remover o Klyn e os arquivos que o launcher gerencia, use **Configurações
 - Diário de alterações: tudo que o Klyn muda é registrado e aparece em "Atividade recente". Se o diário não abrir, nenhuma alteração é feita.
 - Falhas de segurança: veja [SECURITY.md](.github/SECURITY.md).
 
-<p align="center">
-  <img src="docs/images/divisor-05.svg" alt="" width="100%">
-</p>
-
-## Roadmap
+<h2><a name="roadmap"></a><img src="docs/images/divisor-07.svg" alt="Roadmap" width="100%"></h2>
 
 | | Estado |
 |---|---|
@@ -209,11 +189,7 @@ Para remover o Klyn e os arquivos que o launcher gerencia, use **Configurações
 | Linux | Planejado, sem data. O launcher já tem os caminhos de usuário e o atalho, mas não foi testado numa máquina Linux real e não há pacote do Klyn para Linux. O código do Klyn só lê CPU, memória e processos no Linux. |
 | Assinatura de código | Não planejada. O projeto é gratuito e não usa certificado. |
 
-<p align="center">
-  <img src="docs/images/divisor-06.svg" alt="" width="100%">
-</p>
-
-## Perguntas frequentes
+<h2><a name="perguntas-frequentes"></a><img src="docs/images/divisor-08.svg" alt="Perguntas frequentes" width="100%"></h2>
 
 **É seguro?** O código pode ser lido e o Klyn bloqueia os itens críticos do sistema, mas é uma versão beta. Se for apagar algo importante, deixe a quarentena como destino, que é o padrão.
 
@@ -231,11 +207,7 @@ Para remover o Klyn e os arquivos que o launcher gerencia, use **Configurações
 
 **Encontrei um erro. O que faço?** Abra uma [issue](https://github.com/Terra47/Klyn/issues) dizendo a versão, o que aconteceu e o que esperava. Para falhas de segurança, use o [SECURITY.md](.github/SECURITY.md).
 
-<p align="center">
-  <img src="docs/images/divisor-07.svg" alt="" width="100%">
-</p>
-
-## Desenvolvimento
+<h2><a name="desenvolvimento"></a><img src="docs/images/divisor-09.svg" alt="Desenvolvimento" width="100%"></h2>
 
 O Klyn é escrito em Rust (núcleo e integração com o sistema) e Tauri 2 com React e TypeScript (interface), com SQLite para o histórico local. O launcher fica em `apps/launcher` e a lógica de download, verificação e extração em `crates/klyn-distribution`, a única que usa rede. O documento que guia o projeto, com decisões, arquitetura e regras de segurança, é o [KLYN_GUIDE.md](docs/KLYN_GUIDE.md).
 
@@ -250,7 +222,7 @@ pnpm --filter @klyn/launcher typecheck test
 
 Para contribuir, leia [CONTRIBUTING.md](.github/CONTRIBUTING.md) e o [CLA](docs/CLA.md) (ainda é um rascunho, sem revisão jurídica).
 
-## Licença e créditos
+<h2><a name="licença-e-créditos"></a><img src="docs/images/divisor-10.svg" alt="Licença e créditos" width="100%"></h2>
 
 O código é source-available, sob a [PolyForm Noncommercial 1.0.0](LICENSE): dá para ler, usar e modificar para fins não comerciais, mas não para vender nem remover os créditos. Não é software open source no sentido da OSI. O nome e a marca Klyn são protegidos separadamente (veja [TRADEMARKS.md](docs/TRADEMARKS.md)).
 
