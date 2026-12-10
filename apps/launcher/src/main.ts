@@ -2,6 +2,7 @@ import { invoke, Channel } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./styles.css";
 import { MARK_PATHS, mountDisk, type DiskPhase } from "./disk";
+import { playIntro, type Intro } from "./intro";
 import {
   actionLabel,
   failureText,
@@ -86,6 +87,11 @@ function button(
 }
 
 const stage = byId("stage");
+const reducedMotion = window.matchMedia(
+  "(prefers-reduced-motion: reduce)",
+).matches;
+/** Verdadeiro enquanto a abertura toca: o disco fica na pose do logo. */
+let booting = !reducedMotion;
 const disk = mountDisk(byId("disk") as unknown as SVGSVGElement);
 let scale = 1;
 
@@ -160,6 +166,7 @@ function currentNews(): NewsItem[] {
 }
 
 function diskPhase(): DiskPhase {
+  if (booting) return { kind: "intro" };
   switch (model.mode) {
     case "loading":
       return { kind: "loading" };
@@ -279,7 +286,7 @@ function versionFor(): string {
       ? s.latest
       : (s.installed ?? s.latest);
   }
-  return installedVersion() ?? model.local?.cache?.latest ?? "-";
+  return installedVersion() ?? model.local?.cache?.latest ?? "Klyn";
 }
 
 // ---- construção da tela
@@ -450,9 +457,14 @@ function renderLeft(): void {
   );
 }
 
+let notesKey = "";
+
 function renderNotes(): void {
   const news = currentNews().slice(0, 3);
   const root = byId("notes");
+  const key = `${news.map((n) => n.id + n.title).join("|")}|${model.status?.updateAvailable === true}|${model.mode === "loading"}`;
+  if (key === notesKey) return;
+  notesKey = key;
   const nodes: HTMLElement[] = [el("div", "O que mudou", "label heading")];
   if (news.length === 0) {
     nodes.push(
@@ -699,4 +711,23 @@ document.addEventListener("click", (e) => {
 
 buildTop();
 render();
-void boot();
+disk.snap();
+const booted = boot();
+
+if (reducedMotion) {
+  byId("intro").remove();
+  stage.classList.remove("booting");
+} else {
+  const cover = byId("intro");
+  const reveal = (): void => {
+    booting = false;
+    stage.classList.remove("booting");
+    disk.set(diskPhase());
+  };
+  const intro: Intro = playIntro(cover, reveal, booted);
+  const skip = (): void => intro.skip();
+  cover.addEventListener("pointerdown", skip);
+  const onKey = (): void => skip();
+  document.addEventListener("keydown", onKey);
+  void intro.done.then(() => document.removeEventListener("keydown", onKey));
+}

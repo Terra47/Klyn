@@ -490,3 +490,171 @@ button:focus-visible {
         animation: none;
     }
 }
+
+/* ---- abertura e animações ---- */
+.intro {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: #050505;
+    cursor: pointer;
+}
+
+.intro-disk {
+    position: absolute;
+    left: 350px;
+    top: 50px;
+    width: 600px;
+    height: 600px;
+    overflow: visible;
+}
+
+.intro-word {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 596px;
+    text-align: center;
+    padding-left: 0.62em;
+    font-size: 13px;
+    font-weight: 600;
+    color: #cfcfcf;
+    opacity: 0;
+}
+
+/* Enquanto a abertura toca, o disco real e a interface esperam escondidos. */
+#stage.booting #disk,
+#stage.booting #halo,
+#stage.booting #floor,
+#stage.booting #beam {
+    opacity: 0 !important;
+}
+
+#stage.booting .top,
+#stage.booting .left,
+#stage.booting .notes,
+#stage.booting .foot {
+    opacity: 0;
+}
+
+#stage.booting .left,
+#stage.booting .notes,
+#stage.booting .foot {
+    pointer-events: none;
+}
+
+#stage.booting .left {
+    transform: translateY(14px);
+}
+
+#stage.booting .notes {
+    transform: translateX(14px);
+}
+
+#stage.booting .foot,
+#stage.booting .top {
+    transform: translateY(6px);
+}
+
+.top,
+.left,
+.notes,
+.foot {
+    transition:
+        opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+        transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.left {
+    transition-delay: 0.1s;
+}
+
+.notes {
+    transition-delay: 0.25s;
+}
+
+.foot {
+    transition-delay: 0.4s;
+}
+
+#halo,
+#floor {
+    transition: opacity 0.8s ease-out;
+}
+
+/* Cada troca de estado faz o conteúdo do palco subir em sequência. */
+.left > * {
+    animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.left > :nth-child(2) {
+    animation-delay: 0.05s;
+}
+
+.left > :nth-child(3) {
+    animation-delay: 0.1s;
+}
+
+.left > :nth-child(4) {
+    animation-delay: 0.15s;
+}
+
+.notes .entry,
+.notes .empty {
+    animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.notes .entry:nth-child(3) {
+    animation-delay: 0.08s;
+}
+
+.notes .entry:nth-child(4) {
+    animation-delay: 0.16s;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.bar b {
+    transition: width 0.25s linear;
+}
+
+/* O brilho do chão respira devagar quando nada está acontecendo. */
+#floor {
+    animation: breathe 6s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+    from {
+        transform: scale(1);
+    }
+    to {
+        transform: scale(1.18);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .intro {
+        display: none;
+    }
+    .left > *,
+    .notes .entry,
+    .notes .empty,
+    #floor {
+        animation: none;
+    }
+    .top,
+    .left,
+    .notes,
+    .foot {
+        transition: none;
+    }
+}

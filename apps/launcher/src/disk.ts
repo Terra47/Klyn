@@ -19,6 +19,7 @@ const DIRECTIONS: [number, number][] = [
 export const MARK_PATHS = PIECES;
 
 export type DiskPhase =
+  | { kind: "intro" }
   | { kind: "loading" }
   | { kind: "ready" }
   | { kind: "update" }
@@ -138,6 +139,8 @@ export function mountDisk(host: SVGSVGElement): Disk {
   host.append(ringBase, ringArc, ringOff);
 
   const groups: SVGGElement[] = [];
+  const hover = [0, 0, 0, 0];
+  let hovered = -1;
   const fills: SVGCircleElement[] = [];
   const bodies: SVGPathElement[] = [];
   const ghosts: SVGPathElement[] = [];
@@ -162,6 +165,9 @@ export function mountDisk(host: SVGSVGElement): Disk {
       opacity: "0",
     });
     g.append(body, fill, ghost);
+    g.style.pointerEvents = "all";
+    g.addEventListener("pointerenter", () => (hovered = i));
+    g.addEventListener("pointerleave", () => (hovered = -1));
     host.append(g);
     groups.push(g);
     fills.push(fill);
@@ -187,13 +193,21 @@ export function mountDisk(host: SVGSVGElement): Disk {
   function frame(now: number): void {
     // O anel de "ocupado" gira em ciclos de 1,6 s; o resto segue o alvo da fase.
     target = targetFor(phase, (now % 1600) / 1600);
-    const k = instant || reduced.matches ? 1 : 0.08;
+    const quick = instant || reduced.matches;
+    const k = quick ? 1 : 0.08;
     for (let i = 0; i < 4; i++) {
       cur.explode[i] = lerp(cur.explode[i] ?? 0, target.explode[i] ?? 0, k);
       cur.fill[i] = lerp(cur.fill[i] ?? 0, target.fill[i] ?? 0, k + 0.02);
-      cur.ghost[i] = lerp(cur.ghost[i] ?? 0, target.ghost[i] ?? 0, 0.12);
+      cur.ghost[i] = lerp(
+        cur.ghost[i] ?? 0,
+        target.ghost[i] ?? 0,
+        quick ? 1 : 0.12,
+      );
       const dir = DIRECTIONS[i] ?? [0, 0];
-      const e = cur.explode[i] ?? 0;
+      // As peças se afastam um pouco sob o ponteiro, só quando o launcher está parado.
+      const calm = phase.kind === "ready" || phase.kind === "update";
+      hover[i] = lerp(hover[i] ?? 0, hovered === i && calm ? 2.2 : 0, 0.15);
+      const e = (cur.explode[i] ?? 0) + (hover[i] ?? 0);
       groups[i]?.setAttribute(
         "transform",
         `translate(${(dir[0] * e).toFixed(2)} ${(dir[1] * e).toFixed(2)})`,
@@ -208,7 +222,7 @@ export function mountDisk(host: SVGSVGElement): Disk {
     cur.ring = phase.kind === "busy" ? target.ring : lerp(cur.ring, 0, 0.2);
     cur.base = lerp(cur.base, target.base, 0.1);
     cur.offline = lerp(cur.offline, target.offline, 0.1);
-    cur.light = lerp(cur.light, target.light, 0.06);
+    cur.light = lerp(cur.light, target.light, quick ? 1 : 0.06);
     ringArc.setAttribute(
       "stroke-dasharray",
       `${(cur.ring * length).toFixed(1)} ${length}`,
