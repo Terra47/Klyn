@@ -5,7 +5,8 @@ use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use klyn_distribution::integrity::{self, Integrity};
-use klyn_distribution::{download, feed, install, integration, paths, state, DistError};
+use klyn_distribution::settings::{self, OpenBehavior, Settings};
+use klyn_distribution::{download, feed, install, integration, paths, state, uninstall, DistError};
 use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 
@@ -282,6 +283,46 @@ fn open_install_dir() -> Result<(), CmdError> {
         .map_err(|e| CmdError::from(format!("não foi possível abrir {}: {e}", dir.display())))
 }
 
+/// Preferências do launcher.
+#[tauri::command]
+fn get_settings() -> Result<Settings, CmdError> {
+    let install = paths::install_dir()?;
+    Ok(settings::read_settings(&install))
+}
+
+#[tauri::command]
+fn set_open_behavior(behavior: OpenBehavior) -> Result<Settings, CmdError> {
+    let install = paths::install_dir()?;
+    let mut current = settings::read_settings(&install);
+    current.open_behavior = behavior;
+    settings::write_settings(&install, &current)?;
+    Ok(current)
+}
+
+/// Cria os atalhos do Klyn instalado (Área de Trabalho e Menu Iniciar no Windows,
+/// entrada `.desktop` no Linux). Tudo no perfil do usuário.
+#[tauri::command]
+fn create_shortcuts() -> Result<(), CmdError> {
+    let install = paths::install_dir()?;
+    let st = state::read_state(&install)
+        .ok_or_else(|| CmdError::from("o Klyn ainda não está instalado".to_string()))?;
+    let exe = paths::app_dir(&install).join(&st.executable);
+    integration::create_shortcuts(&exe)?;
+    Ok(())
+}
+
+/// Remove o Klyn instalado e os arquivos do launcher, só dentro da pasta de dados do usuário.
+#[tauri::command]
+async fn uninstall_klyn() -> Result<usize, CmdError> {
+    tauri::async_runtime::spawn_blocking(|| -> Result<usize, DistError> {
+        let install = paths::install_dir()?;
+        uninstall::uninstall(&install)
+    })
+    .await
+    .map_err(|e| CmdError::from(e.to_string()))?
+    .map_err(CmdError::from)
+}
+
 #[tauri::command]
 fn launch_app() -> Result<(), CmdError> {
     let install = paths::install_dir()?;
@@ -303,7 +344,11 @@ pub fn run() {
             cancel_install,
             verify_files,
             open_install_dir,
-            launch_app
+            launch_app,
+            get_settings,
+            set_open_behavior,
+            create_shortcuts,
+            uninstall_klyn
         ])
         .run(tauri::generate_context!());
     if let Err(e) = result {
