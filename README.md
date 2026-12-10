@@ -14,6 +14,12 @@ O Klyn é um monitor e mantenedor de sistema para Windows 10 e 11, instalado e a
 
 É gratuito, roda localmente e não exige conta. O código-fonte pode ser lido neste repositório.
 
+<p align="center">
+  <a href="docs/images/demo.mp4"><img src="docs/images/demo.gif" alt="O Klyn Launcher abrindo o Klyn e a navegação por Painel, Desempenho e Limpeza com prévia. Valores de exemplo." width="100%"></a>
+</p>
+
+<p align="center"><sub>Demonstração com valores de exemplo. <a href="docs/images/demo.mp4">Ver em vídeo</a>.</sub></p>
+
 [Baixar](#instalação) · [Capturas](#o-klyn-por-dentro) · [O que ele faz](#o-que-ele-faz) · [Como ele trabalha](#como-ele-trabalha) · [Segurança](#segurança-e-privacidade) · [Roadmap](#roadmap) · [FAQ](#perguntas-frequentes) · [Licença](#licença-e-créditos)
 
 <p align="center">
@@ -48,9 +54,13 @@ O Klyn Launcher é o programa pequeno que instala, atualiza e abre o Klyn. Ele r
 - Mostra as notas de cada versão e o estado atual: pronto, atualização disponível, baixando, verificando ou extraindo.
 - Em Configurações, escolhe o que acontece ao abrir o Klyn, verifica os arquivos instalados, abre a pasta e remove o Klyn gerenciado por ele.
 
+<p align="center">
+  <img src="docs/images/captura-launcher.png" alt="Klyn Launcher com o Klyn 0.10.3 instalado: botão Iniciar Klyn, notas da versão e as versões instalada e disponível." width="100%">
+</p>
+
 No Linux, o launcher já tem os caminhos e o atalho `.desktop`, mas o manifesto ainda não publica pacote do Klyn para Linux e o launcher não foi testado numa máquina Linux real.
 
-As capturas abaixo usam dados de demonstração, feitos para este README. Os números não são medições de um computador real.
+As imagens e o vídeo mostram a interface real com valores de exemplo. Os números variam de um computador para outro e não são medições.
 
 ### Painel
 
@@ -98,6 +108,12 @@ Quatro abas: visão geral (ocupação de cada disco, evolução do uso e saúde 
 
 <p align="center">
   <img src="docs/images/captura-armazenamento.png" alt="Tela Armazenamento: ocupação dos discos C e D, evolução do uso com previsão de quando enche e saúde dos discos." width="100%">
+</p>
+
+Na aba Limpeza, cada categoria mostra o que será movido antes de qualquer ação, e nada sai sem a sua confirmação.
+
+<p align="center">
+  <img src="docs/images/captura-limpeza.png" alt="Aba Limpeza do Armazenamento: categorias de limpeza e a lista exata do que será movido para a quarentena." width="100%">
 </p>
 
 ### Ferramentas

@@ -16,6 +16,12 @@ It is free, runs locally and needs no account. The source code can be read in th
 
 The app is available in Portuguese and English. This page is the English version of the [Portuguese README](README.md); screenshots show the Portuguese interface.
 
+<p align="center">
+  <a href="docs/images/demo.mp4"><img src="docs/images/demo.gif" alt="Klyn Launcher opening Klyn and browsing Dashboard, Performance and Cleanup with preview. Example values." width="100%"></a>
+</p>
+
+<p align="center"><sub>Demo with example values. <a href="docs/images/demo.mp4">Watch as video</a>.</sub></p>
+
 [Download](#install) · [Screenshots](#klyn-up-close) · [What it does](#what-it-does) · [How it works](#how-it-works) · [Safety](#safety-and-privacy) · [Roadmap](#roadmap) · [FAQ](#faq) · [License](#license-and-credits)
 
 <p align="center">
@@ -50,9 +56,13 @@ Klyn Launcher is the small program that installs, updates and opens Klyn. It run
 - It shows the notes for each version and the current state: ready, update available, downloading, verifying or extracting.
 - In Settings, you choose what happens when Klyn opens, verify the installed files, open the folder and remove the Klyn it manages.
 
+<p align="center">
+  <img src="docs/images/captura-launcher.png" alt="Klyn Launcher with Klyn 0.10.3 installed: Start Klyn button, version notes and the installed and available versions." width="100%">
+</p>
+
 On Linux, the launcher already has the paths and the `.desktop` entry, but the manifest does not yet publish a Klyn package for Linux, and the launcher has not been tested on a real Linux machine.
 
-The screenshots below use demonstration data made for this README. The numbers are not measurements from a real computer.
+The images and the video show the real interface with example values. The numbers vary from one computer to another and are not measurements.
 
 ### Dashboard
 
@@ -100,6 +110,12 @@ Four tabs: overview (usage per disk, usage over time and disk health), scan, fil
 
 <p align="center">
   <img src="docs/images/captura-armazenamento.png" alt="Storage screen: usage of disks C and D, usage over time with a forecast of when each fills, and disk health." width="100%">
+</p>
+
+In the Cleanup tab, each category shows what will be moved before anything happens, and nothing leaves without your confirmation.
+
+<p align="center">
+  <img src="docs/images/captura-limpeza.png" alt="Cleanup tab in Storage: cleanup categories and the exact list of what will be moved to quarantine." width="100%">
 </p>
 
 ### Tools
