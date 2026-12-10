@@ -1,32 +1,26 @@
 <p align="center">
-  <img src="docs/images/hero.en.svg" alt="Klyn. Understand your PC. Change only what you approve." width="100%">
-</p>
-
-<p align="center">
-  <a href="https://github.com/Terra47/Klyn/releases/download/v0.10.2/Klyn_0.10.2_x64-setup.exe"><img src="docs/images/baixar.en.svg" alt="Download Klyn 0.10.2 for Windows" width="300"></a>
-</p>
-
-<p align="center">
-  <a href="LICENSE"><img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-444444"></a>
-  <a href="https://github.com/Terra47/Klyn/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Terra47/Klyn?color=444444"></a>
-  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-444444">
-  <img alt="Linux: planned" src="https://img.shields.io/badge/Linux-planned-444444">
-  <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-444444">
+  <a href="https://github.com/Terra47/Klyn/releases/download/launcher-latest/Klyn-Launcher-setup.exe"><img src="docs/images/topo.en.svg" alt="Understand your PC. Download Klyn Launcher." width="100%"></a>
 </p>
 
 <p align="center">
   <a href="README.md">Português</a> · English
+  ·  <a href="https://github.com/Terra47/Klyn/releases/latest"><img alt="Latest Klyn release" src="https://img.shields.io/github/v/release/Terra47/Klyn?color=444444"></a>
+  ·  <a href="LICENSE">PolyForm Noncommercial 1.0.0</a>
 </p>
 
 # Klyn
 
-Klyn is a system monitor and maintenance tool for Windows 10 and 11. It shows CPU, memory, GPU and disk in real time, lists what takes up space and what starts with Windows, and runs cleanups only after showing what will change.
+Klyn is a system monitor and maintenance tool for Windows 10 and 11, installed and updated by Klyn Launcher. It shows CPU, memory, GPU and disk in real time, lists what takes up space and what starts with Windows, and runs cleanups only after showing what will change.
 
 It is free, runs locally and needs no account. The source code can be read in this repository.
 
 The app is available in Portuguese and English. This page is the English version of the [Portuguese README](README.md); screenshots show the Portuguese interface.
 
 [Download](#install) · [Screenshots](#klyn-up-close) · [What it does](#what-it-does) · [How it works](#how-it-works) · [Safety](#safety-and-privacy) · [Roadmap](#roadmap) · [FAQ](#faq) · [License](#license-and-credits)
+
+<p align="center">
+  <img src="docs/images/divisor-01.en.svg" alt="" width="100%">
+</p>
 
 ## Why it exists
 
@@ -41,7 +35,22 @@ Cleaner programs usually promise to "free RAM", hide where their numbers come fr
 | No driver | It never installs or loads a kernel driver. With no sensor available, temperature shows as unavailable. |
 | Local | No account, no telemetry, no data sent anywhere. |
 
+<p align="center">
+  <img src="docs/images/divisor-02.en.svg" alt="" width="100%">
+</p>
+
 ## Klyn up close
+
+### Klyn Launcher
+
+Klyn Launcher is the small program that installs, updates and opens Klyn. It runs in user mode: it installs to `%LocalAppData%\Klyn` on Windows (and `~/.local/share/klyn` on Linux), with no administrator rights and no `sudo`.
+
+- Before replacing any file, it checks the package size and SHA-256 against what the official manifest says. If they do not match, nothing is installed.
+- Offline, it opens the Klyn that is already installed.
+- It shows the notes for each version and the current state: ready, update available, downloading, verifying or extracting.
+- In Settings, you choose what happens when Klyn opens, verify the installed files, open the folder and remove the Klyn it manages.
+
+On Linux, the launcher already has the paths and the `.desktop` entry, but the manifest does not yet publish a Klyn package for Linux, and the launcher has not been tested on a real Linux machine.
 
 The screenshots below use demonstration data made for this README. The numbers are not measurements from a real computer.
 
@@ -134,14 +143,20 @@ Diagnostics that only run when you ask: a bottleneck summary (what limits the PC
 - Install or load a kernel driver.
 - Download anything on its own. To enable sensors it only opens the program's official page in your browser, when you click.
 
+<p align="center">
+  <img src="docs/images/divisor-03.en.svg" alt="" width="100%">
+</p>
+
 ## Install
 
 You need Windows 10 (22H2) or Windows 11.
 
-1. [Download the installer](https://github.com/Terra47/Klyn/releases/download/v0.10.2/Klyn_0.10.2_x64-setup.exe) (`Klyn_0.10.2_x64-setup.exe`). If you have an older version, uninstall it first.
-2. Open the downloaded file.
-3. If **"Windows protected your PC"** appears, click **More info** and then **Run anyway**.
-4. Follow the installer. It asks whether Klyn should always open as administrator. The default answer is no, and you can change it later in Settings.
+1. [Download Klyn Launcher](https://github.com/Terra47/Klyn/releases/download/launcher-latest/Klyn-Launcher-setup.exe) (`Klyn-Launcher-setup.exe`).
+2. Open the downloaded file. If **"Windows protected your PC"** appears, click **More info** and then **Run anyway**.
+3. In the launcher, click install. It downloads Klyn, checks the SHA-256 and installs to `%LocalAppData%\Klyn`, without asking for administrator rights.
+4. Click **Iniciar Klyn** (Start Klyn). From then on, the launcher only downloads something when there is a new version.
+
+Klyn asks whether it should always open as administrator. The default answer is no, and you can change it later in Settings. The direct installer for version 0.10.2 is still on the [release page](https://github.com/Terra47/Klyn/releases/tag/v0.10.2).
 
 ### About the Windows warning
 
@@ -149,35 +164,47 @@ Klyn is free and does not use a code-signing certificate, which is paid and rene
 
 ### Check the file (optional)
 
-The same releases page has `SHA256SUMS.txt`. In PowerShell, in the download folder:
+The launcher checks the Klyn package by itself. To check the launcher installer, compare its SHA-256 with `SHA256SUMS.txt` on the release page. In PowerShell, in the download folder:
 
 ```powershell
-Get-FileHash .\Klyn_0.10.2_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\Klyn-Launcher-setup.exe -Algorithm SHA256
 ```
 
 The result must match the file.
 
 ### Uninstall
 
-In **Windows Settings → Apps**, like any program. The uninstaller also removes the automatic cleanup task, if you turned it on.
+To remove Klyn and the files the launcher manages, use **Settings** inside Klyn Launcher. To remove the launcher itself, use **Windows Settings → Apps**, like any program. If you turned on automatic cleanup, the uninstaller also removes its task.
+
+<p align="center">
+  <img src="docs/images/divisor-04.en.svg" alt="" width="100%">
+</p>
 
 ## Safety and privacy
 
-- No account and no telemetry. No data leaves the computer. The only connection happens when you click to open a sensor program's official page in your browser.
+- No account and no telemetry. Klyn does not send data from the computer. Klyn Launcher only connects to the project's official manifest and to GitHub Releases, to learn the current version and download the package whose SHA-256 it checks. The other possible connection happens when you click to open a sensor program's official page in your browser.
 - Protected items: system folders, personal documents, and critical processes and services cannot be changed by Klyn.
 - Minimum permissions: the app starts without administrator rights. A separate helper asks for elevation (UAC) only for what needs it and shows what will change.
 - No kernel driver.
 - Change log: everything Klyn changes is recorded and shown under "Recent activity". If the log cannot be opened, no change is made.
 - Security issues: see [SECURITY.md](.github/SECURITY.md).
 
+<p align="center">
+  <img src="docs/images/divisor-05.en.svg" alt="" width="100%">
+</p>
+
 ## Roadmap
 
 | | Status |
 |---|---|
-| Windows 10 22H2 and Windows 11 | Available (version 0.10.2). Tested on one real machine running Windows 10; more testing on Windows 11 and other computers is under way. |
+| Windows 10 22H2 and Windows 11 | Available through Klyn Launcher (Klyn 0.10.3). Tested on one real machine running Windows 10; more testing on Windows 11 and other computers is under way. |
 | Automatic cleanup with Klyn closed | Available, off by default. Still needs more testing on different computers. |
-| Linux | Planned, no date. Today the code only reads CPU, memory and processes on Linux. |
+| Linux | Planned, no date. The launcher already has the user-level paths and the entry, but it has not been tested on a real Linux machine and there is no Klyn package for Linux. Klyn's code only reads CPU, memory and processes on Linux. |
 | Code signing | Not planned. The project is free and uses no certificate. |
+
+<p align="center">
+  <img src="docs/images/divisor-06.en.svg" alt="" width="100%">
+</p>
 
 ## FAQ
 
@@ -191,15 +218,19 @@ In **Windows Settings → Apps**, like any program. The uninstaller also removes
 
 **Does it work on Windows 11?** It was built for both, but so far it has only been tested on a real machine running Windows 10.
 
-**What about Linux?** Planned, no date. There is no version yet.
+**What about Linux?** Planned, no date. The launcher has planned support, but there is no Klyn package for Linux yet.
 
 **Can I use it at work?** The license does not allow commercial use. See below.
 
 **I found a bug. What now?** Open an [issue](https://github.com/Terra47/Klyn/issues) with the version, what happened and what you expected. For security problems, use [SECURITY.md](.github/SECURITY.md).
 
+<p align="center">
+  <img src="docs/images/divisor-07.en.svg" alt="" width="100%">
+</p>
+
 ## Development
 
-Klyn is written in Rust (core and system integration) and Tauri 2 with React and TypeScript (interface), with SQLite for local history. The document that guides the project, with decisions, architecture and safety rules, is [KLYN_GUIDE.md](docs/KLYN_GUIDE.md) (in Portuguese).
+Klyn is written in Rust (core and system integration) and Tauri 2 with React and TypeScript (interface), with SQLite for local history. The launcher lives in `apps/launcher`, and the download, verification and extraction logic in `crates/klyn-distribution`, the only crate that uses the network. The document that guides the project, with decisions, architecture and safety rules, is [KLYN_GUIDE.md](docs/KLYN_GUIDE.md) (in Portuguese).
 
 ```
 cargo fmt --all --check
@@ -207,6 +238,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 python3 scripts/check_architecture.py
 pnpm --filter @klyn/desktop typecheck lint test
+pnpm --filter @klyn/launcher typecheck test
 ```
 
 To contribute, read [CONTRIBUTING.md](.github/CONTRIBUTING.md) and the [CLA](docs/CLA.md) (still a draft, with no legal review).
