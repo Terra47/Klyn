@@ -3,11 +3,12 @@
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use sha2::{Digest, Sha256};
 
-use crate::feed::{require_https, Download};
+use crate::feed::{require_https, Target};
 use crate::DistError;
 
 const CHUNK: usize = 64 * 1024;
@@ -15,9 +16,20 @@ const CHUNK: usize = 64 * 1024;
 /// Baixa o pacote para `dest`. O arquivo só aparece em `dest` depois de conferido; durante o
 /// download existe como `dest.part`. `on_progress` recebe (bytes recebidos, total declarado).
 pub fn download_package(
-    pkg: &Download,
+    pkg: &Target,
     dest: &Path,
     on_progress: &mut dyn FnMut(u64, u64),
+) -> Result<(), DistError> {
+    download_package_cancellable(pkg, dest, on_progress, &AtomicBool::new(false))
+}
+
+/// Como [`download_package`], mas para com `DistError::Cancelled` assim que `cancel` vira
+/// verdadeiro. O `.part` parcial é apagado.
+pub fn download_package_cancellable(
+    pkg: &Target,
+    dest: &Path,
+    on_progress: &mut dyn FnMut(u64, u64),
+    cancel: &AtomicBool,
 ) -> Result<(), DistError> {
     require_https(&pkg.url)?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
@@ -30,7 +42,7 @@ pub fn download_package(
         .call()
         .map_err(|e| DistError::Network(e.to_string()))?;
     let mut body = response.into_body();
-    save_verified(body.as_reader(), pkg, dest, on_progress)
+    save_verified_cancellable(body.as_reader(), pkg, dest, on_progress, cancel)
 }
 
 /// Baixa um documento de texto pequeno (o feed). Para de ler em `max_bytes`.
@@ -61,13 +73,24 @@ pub fn fetch_feed(url: &str, max_bytes: u64) -> Result<crate::feed::Feed, DistEr
 /// Lê `reader` até o fim, grava em `dest.part`, confere tamanho e SHA-256 e só então renomeia.
 /// Para de ler se o fluxo passar do tamanho declarado, então um servidor hostil não enche o disco.
 pub fn save_verified(
-    mut reader: impl Read,
-    pkg: &Download,
+    reader: impl Read,
+    pkg: &Target,
     dest: &Path,
     on_progress: &mut dyn FnMut(u64, u64),
 ) -> Result<(), DistError> {
+    save_verified_cancellable(reader, pkg, dest, on_progress, &AtomicBool::new(false))
+}
+
+/// Como [`save_verified`], com cancelamento.
+pub fn save_verified_cancellable(
+    mut reader: impl Read,
+    pkg: &Target,
+    dest: &Path,
+    on_progress: &mut dyn FnMut(u64, u64),
+    cancel: &AtomicBool,
+) -> Result<(), DistError> {
     let part = dest.with_extension("part");
-    let result = copy_checked(&mut reader, pkg, &part, on_progress);
+    let result = copy_checked(&mut reader, pkg, &part, on_progress, cancel);
     match result {
         Ok(()) => fs::rename(&part, dest).map_err(|e| DistError::io(dest, e)),
         Err(e) => {
@@ -79,15 +102,19 @@ pub fn save_verified(
 
 fn copy_checked(
     reader: &mut impl Read,
-    pkg: &Download,
+    pkg: &Target,
     part: &Path,
     on_progress: &mut dyn FnMut(u64, u64),
+    cancel: &AtomicBool,
 ) -> Result<(), DistError> {
     let mut file = File::create(part).map_err(|e| DistError::io(part, e))?;
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; CHUNK];
     let mut received: u64 = 0;
     loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err(DistError::Cancelled);
+        }
         let n = reader
             .read(&mut buf)
             .map_err(|e| DistError::Network(e.to_string()))?;
@@ -127,11 +154,12 @@ fn hex(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
 
-    fn pkg_for(data: &[u8]) -> Download {
-        Download {
+    fn pkg_for(data: &[u8]) -> Target {
+        Target {
             url: "https://example.org/x.zip".into(),
             sha256: hex(Sha256::digest(data).as_slice()),
             size_bytes: data.len() as u64,
+            executable: "klyn".into(),
         }
     }
 
@@ -187,5 +215,17 @@ mod tests {
             download_package(&pkg, &dest, &mut |_, _| {}),
             Err(DistError::InsecureUrl(_))
         ));
+    }
+
+    #[test]
+    fn cancelar_apaga_o_parcial() {
+        let data = vec![7u8; 200_000];
+        let dest = tempfile::tempdir().unwrap().keep().join("p.zip");
+        let cancel = AtomicBool::new(true);
+        let err =
+            save_verified_cancellable(&data[..], &pkg_for(&data), &dest, &mut |_, _| {}, &cancel)
+                .unwrap_err();
+        assert!(matches!(err, DistError::Cancelled));
+        assert!(!dest.exists() && !dest.with_extension("part").exists());
     }
 }

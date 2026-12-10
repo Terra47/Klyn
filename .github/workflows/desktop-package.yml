@@ -1,0 +1,73 @@
+name: Pacote do Klyn para o launcher (zip)
+
+# Gera o pacote zip que o launcher instala (klyn-desktop.exe e klyn-helper.exe na raiz) e o feed.json
+# calculado a partir dele. Com "publicar" ligado (só disparo manual), cria um pré-lançamento pacote-vX.Y.Z com os dois arquivos.
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar o zip e o feed num pré-lançamento do GitHub"
+        required: true
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "scripts/feed/**"
+      - "docs/distribution/**"
+      - ".github/workflows/desktop-package.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    name: Pacote zip (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Instalar toolchain fixada em rust-toolchain.toml
+        run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - name: Compilar o klyn-helper
+        run: cargo build --release -p klyn-helper
+      - name: Compilar o Klyn sem instalador
+        working-directory: apps/desktop
+        run: pnpm tauri build --no-bundle
+      - name: Montar o zip e o feed
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $zip = "dist/klyn-$v-windows-x64.zip"
+          Compress-Archive -Path target/release/klyn-desktop.exe, target/release/klyn-helper.exe -DestinationPath $zip
+          python scripts/feed/make_feed.py --version $v --min-launcher $v `
+            --news docs/distribution/news.json `
+            --target "windows-x86_64=$zip=klyn-desktop.exe" `
+            --base-url "https://github.com/Terra47/Klyn/releases/download/pacote-v$v" `
+            --out dist/feed.json
+          Get-Content dist/feed.json
+      - name: Publicar o pré-lançamento
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          gh release create "pacote-v$v" "dist/klyn-$v-windows-x64.zip" dist/feed.json `
+            --target "${{ github.sha }}" `
+            --prerelease `
+            --title "Pacote do launcher $v" `
+            --notes "Pacote zip que o Klyn Launcher instala, com o feed.json calculado a partir dele. Não é o instalador: para instalar à mão, use o Release com o setup."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klyn-pacote-zip-e-feed
+          path: dist/*
+          if-no-files-found: error

@@ -1,0 +1,8 @@
+[
+  {
+    "id": "2026-12-10-launcher",
+    "title": "Novo launcher do Klyn",
+    "date": "2026-12-10",
+    "body": "O launcher instala e atualiza o Klyn, confere o SHA-256 de cada pacote antes de trocar qualquer arquivo e abre sem pedir administrador. Sem conexão, ele abre o Klyn que já está instalado."
+  }
+]

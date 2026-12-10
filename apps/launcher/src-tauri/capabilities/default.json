@@ -3,5 +3,11 @@
   "identifier": "default",
   "description": "O launcher só chama os próprios comandos; a rede fica no lado Rust.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging"
+  ]
 }
