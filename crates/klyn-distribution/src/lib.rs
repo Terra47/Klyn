@@ -11,6 +11,8 @@ pub mod install;
 pub mod integration;
 pub mod integrity;
 pub mod paths;
+pub mod settings;
 pub mod state;
+pub mod uninstall;
 
 pub use error::DistError;

@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./styles.css";
 import { MARK_PATHS, mountDisk, type DiskPhase } from "./disk";
 import { playIntro, type Intro } from "./intro";
+import { mountSettings, type OpenBehavior } from "./settings";
 import {
   actionLabel,
   failureText,
@@ -45,6 +46,9 @@ interface Model {
   received: number;
   total: number;
   samples: { t: number; bytes: number }[];
+  openBehavior: OpenBehavior;
+  /** Segundos que faltam para abrir o Klyn sozinho; `null` quando não há contagem. */
+  auto: number | null;
 }
 
 const model: Model = {
@@ -56,6 +60,8 @@ const model: Model = {
   received: 0,
   total: 0,
   samples: [],
+  openBehavior: "stay",
+  auto: null,
 };
 
 function byId(id: string): HTMLElement {
@@ -190,6 +196,11 @@ function diskPhase(): DiskPhase {
 }
 
 function summaryFor(): { lead: string; text: string } {
+  if (model.auto !== null)
+    return {
+      lead: `Abrindo o Klyn em ${model.auto} s.`,
+      text: "O launcher fecha quando o Klyn abrir.",
+    };
   if (model.notice) return model.notice;
   const s = model.status;
   const first = currentNews()[0];
@@ -206,11 +217,11 @@ function summaryFor(): { lead: string; text: string } {
       return installedVersion()
         ? {
             lead: "Sem conexão.",
-            text: `O Klyn instalado abre normalmente.${when}`,
+            text: `O Klyn instalado abre normalmente. Novidades e atualizações precisam de internet.${when}`,
           }
         : {
             lead: "Sem conexão.",
-            text: "É preciso estar online para instalar o Klyn.",
+            text: "Para instalar o Klyn, o launcher precisa de conexão com a internet.",
           };
     }
     case "working":
@@ -299,6 +310,12 @@ function closeMenu(): void {
 function openMenu(anchor: HTMLElement): void {
   const online = model.mode === "idle" && model.status !== null;
   const items: [string, string, boolean, () => void][] = [
+    [
+      "Configurações",
+      "Atalhos, pasta, integridade e desinstalar",
+      model.mode !== "working",
+      () => settingsPanel.open(),
+    ],
     [
       "Verificar atualizações",
       "Consulta o feed de novo",
@@ -400,6 +417,13 @@ function actionsBlock(): HTMLElement[] {
 
   if (model.mode === "working") return [progressBlock()];
 
+  if (model.auto !== null) {
+    const now = button("Abrir agora", () => void launch(), "primary");
+    const stay = el("div", undefined, "links");
+    stay.append(button("Ficar no launcher", () => cancelAuto()));
+    return [now, stay];
+  }
+
   if (action) {
     const label =
       s && model.mode === "idle"
@@ -462,10 +486,16 @@ let notesKey = "";
 function renderNotes(): void {
   const news = currentNews().slice(0, 3);
   const root = byId("notes");
-  const key = `${news.map((n) => n.id + n.title).join("|")}|${model.status?.updateAvailable === true}|${model.mode === "loading"}`;
+  const key = `${news.map((n) => n.id + n.title).join("|")}|${model.status?.updateAvailable === true}|${model.mode === "loading"}|${model.mode === "offline"}`;
   if (key === notesKey) return;
   notesKey = key;
   const nodes: HTMLElement[] = [el("div", "O que mudou", "label heading")];
+  if (model.mode === "offline") {
+    const when = model.local?.cache
+      ? `Notas da última consulta, em ${formatCheckedAt(model.local.cache.checkedAt)}.`
+      : "As novidades dependem de conexão.";
+    nodes.push(el("p", when, "caption"));
+  }
   if (news.length === 0) {
     nodes.push(
       el(
@@ -504,9 +534,11 @@ function renderFoot(): void {
   const plat = platformName(platformKey());
   const nodes: HTMLElement[] = [];
   if (plat) {
-    const p = el("span");
-    p.append(el("b", plat));
-    nodes.push(p);
+    const chip = button(plat, () => void openFolder(), "chip");
+    const dir = model.local?.installDir;
+    chip.dataset.tip = `${plat} (${platformKey()})${dir ? `\nPasta: ${dir}` : ""}\nClique para abrir a pasta`;
+    chip.setAttribute("aria-label", `${plat}. Abrir a pasta de instalação`);
+    nodes.push(chip);
   }
   nodes.push(el("span", "Estável"));
   if (s?.packageBytes) nodes.push(el("span", formatMb(s.packageBytes)));
@@ -532,7 +564,17 @@ function setLights(): void {
     phase === "update" ? "rotate(-9deg) translateX(40px)" : "none";
 }
 
+function renderNet(): void {
+  const net = byId("net");
+  const off = model.mode === "offline";
+  net.classList.toggle("on", off);
+  net.textContent = off
+    ? "Offline. O launcher não consegue buscar nem baixar atualizações agora."
+    : "";
+}
+
 function render(): void {
+  renderNet();
   renderLeft();
   renderNotes();
   renderFoot();
@@ -546,6 +588,7 @@ async function launch(): Promise<void> {
     await invoke("launch_app");
     await getCurrentWindow().close();
   } catch (e) {
+    clearAuto();
     model.notice = {
       lead: "Não foi possível abrir.",
       text: toCmdError(e).message,
@@ -687,6 +730,10 @@ async function boot(): Promise<void> {
   model.status = null;
   render();
   model.local = await invoke<LocalStatus>("local_status").catch(() => null);
+  const saved = await invoke<{ openBehavior: OpenBehavior }>(
+    "get_settings",
+  ).catch(() => null);
+  model.openBehavior = saved?.openBehavior ?? "stay";
   try {
     model.status = await invoke<UpdateStatus>("check_update");
     model.mode = "idle";
@@ -703,6 +750,109 @@ async function boot(): Promise<void> {
     }
   }
   render();
+  startAutoIfWanted();
+}
+
+// ---- abrir o Klyn sozinho (preferência do usuário)
+let autoTimer = 0;
+/** A contagem acontece no máximo uma vez por abertura do launcher. */
+let autoUsed = false;
+
+function clearAuto(): void {
+  window.clearInterval(autoTimer);
+  model.auto = null;
+}
+
+function cancelAuto(): void {
+  clearAuto();
+  render();
+}
+
+function startAutoIfWanted(): void {
+  if (autoUsed || booting || model.auto !== null) return;
+  if (model.openBehavior !== "open-klyn" || model.mode !== "idle") return;
+  const s = model.status;
+  if (!s || primaryAction(s) !== "launch") return;
+  autoUsed = true;
+  model.auto = 3;
+  render();
+  autoTimer = window.setInterval(() => {
+    if (model.auto === null) return;
+    model.auto -= 1;
+    if (model.auto <= 0) {
+      window.clearInterval(autoTimer);
+      void launch();
+      return;
+    }
+    // Só o texto da contagem muda, para a animação de entrada não repetir a cada segundo.
+    const lead = document.querySelector(".summary strong");
+    if (lead) lead.textContent = `Abrindo o Klyn em ${model.auto} s.`;
+  }, 1000);
+}
+
+// ---- configurações
+const settingsPanel = mountSettings(byId("settings"), {
+  installed: () => installedVersion(),
+  installDir: () => model.local?.installDir ?? "",
+  platform: () => platformName(platformKey()),
+  behavior: () => model.openBehavior,
+  setBehavior: async (b) => {
+    const r = await invoke<{ openBehavior: OpenBehavior }>(
+      "set_open_behavior",
+      {
+        behavior: b,
+      },
+    );
+    model.openBehavior = r.openBehavior;
+  },
+  openFolder: async () => {
+    await invoke("open_install_dir");
+  },
+  createShortcuts: async () => {
+    await invoke("create_shortcuts");
+    return "";
+  },
+  verify: async () => {
+    const r = await invoke<{ result: string }>("verify_files");
+    return verificationText(r.result);
+  },
+  uninstall: async () => {
+    await invoke("uninstall_klyn");
+    settingsPanel.close();
+    await boot();
+    model.notice = {
+      lead: "Klyn desinstalado.",
+      text: "Os arquivos e os atalhos deste usuário foram removidos.",
+    };
+    render();
+  },
+  onClose: () => render(),
+});
+
+// ---- a luz e o disco acompanham o mouse de leve
+if (!reducedMotion) {
+  let tx = 0;
+  let ty = 0;
+  let cx = 0;
+  let cy = 0;
+  window.addEventListener("pointermove", (e) => {
+    tx = (e.clientX / window.innerWidth) * 2 - 1;
+    ty = (e.clientY / window.innerHeight) * 2 - 1;
+  });
+  document.addEventListener("pointerleave", () => {
+    tx = 0;
+    ty = 0;
+  });
+  const follow = (): void => {
+    cx += (tx - cx) * 0.07;
+    cy += (ty - cy) * 0.07;
+    if (Math.abs(tx - cx) > 0.0005 || Math.abs(ty - cy) > 0.0005) {
+      stage.style.setProperty("--mx", cx.toFixed(3));
+      stage.style.setProperty("--my", cy.toFixed(3));
+    }
+    requestAnimationFrame(follow);
+  };
+  follow();
 }
 
 document.addEventListener("click", (e) => {
@@ -723,6 +873,7 @@ if (reducedMotion) {
     booting = false;
     stage.classList.remove("booting");
     disk.set(diskPhase());
+    startAutoIfWanted();
   };
   const intro: Intro = playIntro(cover, reveal, booted);
   const skip = (): void => intro.skip();
