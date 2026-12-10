@@ -1,0 +1,58 @@
+name: Publicar o launcher (Windows)
+
+# Gera o instalador do Klyn Launcher a partir da main e o publica no Release permanente "launcher-latest",
+# com um nome de arquivo fixo, para o botão do README sempre baixar a versão mais recente.
+# Disparo manual. O instalador não é assinado (o projeto não usa certificado de assinatura) e instala só para o usuário atual.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Instalador e Release launcher-latest
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Instalar toolchain fixada em rust-toolchain.toml
+        run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - name: Gerar instalador
+        working-directory: apps/launcher
+        run: pnpm tauri build --bundles nsis --config src-tauri/tauri.installer.conf.json
+      - name: Conferir que o launcher não pede administrador
+        shell: pwsh
+        run: |
+          $bytes = [System.IO.File]::ReadAllBytes("target/release/klyn-launcher.exe")
+          $ascii = [System.Text.Encoding]::ASCII.GetString($bytes)
+          if ($ascii.Contains("requireAdministrator")) { throw "klyn-launcher.exe não pode pedir administrador" }
+      - name: Nome fixo e SHA-256
+        shell: pwsh
+        run: |
+          $src = Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item $src.FullName dist/Klyn-Launcher-setup.exe
+          $h = (Get-FileHash dist/Klyn-Launcher-setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  Klyn-Launcher-setup.exe" | Out-File -Encoding ascii dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt
+      - name: Publicar no Release launcher-latest
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "Instalador do Klyn Launcher. O launcher instala e atualiza o Klyn, confere o SHA-256 de cada pacote e abre sem pedir administrador. O arquivo não é assinado digitalmente, então o Windows pode mostrar o aviso do SmartScreen. Compare o SHA-256 com o de SHA256SUMS.txt."
+          gh release view launcher-latest 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload launcher-latest dist/Klyn-Launcher-setup.exe dist/SHA256SUMS.txt --clobber
+          } else {
+            gh release create launcher-latest dist/Klyn-Launcher-setup.exe dist/SHA256SUMS.txt --title "Klyn Launcher" --notes $notes --latest=false
+          }
