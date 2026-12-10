@@ -14,12 +14,6 @@ O Klyn é um monitor e mantenedor de sistema para Windows 10 e 11, instalado e a
 
 É gratuito, roda localmente e não exige conta. O código-fonte pode ser lido neste repositório.
 
-<p align="center">
-  <a href="docs/images/demo.mp4"><img src="docs/images/demo.gif" alt="O Klyn Launcher abrindo o Klyn e a navegação por Painel, Desempenho e Limpeza com prévia. Valores de exemplo." width="100%"></a>
-</p>
-
-<p align="center"><sub>Demonstração com valores de exemplo. <a href="docs/images/demo.mp4">Ver em vídeo</a>.</sub></p>
-
 [Baixar](#instalação) · [Capturas](#o-klyn-por-dentro) · [O que ele faz](#o-que-ele-faz) · [Como ele trabalha](#como-ele-trabalha) · [Segurança](#segurança-e-privacidade) · [Roadmap](#roadmap) · [FAQ](#perguntas-frequentes) · [Licença](#licença-e-créditos)
 
 <p align="center">
@@ -60,7 +54,7 @@ O Klyn Launcher é o programa pequeno que instala, atualiza e abre o Klyn. Ele r
 
 No Linux, o launcher já tem os caminhos e o atalho `.desktop`, mas o manifesto ainda não publica pacote do Klyn para Linux e o launcher não foi testado numa máquina Linux real.
 
-As imagens e o vídeo mostram a interface real com valores de exemplo. Os números variam de um computador para outro e não são medições.
+As imagens mostram a interface real com valores de exemplo. Os números variam de um computador para outro e não são medições.
 
 ### Painel
 
