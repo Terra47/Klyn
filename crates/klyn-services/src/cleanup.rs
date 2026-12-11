@@ -247,9 +247,9 @@ fn move_one(
         Err(e) => return failed(FailureKind::Other, format!("registro da quarentena: {e}")),
     };
     let name = path.rsplit(['\\', '/']).next().unwrap_or("item");
-    let stored = format!(
-        "{}\\{id}\\{name}",
-        quarantine_dir.trim_end_matches(['\\', '/'])
+    let stored = klyn_core::path::join(
+        &klyn_core::path::join(quarantine_dir, &id.to_string()),
+        name,
     );
     match fs.move_in(path, &stored) {
         Ok(moved) => match ledger.finish(id, &stored, moved.is_dir, moved.bytes) {

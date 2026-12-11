@@ -84,7 +84,7 @@ pub fn select(
                     continue;
                 }
             }
-            let path = format!("{base}\\{}", e.name);
+            let path = klyn_core::path::join(&base, &e.name);
             // Sem data conhecida não dá para provar que está parado: fica.
             let old_enough = newest_ms(scanner, &path, &e).is_some_and(|m| m < limit);
             if !old_enough {

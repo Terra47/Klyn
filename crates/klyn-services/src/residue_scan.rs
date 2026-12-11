@@ -68,7 +68,7 @@ pub fn find_residues(
             let Some(confidence) = classify(&e.name, age, &keys) else {
                 continue;
             };
-            let path = format!("{base}\\{}", e.name);
+            let path = klyn_core::path::join(&base, &e.name);
             let r = scan_usage(scanner, &path, cancel, &ScanProgress::default());
             out.push(Residue {
                 path,
@@ -133,7 +133,7 @@ pub fn find_app_residues(
             else {
                 continue;
             };
-            let path = format!("{base}\\{}", e.name);
+            let path = klyn_core::path::join(&base, &e.name);
             let r = scan_usage(scanner, &path, cancel, &ScanProgress::default());
             out.push(Residue {
                 age_days: age_days(e.modified_ms, now_ms),

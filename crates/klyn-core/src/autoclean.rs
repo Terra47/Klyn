@@ -10,10 +10,15 @@ pub const ALLOWED_CATEGORIES: &[&str] = &[
     "error_reports",
     "thumbnail_cache",
     "shader_cache",
+    "user_cache",
+    "trash",
     crate::cleanup::DOWNLOADS,
 ];
 /// Marcadas quando a pessoa liga a função pela primeira vez.
+#[cfg(windows)]
 pub const DEFAULT_CATEGORIES: &[&str] = &["user_temp", "crash_dumps", "error_reports"];
+#[cfg(not(windows))]
+pub const DEFAULT_CATEGORIES: &[&str] = &["user_cache", "trash"];
 /// Idades aceitas (dias sem modificação). Nada mais novo que isso é tocado.
 pub const MIN_AGE_CHOICES: &[u32] = &[1, 3, 7, 14, 30, 60, 90];
 pub const DEFAULT_MIN_AGE_DAYS: u32 = 7;
