@@ -1,0 +1,26 @@
+pkgbase = klyn-bin
+	pkgdesc = PC monitoring and maintenance with a preview before any change
+	pkgver = 0.11.0
+	pkgrel = 1
+	url = https://github.com/Terra47/Klyn
+	arch = x86_64
+	license = LicenseRef-PolyForm-Noncommercial-1.0.0
+	depends = webkit2gtk-4.1
+	depends = gtk3
+	depends = polkit
+	depends = glib2
+	depends = libsoup3
+	depends = gdk-pixbuf2
+	depends = cairo
+	depends = dbus
+	depends = hicolor-icon-theme
+	optdepends = power-profiles-daemon: performance profile for Focus Mode
+	optdepends = libayatana-appindicator: tray icon
+	provides = klyn
+	conflicts = klyn
+	options = !strip
+	options = !debug
+	source_x86_64 = klyn-0.11.0-linux-x86_64.tar.gz::https://github.com/Terra47/Klyn/releases/download/v0.11.0/klyn-0.11.0-linux-x86_64.tar.gz
+	sha256sums_x86_64 = 4a66f4f2100848ec53ca11e33a500189eab5ff7095aa702aa61bccf7d0e2812d
+
+pkgname = klyn-bin
