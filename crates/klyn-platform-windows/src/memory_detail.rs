@@ -222,7 +222,7 @@ impl MemoryDetailSource for WindowsMemoryDetail {
             available_bytes: pages(info.PhysicalAvailable),
             commit_total_bytes: pages(info.CommitTotal),
             commit_limit_bytes: pages(info.CommitLimit),
-            commit_peak_bytes: pages(info.CommitPeak),
+            commit_peak_bytes: Some(pages(info.CommitPeak)),
             system_cache_bytes: pages(info.SystemCache),
             kernel_paged_bytes: pages(info.KernelPaged),
             kernel_nonpaged_bytes: pages(info.KernelNonpaged),

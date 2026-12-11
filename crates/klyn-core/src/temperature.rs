@@ -22,6 +22,8 @@ pub enum SensorSource {
     OpenHardwareMonitor,
     /// Zona térmica do ACPI exposta pelo Windows (aproximada, nem sempre é o processador).
     AcpiThermalZone,
+    /// Sensores do kernel Linux (`/sys/class/hwmon`), lidos em modo usuário.
+    Hwmon,
 }
 
 impl SensorSource {
@@ -34,6 +36,7 @@ impl SensorSource {
             SensorSource::LibreHardwareMonitor => "libreHardwareMonitor",
             SensorSource::OpenHardwareMonitor => "openHardwareMonitor",
             SensorSource::AcpiThermalZone => "acpi",
+            SensorSource::Hwmon => "hwmon",
         }
     }
 }
@@ -75,6 +78,7 @@ impl SensorSource {
                 | SensorSource::HwInfo
                 | SensorSource::MsiAfterburner
                 | SensorSource::CoreTemp
+                | SensorSource::Hwmon
         )
     }
 }
@@ -166,6 +170,7 @@ fn cpu_source_rank(s: SensorSource) -> u8 {
         SensorSource::OpenHardwareMonitor => 4,
         SensorSource::AcpiThermalZone => 5,
         SensorSource::Nvml => 9,
+        SensorSource::Hwmon => 0,
     }
 }
 
@@ -178,6 +183,7 @@ fn gpu_source_rank(s: SensorSource) -> u8 {
         SensorSource::OpenHardwareMonitor => 4,
         SensorSource::CoreTemp => 9,
         SensorSource::AcpiThermalZone => 9,
+        SensorSource::Hwmon => 1,
     }
 }
 

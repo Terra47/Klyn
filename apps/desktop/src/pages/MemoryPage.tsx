@@ -200,7 +200,9 @@ export function MemoryPage() {
               <div className="h-full bg-text" style={{ width: `${commitPct ?? 0}%` }} />
             </div>
             <p className="mt-3 max-w-2xl text-sm text-muted">
-              {t("memory.commitWhy", { peak: fmt(detail.commitPeakBytes, locale) })}
+              {detail.commitPeakBytes == null
+                ? t("memory.commitWhyNoPeak")
+                : t("memory.commitWhy", { peak: fmt(detail.commitPeakBytes, locale) })}
             </p>
           </Section>
 

@@ -57,7 +57,12 @@ pub fn battery_source() -> Box<dyn klyn_platform::BatterySource> {
     Box::new(klyn_platform_windows::WindowsBattery)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn battery_source() -> Box<dyn klyn_platform::BatterySource> {
+    Box::new(klyn_platform_linux::LinuxBattery)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn battery_source() -> Box<dyn klyn_platform::BatterySource> {
     Box::new(Unsupported)
 }
@@ -95,7 +100,12 @@ pub fn disk_health_source() -> Box<dyn klyn_platform::DiskHealthSource> {
     Box::new(klyn_platform_windows::WindowsDiskHealth)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn disk_health_source() -> Box<dyn klyn_platform::DiskHealthSource> {
+    Box::new(klyn_platform_linux::LinuxDiskHealth)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn disk_health_source() -> Box<dyn klyn_platform::DiskHealthSource> {
     Box::new(Unsupported)
 }
@@ -118,7 +128,14 @@ pub fn hardware_source() -> &'static dyn klyn_platform::HardwareSource {
     SOURCE.get_or_init(klyn_platform_windows::WindowsHardware::default)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn hardware_source() -> &'static dyn klyn_platform::HardwareSource {
+    static SOURCE: std::sync::OnceLock<klyn_platform_linux::LinuxHardware> =
+        std::sync::OnceLock::new();
+    SOURCE.get_or_init(klyn_platform_linux::LinuxHardware::default)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn hardware_source() -> &'static dyn klyn_platform::HardwareSource {
     &Unsupported
 }
@@ -137,7 +154,12 @@ pub fn gpu_source() -> Box<dyn GpuSource> {
     Box::new(klyn_platform_windows::WindowsGpu)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn gpu_source() -> Box<dyn GpuSource> {
+    Box::new(klyn_platform_linux::LinuxGpu)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn gpu_source() -> Box<dyn GpuSource> {
     Box::new(Unsupported)
 }
@@ -156,7 +178,12 @@ pub fn memory_detail_source() -> Box<dyn MemoryDetailSource> {
     Box::new(klyn_platform_windows::WindowsMemoryDetail)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn memory_detail_source() -> Box<dyn MemoryDetailSource> {
+    Box::new(klyn_platform_linux::LinuxMemoryDetail::default())
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn memory_detail_source() -> Box<dyn MemoryDetailSource> {
     Box::new(Unsupported)
 }
@@ -447,7 +474,12 @@ pub fn temperature_source() -> Option<Box<dyn klyn_platform::TemperatureSource>>
     Some(Box::new(klyn_platform_windows::WindowsTemperature))
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn temperature_source() -> Option<Box<dyn klyn_platform::TemperatureSource>> {
+    Some(Box::new(klyn_platform_linux::LinuxTemperature))
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn temperature_source() -> Option<Box<dyn klyn_platform::TemperatureSource>> {
     None
 }

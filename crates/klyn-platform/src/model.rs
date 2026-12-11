@@ -25,7 +25,7 @@ pub struct MemoryDetail {
     pub available_bytes: u64,
     pub commit_total_bytes: u64,
     pub commit_limit_bytes: u64,
-    pub commit_peak_bytes: u64,
+    pub commit_peak_bytes: Option<u64>,
     /// Cache do sistema (arquivos em cache), como o sistema reporta.
     pub system_cache_bytes: u64,
     pub kernel_paged_bytes: u64,
