@@ -137,6 +137,7 @@ mod tests {
         assert_eq!(rate(30, 10, 2.0), None);
     }
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn first_read_is_measuring_then_rates() {
         let r = LinuxIoRates::new().expect("new");
