@@ -250,7 +250,7 @@ async fn stream_cpu(
 
 /// A leitura de GPU espera 300 ms entre duas coletas; por isso roda a cada N amostras,
 /// fora do laço principal, e o último valor lido é reaproveitado.
-const GPU_EVERY: u32 = 3;
+const GPU_EVERY: u32 = 5;
 
 fn now_ms() -> f64 {
     std::time::SystemTime::now()
@@ -394,7 +394,9 @@ async fn stream_snapshot(
         };
         tokio::time::sleep(interval).await;
 
-        if tick.is_multiple_of(GPU_EVERY) {
+        // Escondido, a GPU não é lida (é a leitura mais cara); fica o último valor, e a primeira
+        // leitura sempre acontece.
+        if gpu.is_none() || (tick.is_multiple_of(GPU_EVERY) && visible.load(Ordering::Relaxed)) {
             let read = tauri::async_runtime::spawn_blocking(|| platform::gpu_source().gpu_usage())
                 .await
                 .map_err(|e| e.to_string())?;

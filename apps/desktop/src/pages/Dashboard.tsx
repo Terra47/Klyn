@@ -33,7 +33,9 @@ function useRecentActivity() {
       }
     };
     void load();
-    const timer = window.setInterval(() => void load(), 30_000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 30_000);
     return () => {
       alive = false;
       window.clearInterval(timer);

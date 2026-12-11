@@ -16,11 +16,13 @@ export function useLiveSeconds(reading: number | null): number | null {
 
   useEffect(() => {
     const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
       const b = base.current;
       if (!b) return;
-      const candidate = b.value + (performance.now() - b.at) / 1000;
+      // Mostra só segundos inteiros: sem mudança de número, não há novo desenho.
+      const candidate = Math.floor(b.value + (performance.now() - b.at) / 1000);
       setShown((prev) => (prev === null ? candidate : Math.max(prev, candidate)));
-    }, 250);
+    }, 500);
     return () => window.clearInterval(id);
   }, []);
 
