@@ -58,8 +58,8 @@ jobs:
         run: |
           deb=$(ls target/release/bundle/deb/*.deb)
           dpkg-deb -c "$deb" | tee /tmp/deb-list.txt
-          grep -q ' ./usr/bin/klyn-desktop$' /tmp/deb-list.txt
-          grep -q ' ./usr/bin/klyn-helper$' /tmp/deb-list.txt
+          grep -Eq ' (\./)?usr/bin/klyn-desktop$' /tmp/deb-list.txt
+          grep -Eq ' (\./)?usr/bin/klyn-helper$' /tmp/deb-list.txt
           grep -q 'polkit-1/actions/app.klyn.helper.policy$' /tmp/deb-list.txt
           dpkg-deb -I "$deb" | grep -i depends
       - name: Reunir os pacotes
