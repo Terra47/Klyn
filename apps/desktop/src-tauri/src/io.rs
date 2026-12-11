@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 use specta::Type;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 use std::sync::Mutex;
 use tauri::State;
 
@@ -23,14 +23,16 @@ pub struct IoRatesDto {
 
 #[cfg(windows)]
 type Source = klyn_platform_windows::WindowsIoRates;
+#[cfg(target_os = "linux")]
+type Source = klyn_platform_linux::LinuxIoRates;
 
 #[derive(Default)]
 pub struct IoState {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     source: Mutex<Option<Source>>,
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 fn read(state: &IoState) -> Result<IoRatesDto, String> {
     let mut g = state.source.lock().unwrap_or_else(|p| p.into_inner());
     if g.is_none() {
@@ -52,10 +54,10 @@ fn read(state: &IoState) -> Result<IoRatesDto, String> {
     })
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 fn read(state: &IoState) -> Result<IoRatesDto, String> {
     let _ = state;
-    Err("a leitura de disco e rede só existe no Windows por enquanto".into())
+    Err("a leitura de disco e rede não existe nesta plataforma".into())
 }
 
 /// Vazão de disco (leitura e escrita) e de rede (download e upload) agora.

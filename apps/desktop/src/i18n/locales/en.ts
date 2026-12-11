@@ -929,6 +929,8 @@ export const en: Messages = {
     commit: "Commit (promised memory)",
     commitWhy:
       "How much the system has already promised to programs, against the most it can deliver (RAM + page file). Peak since boot: {{peak}}. Near 100%, programs start failing when they ask for memory.",
+    commitWhyNoPeak:
+      "How much the system has already promised to programs, against the most it can deliver (RAM + swap). Near 100%, programs start failing when they ask for memory.",
     available: "Available",
     availableWhy: "Free + cached: what a program gets right away.",
     standby: "Cached (standby)",

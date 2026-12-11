@@ -935,7 +935,7 @@ export type MemoryDetailDto_Deserialize = {
 	availableBytes: number | null,
 	commitTotalBytes: number | null,
 	commitLimitBytes: number | null,
-	commitPeakBytes: number | null,
+	commitPeakBytes?: number | null,
 	systemCacheBytes: number | null,
 	kernelPagedBytes: number | null,
 	kernelNonpagedBytes: number | null,

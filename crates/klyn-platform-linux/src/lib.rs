@@ -1,14 +1,20 @@
-//! Adaptador Linux das portas de `klyn-platform`: métricas e processos lidos de `/proc`.
-//! Somente leitura, sem dependências externas. O que o sistema não informa vira
-//! `Unavailable`/`Denied`, nunca um número inventado.
-//!
-//! Volumes vêm do `df` do sistema (sem dependência nova). Ainda não implementado: temperaturas
-//! (hwmon), inicialização, serviços (systemd), aplicativos e elevação (polkit); esses pedem
-//! ampliar os modelos de `klyn-platform`, que hoje têm nomes e opções do Windows.
+//! Adaptador Linux das portas de `klyn-platform`. Somente leitura em modo usuário: `/proc`,
+//! `/sys` e, quando já instalados, programas do próprio sistema com caminho e argumentos fixos.
+//! O que o sistema não informa vira `Unavailable`/`Denied`, nunca um número inventado.
+//! Nenhum driver de kernel é usado nem carregado.
 
+pub mod iorates;
 pub mod parse;
 
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
+mod sysfs;
+#[cfg(target_os = "linux")]
+pub use iorates::{IoReading, LinuxIoRates};
+#[cfg(target_os = "linux")]
 pub use linux::{LinuxMetrics, LinuxProcesses};
+#[cfg(target_os = "linux")]
+pub use sysfs::{
+    LinuxBattery, LinuxDiskHealth, LinuxGpu, LinuxHardware, LinuxMemoryDetail, LinuxTemperature,
+};

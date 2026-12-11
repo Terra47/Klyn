@@ -943,6 +943,8 @@ export const ptBR = {
     commit: "Commit (memória prometida)",
     commitWhy:
       "Quanto o sistema já prometeu aos programas, contra o máximo que consegue cumprir (RAM + arquivo de paginação). Pico desde que ligou: {{peak}}. Perto de 100 %, programas começam a falhar ao pedir memória.",
+    commitWhyNoPeak:
+      "Quanto o sistema já prometeu aos programas, contra o máximo que consegue cumprir (RAM + swap). Perto de 100 %, programas começam a falhar ao pedir memória.",
     available: "Disponível",
     availableWhy: "Livre + em cache: o que um programa recebe na hora.",
     standby: "Em cache (standby)",

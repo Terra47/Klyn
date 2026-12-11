@@ -107,7 +107,9 @@ fn memory_detail_is_coherent() {
     assert!(d.physical_total_bytes > 0);
     assert!(d.available_bytes <= d.physical_total_bytes);
     assert!(d.commit_limit_bytes >= d.commit_total_bytes);
-    assert!(d.commit_peak_bytes >= d.commit_total_bytes);
+    assert!(d
+        .commit_peak_bytes
+        .is_some_and(|p| p >= d.commit_total_bytes));
     // Estrito: contadores que não funcionam aqui também não funcionam para a pessoa.
     // A mensagem mostra o motivo exato devolvido pelo Windows.
     eprintln!("detalhe de memória: {d:#?}");
