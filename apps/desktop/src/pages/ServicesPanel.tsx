@@ -8,6 +8,7 @@ import { Select } from "../components/ui/Select";
 import { SearchField } from "../components/ui/SearchField";
 import { useToast } from "../components/ui/Toast";
 import { groupSessionServices } from "../lib/serviceGroups";
+import { isLinux } from "../lib/platform";
 
 const MODES = ["automatic", "manual", "disabled"] as const;
 
@@ -80,7 +81,7 @@ export function ServicesPanel() {
   const confirm = () => {
     if (!pending) return;
     const { service, mode } = pending;
-    const wantsPoint = withRestorePoint;
+    const wantsPoint = withRestorePoint && !isLinux();
     void run(async () => {
       if (wantsPoint) {
         // O usuário pediu a rede de segurança: se o ponto não for criado, nada é alterado.
@@ -268,14 +269,16 @@ export function ServicesPanel() {
         cancelLabel={t("services.cancel")}
         onConfirm={confirm}
       >
-        <div className="mt-4">
-          <Checkbox
-            label={t("services.restorePointLabel")}
-            checked={withRestorePoint}
-            onCheckedChange={setWithRestorePoint}
-          />
-          <p className="mt-1 text-xs text-muted">{t("services.restorePointHelp")}</p>
-        </div>
+        {!isLinux() && (
+          <div className="mt-4">
+            <Checkbox
+              label={t("services.restorePointLabel")}
+              checked={withRestorePoint}
+              onCheckedChange={setWithRestorePoint}
+            />
+            <p className="mt-1 text-xs text-muted">{t("services.restorePointHelp")}</p>
+          </div>
+        )}
         <p className="mt-3 text-xs text-muted">
           {t("services.confirmDetail", {
             from: t(`services.mode.${pending?.service.startMode ?? "manual"}`),

@@ -19,6 +19,8 @@ pub mod elevation;
 #[cfg(target_os = "linux")]
 pub(crate) mod fs;
 #[cfg(target_os = "linux")]
+mod journal;
+#[cfg(target_os = "linux")]
 pub mod session;
 #[cfg(target_os = "linux")]
 mod systemd;
@@ -37,6 +39,8 @@ pub use elevation::LinuxElevation;
 pub use fs::{delete_path_safely, recycle_path_safely, LinuxScanner};
 #[cfg(target_os = "linux")]
 pub use iorates::{IoReading, LinuxIoRates};
+#[cfg(target_os = "linux")]
+pub use journal::LinuxJournal;
 #[cfg(target_os = "linux")]
 pub use linux::{LinuxMetrics, LinuxProcesses};
 #[cfg(target_os = "linux")]

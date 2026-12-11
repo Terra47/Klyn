@@ -775,6 +775,7 @@ export const en: Messages = {
       driver:
         "Looks like a driver or hardware software. Removing it can affect video, sound, network or device performance.",
       system: "Looks like a component other programs use. Removing it can stop them from opening.",
+      indexer: "File indexer in the background (search index), no window open.",
       xbox: "Part of the Xbox ecosystem. Removing it can affect games, sign-in and the Xbox Game Bar.",
     },
     noSize: "not reported",
@@ -1410,6 +1411,7 @@ export const en: Messages = {
       coreTemp: "Core Temp",
       libreHardwareMonitor: "LibreHardwareMonitor",
       openHardwareMonitor: "OpenHardwareMonitor",
+      hwmon: "Kernel sensors (hwmon)",
       acpi: "Windows thermal zone",
     },
   },

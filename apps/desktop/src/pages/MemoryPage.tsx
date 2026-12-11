@@ -15,6 +15,7 @@ import { useSmoothedValues } from "../lib/smooth";
 import { useEndProcess } from "../lib/useEndProcess";
 import { MemoryProcessTable } from "../components/MemoryProcessTable";
 import { useFocus } from "../lib/useFocus";
+import { isLinux } from "../lib/platform";
 import { ReliefPanel } from "./ReliefPanel";
 import { TrimPanel } from "./TrimPanel";
 
@@ -211,7 +212,7 @@ export function MemoryPage() {
           </Section>
 
           <Section title={t("trim.title")}>
-            <TrimPanel onDone={() => void reload.current()} />
+            {!isLinux() && <TrimPanel onDone={() => void reload.current()} />}
           </Section>
 
           <Section title={t("memory.detailsTitle")}>

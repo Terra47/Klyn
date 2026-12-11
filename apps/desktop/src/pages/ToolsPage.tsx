@@ -2,6 +2,7 @@ import { BatteryPanel } from "./BatteryPanel";
 import { BottleneckPanel } from "./BottleneckPanel";
 import { EventsPanel } from "./EventsPanel";
 import { HardwarePanel } from "./HardwarePanel";
+import { isLinux } from "../lib/platform";
 import { RepairPanel } from "./RepairPanel";
 import { ReportPanel } from "./ReportPanel";
 import { useTranslation } from "react-i18next";
@@ -17,7 +18,7 @@ export function ToolsPage() {
       <HardwarePanel />
       <BatteryPanel />
       <EventsPanel />
-      <RepairPanel />
+      {!isLinux() && <RepairPanel />}
       <ReportPanel />
     </section>
   );
