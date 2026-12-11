@@ -17,11 +17,12 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Dependências
-        run: pacman -Syu --noconfirm base-devel namcap git
+        run: pacman -Syu --noconfirm base-devel namcap git sudo
       - uses: actions/checkout@v4
       - name: Montar o pacote
         run: |
           useradd -m builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
           cp -r packaging/arch /tmp/pkg
           chown -R builder /tmp/pkg
           cd /tmp/pkg
