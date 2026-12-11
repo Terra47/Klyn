@@ -13,13 +13,25 @@ Estrutura preparada para o modelo "launcher primeiro": um programa pequeno insta
 
 - Somente `klyn-distribution` declara bibliotecas de rede (`scripts/check_architecture.py` falha caso contrário), e o aplicativo principal não alcança nenhuma delas.
 - O endereço do feed é fixo no launcher (`raw.githubusercontent.com/Terra47/Klyn/main/feed.json`). Só HTTPS é aceito, inclusive em redirecionamentos.
-- A pasta de instalação é `%LocalAppData%\Klyn` (`versions\<versão>\` e `current.txt`). Não exige administrador.
+- A pasta de instalação é `%LocalAppData%\Klyn` no Windows e `$XDG_DATA_HOME/klyn` (`~/.local/share/klyn`) no Linux. Não exige administrador nem `sudo`.
 - A extração recusa caminhos absolutos, `..`, unidade, barra invertida e ligações simbólicas, e limita número de arquivos e tamanho descompactado.
-- O pacote esperado é um ZIP com `klyn-desktop.exe` na raiz.
+- O pacote esperado é um ZIP com o executável na raiz: `klyn-desktop.exe` no Windows e `klyn-desktop` no Linux.
 
 ## Estado
 
-O `feed.json` real ainda não existe: depende de publicar o primeiro pacote ZIP (hoje as versões saem como instalador NSIS). Ao publicá-lo, calcular o SHA-256 e o tamanho do arquivo de verdade e preencher o feed.
+O `feed.json` da raiz é gerado por `scripts/feed/make_feed.py` a partir dos pacotes ZIP (tamanho e SHA-256 calculados do arquivo real). O workflow `desktop-package.yml` monta os ZIP de Windows e de Linux e o feed com uma entrada por plataforma (`windows-x86_64` e `linux-x86_64`).
+
+## Linux
+
+| Peça | Arquivos |
+| --- | --- |
+| Pacote do launcher (ZIP) | `desktop-package.yml`, job `zip-linux`: só `klyn-desktop`. Instalação na pasta do usuário, sem o auxiliar de administrador. |
+| Launcher (AppImage) | `launcher-linux.yml` e `apps/launcher/src-tauri/tauri.linux.conf.json`. |
+| .deb, .rpm, AppImage e tar.gz do Klyn | `linux-packages.yml`, `apps/desktop/src-tauri/tauri.linux.conf.json` e `packaging/linux/`. Incluem o `klyn-helper` em `/usr/bin` e a ação do polkit `app.klyn.helper.run`. |
+| AUR e Flatpak | `packaging/arch/PKGBUILD` e `packaging/flatpak/`. `scripts/linux/atualizar-pacotes.sh` preenche versão e hash no Release. |
+| Teste de instalação | `scripts/linux/testar-instalacao.sh`, executado em contêineres de Ubuntu, Debian, Fedora, openSUSE e Arch pelo `linux-packages.yml`. |
+
+Operações de administrador (limpar caches do sistema, alterar serviços, remover pacotes) só funcionam quando o `klyn-helper` e todas as pastas acima dele pertencem ao root. Por isso ficam desativadas na instalação do launcher, no AppImage e no Flatpak, e o Klyn informa o motivo na tela.
 
 ## Nomes de scripts e workflows
 
@@ -27,4 +39,4 @@ O `feed.json` real ainda não existe: depende de publicar o primeiro pacote ZIP 
 | --- | --- |
 | Compartilhado | `.github/workflows/ci.yml`, `scripts/check_architecture.py` |
 | Aplicativo principal | `.github/workflows/desktop-installer.yml`, `.github/workflows/desktop-release.yml`, `scripts/desktop/` |
-| Launcher | Previsto `launcher-*.yml` e `scripts/launcher/`; ainda não há build de distribuição do launcher, só a checagem dele no `ci.yml`. |
+| Launcher | `.github/workflows/launcher-installer.yml`, `launcher-release.yml` (Windows) e `launcher-linux.yml` (Linux). |

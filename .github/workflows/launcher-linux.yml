@@ -1,0 +1,76 @@
+name: Launcher do Klyn para Linux (AppImage)
+
+# Gera o AppImage do Klyn Launcher, abre numa tela virtual para provar que inicia e, só com
+# "publicar" ligado (disparo manual), o envia ao Release permanente launcher-latest com nome fixo.
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Enviar o AppImage ao Release launcher-latest"
+        required: true
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "apps/launcher/**"
+      - "crates/klyn-distribution/**"
+      - ".github/workflows/launcher-linux.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  appimage:
+    name: AppImage do launcher
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Instalar toolchain fixada em rust-toolchain.toml
+        run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - name: Dependências do sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libssl-dev patchelf xvfb
+      - name: Gerar o AppImage
+        working-directory: apps/launcher
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "1"
+        run: pnpm tauri build --bundles appimage
+      - name: Nome fixo e SHA-256
+        run: |
+          mkdir -p dist
+          cp target/release/bundle/appimage/*.AppImage dist/Klyn-Launcher-x86_64.AppImage
+          chmod +x dist/Klyn-Launcher-x86_64.AppImage
+          ( cd dist && sha256sum Klyn-Launcher-x86_64.AppImage > SHA256SUMS-linux.txt && cat SHA256SUMS-linux.txt )
+      - name: Abrir numa tela virtual
+        run: |
+          APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a sh -c 'dist/Klyn-Launcher-x86_64.AppImage & pid=$!; sleep 12; kill -0 $pid && echo "o launcher continua aberto"; status=$?; kill $pid 2>/dev/null; exit $status'
+      - name: Publicar no Release launcher-latest
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Instalador do Klyn Launcher. O launcher instala e atualiza o Klyn, confere o SHA-256 de cada pacote e abre sem pedir administrador. Compare o SHA-256 com o de SHA256SUMS.txt (Windows) ou SHA256SUMS-linux.txt (Linux)."
+          if gh release view launcher-latest >/dev/null 2>&1; then
+            gh release upload launcher-latest dist/Klyn-Launcher-x86_64.AppImage dist/SHA256SUMS-linux.txt --clobber
+          else
+            gh release create launcher-latest dist/Klyn-Launcher-x86_64.AppImage dist/SHA256SUMS-linux.txt --title "Klyn Launcher" --notes "$notes" --latest=false
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klyn-launcher-appimage
+          path: |
+            dist/Klyn-Launcher-x86_64.AppImage
+            dist/SHA256SUMS-linux.txt
+          if-no-files-found: error
