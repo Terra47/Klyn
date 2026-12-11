@@ -7,13 +7,19 @@ pub mod iorates;
 pub mod parse;
 
 #[cfg(target_os = "linux")]
+pub mod admin;
+#[cfg(target_os = "linux")]
 mod apps;
 #[cfg(target_os = "linux")]
 mod autostart;
 #[cfg(target_os = "linux")]
 mod cmd;
 #[cfg(target_os = "linux")]
-mod fs;
+pub mod elevation;
+#[cfg(target_os = "linux")]
+pub(crate) mod fs;
+#[cfg(target_os = "linux")]
+pub mod session;
 #[cfg(target_os = "linux")]
 mod systemd;
 
@@ -25,6 +31,8 @@ mod sysfs;
 pub use apps::LinuxApps;
 #[cfg(target_os = "linux")]
 pub use autostart::{set_startup_enabled, LinuxStartup};
+#[cfg(target_os = "linux")]
+pub use elevation::LinuxElevation;
 #[cfg(target_os = "linux")]
 pub use fs::{delete_path_safely, recycle_path_safely, LinuxScanner};
 #[cfg(target_os = "linux")]

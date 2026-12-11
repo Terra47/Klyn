@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 klyn-core = { path = "../klyn-core" }
 klyn-platform = { path = "../klyn-platform" }
+klyn-elevation = { path = "../klyn-elevation" }
 
 [dev-dependencies]
 tempfile = "3.27.0"

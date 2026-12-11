@@ -104,6 +104,35 @@ const PROTECTED_APP_MARKERS: &[&str] = &[
 ];
 
 const PROTECTED_SERVICES: &[&str] = &[
+    // Linux (systemd). Todo `systemd-*` e `getty@*` também é protegido por prefixo.
+    "dbus",
+    "dbus-broker",
+    "polkit",
+    "networkmanager",
+    "wpa_supplicant",
+    "gdm",
+    "gdm3",
+    "sddm",
+    "lightdm",
+    "accounts-daemon",
+    "udisks2",
+    "upower",
+    "apparmor",
+    "ufw",
+    "firewalld",
+    "auditd",
+    "rsyslog",
+    "cron",
+    "crond",
+    "ssh",
+    "sshd",
+    "snapd",
+    "packagekit",
+    "user@",
+    "polkitd",
+    "multipathd",
+    "lvm2-monitor",
+    "irqbalance",
     "rpcss",
     "rpceptmapper",
     "dcomlaunch",
@@ -171,6 +200,44 @@ const CRITICAL_PROCESSES: &[&str] = &[
     "ctfmon.exe",
     "klyn-desktop.exe",
     "klyn-helper.exe",
+    // Linux (nomes de `comm`, até 15 caracteres).
+    "systemd",
+    "init",
+    "kthreadd",
+    "dbus-daemon",
+    "dbus-broker",
+    "dbus-broker-lau",
+    "xorg",
+    "xwayland",
+    "gnome-shell",
+    "gnome-session-b",
+    "plasmashell",
+    "kwin_x11",
+    "kwin_wayland",
+    "mutter",
+    "xfwm4",
+    "xfce4-session",
+    "cinnamon",
+    "sddm",
+    "gdm",
+    "gdm3",
+    "lightdm",
+    "pipewire",
+    "wireplumber",
+    "pulseaudio",
+    "polkitd",
+    "networkmanager",
+    "wpa_supplicant",
+    "sshd",
+    "systemd-journal",
+    "systemd-logind",
+    "systemd-udevd",
+    "systemd-resolve",
+    "udevd",
+    "agetty",
+    "login",
+    "klyn-desktop",
+    "klyn-helper",
 ];
 
 /// Programas de usuário que moram dentro da pasta do Windows e podem ser encerrados sem risco.
@@ -187,6 +254,9 @@ const USER_APPS_IN_WINDOWS_DIR: &[&str] = &[
 /// (System32, SysWOW64, WinSxS, SystemApps, o próprio explorer.exe...) e o Microsoft Defender.
 /// Aceita `/` e `\` e ignora maiúsculas; qualquer letra de unidade.
 pub fn is_protected_image_path(path: &str) -> bool {
+    if path.trim().starts_with('/') {
+        return is_protected_posix_image(path.trim());
+    }
     let norm = path.trim().replace('/', "\\").to_lowercase();
     let norm = norm.trim_start_matches("\\\\?\\");
     let rest = match norm.split_once(":\\") {
@@ -262,6 +332,152 @@ fn check_posix_home(inner: &[&str]) -> Verdict {
         return Verdict::RequireStrongConfirmation(ConfirmReason::UserDataFolder);
     }
     Verdict::Allow
+}
+
+/// Linux: pacotes de que o sistema depende (base, kernel, gerenciadores, sessão gráfica, rede) e
+/// os metapacotes que arrastam o ambiente inteiro. Só vale para pacotes da distribuição.
+fn is_protected_linux_package(app_id: &str, package: &str) -> bool {
+    const EXACT: &[&str] = &[
+        "systemd",
+        "udev",
+        "dbus",
+        "dbus-broker",
+        "dbus-daemon",
+        "polkit",
+        "policykit-1",
+        "polkitd",
+        "apt",
+        "dpkg",
+        "rpm",
+        "dnf",
+        "yum",
+        "zypper",
+        "pacman",
+        "glibc",
+        "libc6",
+        "bash",
+        "coreutils",
+        "util-linux",
+        "sudo",
+        "grub",
+        "grub2",
+        "shim",
+        "shim-signed",
+        "networkmanager",
+        "network-manager",
+        "wpa_supplicant",
+        "wpasupplicant",
+        "xorg",
+        "xorg-server",
+        "xserver-xorg",
+        "xwayland",
+        "wayland",
+        "gdm",
+        "gdm3",
+        "sddm",
+        "lightdm",
+        "gnome-shell",
+        "gnome-session",
+        "gnome-control-center",
+        "plasma-desktop",
+        "plasma-workspace",
+        "kwin",
+        "pipewire",
+        "wireplumber",
+        "pulseaudio",
+        "mutter",
+        "cinnamon",
+        "xfce4-session",
+        "xfwm4",
+        "ubuntu-desktop",
+        "ubuntu-desktop-minimal",
+        "ubuntu-minimal",
+        "ubuntu-standard",
+        "kubuntu-desktop",
+        "xubuntu-desktop",
+        "lubuntu-desktop",
+        "ubuntu-mate-desktop",
+        "linuxmint-desktop",
+        "mint-meta-cinnamon",
+        "task-gnome-desktop",
+        "task-kde-desktop",
+        "plasma-meta",
+        "kde-plasma-desktop",
+        "base",
+        "base-files",
+        "filesystem",
+        "initramfs-tools",
+        "dracut",
+        "mkinitcpio",
+        "snapd",
+        "flatpak",
+        "klyn",
+    ];
+    const PREFIXES: &[&str] = &[
+        "linux-image",
+        "linux-headers",
+        "linux-modules",
+        "linux-firmware",
+        "kernel",
+        "libc",
+        "libsystemd",
+        "systemd-",
+        "grub-",
+        "grub2-",
+        "shim-",
+        "xserver-xorg",
+        "xorg-",
+        "network-manager",
+        "networkmanager-",
+        "linux-generic",
+        "linux-lts",
+        "linux-zen",
+    ];
+    // Flatpak e Snap isolam o próprio aplicativo; só as bases de execução são protegidas.
+    if app_id.starts_with("flatpak:") {
+        return package.starts_with("org.freedesktop.platform")
+            || package.starts_with("org.gnome.platform")
+            || package.starts_with("org.kde.platform");
+    }
+    if app_id.starts_with("snap:") {
+        return package == "snapd" || package == "bare" || package.starts_with("core");
+    }
+    let native = ["dpkg:", "rpm:", "pacman:"]
+        .iter()
+        .any(|p| app_id.starts_with(p));
+    native && (EXACT.contains(&package) || PREFIXES.iter().any(|p| package.starts_with(p)))
+}
+
+/// Linux: executáveis do sistema (serviços, sessão gráfica, utilitários de administração).
+fn is_protected_posix_image(path: &str) -> bool {
+    const PROTECTED_PREFIXES: &[&str] = &[
+        "/usr/sbin/",
+        "/sbin/",
+        "/usr/lib/systemd/",
+        "/lib/systemd/",
+        "/usr/libexec/",
+        "/usr/lib/polkit",
+        "/usr/lib/xorg/",
+        "/usr/lib/udev/",
+        "/usr/lib/NetworkManager/",
+        "/usr/bin/Xorg",
+        "/usr/bin/Xwayland",
+        "/usr/bin/dbus-",
+        "/usr/bin/gnome-shell",
+        "/usr/bin/plasmashell",
+        "/usr/bin/pipewire",
+        "/usr/bin/wireplumber",
+        "/usr/bin/gnome-session",
+        "/usr/bin/sddm",
+        "/usr/bin/polkit",
+        "/usr/bin/klyn-",
+    ];
+    PROTECTED_PREFIXES.iter().any(|p| path.starts_with(p))
+        // Rodando de uma árvore de sistema do Nix ou Snap base não é aplicativo do usuário.
+        || path.starts_with("/snap/core")
+        || path.starts_with("/proc/")
+        // O executável apagado ou substituído aparece como `... (deleted)`; na dúvida, protege.
+        || path.ends_with(" (deleted)")
 }
 
 impl Policy {
@@ -386,6 +602,7 @@ impl Policy {
                 ["tmp", _, ..] => Verdict::Allow,
                 ["cache", _, _, ..] => Verdict::Allow,
                 ["log", "journal", _, _, ..] => Verdict::Allow,
+                ["lib", "systemd", "coredump", _, ..] | ["crash", _, ..] => Verdict::Allow,
                 _ => Verdict::Deny(DenyReason::SystemDirectory),
             },
             "tmp" => match rest {
@@ -447,7 +664,11 @@ impl Policy {
     /// Desinstalar nunca é desfeito pelo Klyn: sempre exige confirmação reforçada, e
     /// componentes de que o sistema ou o próprio Klyn dependem são recusados.
     fn check_uninstall(&self, app_id: &str, display_name: &str) -> Verdict {
-        let well_formed = ["win32:", "msix:"].iter().any(|p| {
+        let well_formed = [
+            "win32:", "msix:", "dpkg:", "rpm:", "pacman:", "flatpak:", "snap:",
+        ]
+        .iter()
+        .any(|p| {
             app_id
                 .strip_prefix(p)
                 .is_some_and(|rest| !rest.trim().is_empty())
@@ -456,6 +677,10 @@ impl Policy {
             return Verdict::Deny(DenyReason::InvalidAppId);
         }
         let name = display_name.trim().to_lowercase();
+        let package = app_id.split_once(':').map_or("", |(_, p)| p).to_lowercase();
+        if is_protected_linux_package(app_id, &package) {
+            return Verdict::Deny(DenyReason::ProtectedApp);
+        }
         if name.is_empty() || PROTECTED_APP_MARKERS.iter().any(|m| name.contains(m)) {
             return Verdict::Deny(DenyReason::ProtectedApp);
         }
@@ -467,7 +692,14 @@ impl Policy {
         let name = name.trim().to_lowercase();
         // Serviços por usuário têm sufixo `_xxxxx`; comparamos pelo nome base.
         let base = name.split('_').next().unwrap_or(&name);
-        if PROTECTED_SERVICES.contains(&name.as_str()) || PROTECTED_SERVICES.contains(&base) {
+        // `getty@tty1` e `user@1000` são instâncias de um modelo; o nome do modelo é o que vale.
+        let template = name.split_once('@').map(|(t, _)| format!("{t}@"));
+        if PROTECTED_SERVICES.contains(&name.as_str())
+            || PROTECTED_SERVICES.contains(&base)
+            || name.starts_with("systemd-")
+            || name.starts_with("getty@")
+            || template.is_some_and(|t| PROTECTED_SERVICES.contains(&t.as_str()))
+        {
             Verdict::Deny(DenyReason::ProtectedService)
         } else {
             // Qualquer serviço fora da lista de protegidos é "desconhecido" para o Klyn.
@@ -950,5 +1182,84 @@ mod tests {
             assert_eq!(v("/run/media/ana/USB/x"), Verdict::Allow);
             assert!(matches!(v("/run/media/ana/USB"), Verdict::Deny(_)));
         }
+    }
+
+    #[test]
+    fn linux_services_packages_and_processes_are_protected() {
+        let p = policy();
+        for name in [
+            "systemd-logind",
+            "dbus",
+            "getty@tty1",
+            "NetworkManager",
+            "sshd",
+            "user@1000",
+            "gdm3",
+        ] {
+            assert_eq!(
+                p.check(&Operation::SetServiceStartMode {
+                    name: name.into(),
+                    mode: ServiceStartMode::Disabled
+                }),
+                Verdict::Deny(DenyReason::ProtectedService),
+                "{name}"
+            );
+        }
+        assert_eq!(
+            p.check(&Operation::SetServiceStartMode {
+                name: "cups".into(),
+                mode: ServiceStartMode::Manual
+            }),
+            Verdict::RequireStrongConfirmation(ConfirmReason::UnknownService)
+        );
+        for (id, name) in [
+            ("dpkg:systemd", "systemd"),
+            ("dpkg:linux-image-6.1.0", "x"),
+            ("pacman:xorg-server", "X"),
+            ("rpm:glibc", "g"),
+            ("dpkg:ubuntu-desktop", "u"),
+            ("flatpak:org.freedesktop.Platform.GL.default", "GL"),
+        ] {
+            assert_eq!(
+                p.check(&Operation::UninstallApp {
+                    app_id: id.into(),
+                    display_name: name.into()
+                }),
+                Verdict::Deny(DenyReason::ProtectedApp),
+                "{id}"
+            );
+        }
+        assert_eq!(
+            p.check(&Operation::UninstallApp {
+                app_id: "dpkg:vlc".into(),
+                display_name: "VLC".into()
+            }),
+            Verdict::RequireStrongConfirmation(ConfirmReason::UninstallApp)
+        );
+        assert_eq!(
+            p.check(&Operation::UninstallApp {
+                app_id: "snap:spotify".into(),
+                display_name: "Spotify".into()
+            }),
+            Verdict::RequireStrongConfirmation(ConfirmReason::UninstallApp)
+        );
+        assert_eq!(
+            p.check(&Operation::UninstallApp {
+                app_id: "tipo:x".into(),
+                display_name: "x".into()
+            }),
+            Verdict::Deny(DenyReason::InvalidAppId)
+        );
+        assert!(matches!(
+            p.check(&Operation::EndProcess {
+                pid: 10,
+                image_name: "systemd".into()
+            }),
+            Verdict::Deny(DenyReason::CriticalProcess)
+        ));
+        assert!(is_protected_image_path("/usr/sbin/cron"));
+        assert!(is_protected_image_path("/usr/lib/systemd/systemd-journald"));
+        assert!(!is_protected_image_path("/usr/bin/firefox"));
+        assert!(!is_protected_image_path("/home/ana/app/run"));
     }
 }
