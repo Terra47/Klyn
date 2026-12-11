@@ -1,6 +1,9 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { isLinux } from "../lib/platform";
 import { en } from "./locales/en";
+import { linuxEn } from "./locales/linux.en";
+import { linuxPtBR } from "./locales/linux.pt-BR";
 import { ptBR } from "./locales/pt-BR";
 
 export const LANGUAGES = ["pt-BR", "en"] as const;
@@ -29,8 +32,27 @@ export function setLanguage(language: Language): void {
   void i18n.changeLanguage(language);
 }
 
+type Tree = { [key: string]: string | Tree };
+
+/** Une `over` sobre `base` sem alterar nenhum dos dois; chaves de `over` vencem. */
+export function mergeMessages(base: Tree, over: Tree): Tree {
+  const out: Tree = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    const current = out[key];
+    out[key] =
+      typeof value === "object" && typeof current === "object"
+        ? mergeMessages(current, value)
+        : value;
+  }
+  return out;
+}
+
+const linux = isLinux();
+const ptMessages = linux ? mergeMessages(ptBR as Tree, linuxPtBR) : ptBR;
+const enMessages = linux ? mergeMessages(en as unknown as Tree, linuxEn) : en;
+
 void i18n.use(initReactI18next).init({
-  resources: { "pt-BR": { translation: ptBR }, en: { translation: en } },
+  resources: { "pt-BR": { translation: ptMessages }, en: { translation: enMessages } },
   lng: initialLanguage(),
   fallbackLng: "pt-BR",
   interpolation: { escapeValue: false },

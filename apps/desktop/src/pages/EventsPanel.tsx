@@ -70,7 +70,7 @@ export function EventsPanel() {
                   <li>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="text-sm font-medium">
-                        {g.provider} · {g.eventId}
+                        {g.eventId === 0 ? g.provider : `${g.provider} · ${g.eventId}`}
                       </span>
                       <span className="rounded border border-border px-1.5 py-0.5 text-xs">
                         {g.critical ? t("events.critical") : t("events.errorLevel")}

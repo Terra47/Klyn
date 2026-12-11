@@ -785,6 +785,7 @@ export const ptBR = {
         "Parece um driver ou software de equipamento. Remover pode afetar vídeo, som, rede ou o desempenho do equipamento.",
       system:
         "Parece um componente que outros programas usam. Remover pode impedir que eles abram.",
+      indexer: "Indexador de arquivos em segundo plano (índice de busca), sem janela aberta.",
       xbox: "Faz parte do ecossistema Xbox. Remover pode afetar jogos, entrada na conta e a Xbox Game Bar.",
     },
     noSize: "não informado",
@@ -1428,6 +1429,7 @@ export const ptBR = {
       coreTemp: "Core Temp",
       libreHardwareMonitor: "LibreHardwareMonitor",
       openHardwareMonitor: "OpenHardwareMonitor",
+      hwmon: "Sensores do kernel (hwmon)",
       acpi: "zona térmica do Windows",
     },
   },

@@ -707,7 +707,7 @@ impl Policy {
         }
     }
 
-    fn check_process(&self, pid: u32, image_name: &str) -> Verdict {
+    pub(crate) fn check_process(&self, pid: u32, image_name: &str) -> Verdict {
         if pid == self.ctx.own_pid {
             return Verdict::Deny(DenyReason::OwnProcess);
         }

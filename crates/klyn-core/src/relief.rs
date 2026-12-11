@@ -9,7 +9,7 @@
 //!   tem janela (a pessoa usa o navegador agora);
 //! - a decisão final é do usuário: aqui só nasce a lista, nada é encerrado.
 
-use crate::policy::Policy;
+use crate::policy::{Policy, Verdict};
 use std::collections::HashSet;
 
 /// Um processo como a regra o enxerga.
@@ -35,6 +35,8 @@ pub enum Reason {
     SkypeBackground,
     /// Microsoft Edge só em segundo plano (nenhuma janela dele está aberta).
     EdgeBackground,
+    /// Indexador de arquivos da área de trabalho (Tracker, LocalSearch ou Baloo), sem janela.
+    FileIndexer,
 }
 
 impl Reason {
@@ -45,6 +47,7 @@ impl Reason {
             Reason::PhoneLinkBackground => "phoneLink",
             Reason::SkypeBackground => "skype",
             Reason::EdgeBackground => "edge",
+            Reason::FileIndexer => "indexer",
         }
     }
 }
@@ -71,8 +74,26 @@ fn is_edge(path: &str) -> bool {
     base(path) == "msedge.exe" && path.contains("\\microsoft\\edge\\application\\")
 }
 
+/// Indexadores de arquivos que o ambiente gráfico (GNOME ou KDE) reinicia sozinho quando precisa.
+const LINUX_INDEXERS: &[&str] = &[
+    "tracker-miner-fs-3",
+    "tracker-extract-3",
+    "localsearch-3",
+    "localsearch-extractor-3",
+    "baloo_file",
+    "baloo_file_extractor",
+];
+
+fn is_linux_indexer(path: &str) -> bool {
+    // `norm` troca `/` por `\`: caminhos do Linux começam por `\usr\`.
+    path.starts_with("\\usr\\") && LINUX_INDEXERS.contains(&base(path))
+}
+
 fn classify(path: &str) -> Option<Reason> {
     let name = base(path);
+    if is_linux_indexer(path) {
+        return Some(Reason::FileIndexer);
+    }
     if is_edge(path) {
         return Some(Reason::EdgeBackground);
     }
@@ -115,11 +136,21 @@ pub fn suggest(procs: &[ProcView], windowed: &HashSet<u32>, policy: &Policy) -> 
         .iter()
         .filter_map(|p| {
             let path = p.path.as_deref()?;
-            if windowed.contains(&p.pid) || policy.is_protected_process(p.pid, &p.name, Some(path))
-            {
+            if windowed.contains(&p.pid) {
                 return None;
             }
-            let reason = classify(&norm(path))?;
+            let normalized = norm(path);
+            // Os indexadores ficam em /usr/libexec, pasta protegida em bloco pela política; só
+            // eles (nome exato) escapam disso, e ainda passam pela regra de processos críticos.
+            let protected = if is_linux_indexer(&normalized) {
+                matches!(policy.check_process(p.pid, &p.name), Verdict::Deny(_))
+            } else {
+                policy.is_protected_process(p.pid, &p.name, Some(path))
+            };
+            if protected {
+                return None;
+            }
+            let reason = classify(&normalized)?;
             if reason == Reason::EdgeBackground && edge_in_use {
                 return None;
             }
@@ -160,6 +191,25 @@ mod tests {
     const EDGE: &str = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe";
     const XBOX: &str =
         r"C:\Program Files\WindowsApps\Microsoft.GamingApp_2.1_x64__8wekyb3d8bbwe\XboxPcApp.exe";
+
+    #[test]
+    fn linux_file_indexers_are_suggested_only_from_usr() {
+        let procs = [
+            p(
+                40,
+                "tracker-miner-fs-3",
+                "/usr/libexec/tracker-miner-fs-3",
+                150,
+            ),
+            p(41, "baloo_file", "/usr/bin/baloo_file", 60),
+            p(42, "tracker-miner-fs-3", "/home/ana/tracker-miner-fs-3", 60),
+            p(43, "firefox", "/usr/lib/firefox/firefox", 900),
+        ];
+        let out = suggest(&procs, &HashSet::new(), &policy());
+        let pids: Vec<u32> = out.iter().map(|c| c.pid).collect();
+        assert_eq!(pids, vec![40, 41]);
+        assert!(out.iter().all(|c| c.reason == Reason::FileIndexer));
+    }
 
     #[test]
     fn edge_in_background_is_suggested() {

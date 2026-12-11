@@ -10,6 +10,7 @@ import { INTRO_MODES, savedIntroMode, setIntroMode, type IntroMode } from "../li
 import { BackupPanel } from "./BackupPanel";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { isLinux } from "../lib/platform";
 
 const RETENTION_CODES = ["7d", "30d", "3m"] as const;
 
@@ -217,7 +218,7 @@ export function SettingsPage() {
 
       <BackgroundSetting />
 
-      <AdminSetting />
+      {!isLinux() && <AdminSetting />}
 
       <FocusPanel />
 

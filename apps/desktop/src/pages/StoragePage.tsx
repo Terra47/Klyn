@@ -20,6 +20,7 @@ import { PlanPreview } from "../components/ui/PlanPreview";
 import { useToast } from "../components/ui/Toast";
 import { CleanupItemsDialog } from "./CleanupItemsDialog";
 import { QuarantineList } from "./QuarantineList";
+import { isLinux } from "../lib/platform";
 import { ResiduesPanel } from "./ResiduesPanel";
 import { formatBytes, formatNumber, formatCount } from "../format";
 import { PageTitle } from "../components/ui/Page";
@@ -377,7 +378,7 @@ export function StoragePage() {
 
       {tab === "clean" && <AutoCleanPanel onChanged={() => setRefreshKey((k) => k + 1)} />}
 
-      {tab === "clean" && <ResiduesPanel />}
+      {tab === "clean" && !isLinux() && <ResiduesPanel />}
 
       {tab === "clean" && (
         <QuarantineList refreshKey={refreshKey} onChanged={() => setRefreshKey((k) => k + 1)} />

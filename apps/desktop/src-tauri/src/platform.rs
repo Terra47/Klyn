@@ -26,6 +26,7 @@ pub fn system_metrics() -> Result<Box<dyn SystemMetrics>, PlatformError> {
 }
 
 #[cfg(not(windows))]
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 struct Unsupported;
 
 #[cfg(not(windows))]
@@ -80,12 +81,17 @@ pub fn event_log_source() -> Box<dyn klyn_platform::EventLogSource> {
     Box::new(klyn_platform_windows::WindowsEventLog)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn event_log_source() -> Box<dyn klyn_platform::EventLogSource> {
+    Box::new(klyn_platform_linux::LinuxJournal)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn event_log_source() -> Box<dyn klyn_platform::EventLogSource> {
     Box::new(Unsupported)
 }
 
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "linux")))]
 impl klyn_platform::EventLogSource for Unsupported {
     fn critical_events(&self) -> Result<Vec<klyn_platform::model::EventRecord>, PlatformError> {
         Err(PlatformError::Unsupported(
@@ -568,9 +574,17 @@ pub fn visible_window_pids() -> Result<std::collections::HashSet<u32>, String> {
     klyn_platform_windows::visible_window_pids()
 }
 
+/// No Linux a lista fechada só tem serviços de indexação, que nunca têm janela.
 #[cfg(not(windows))]
 pub fn visible_window_pids() -> Result<std::collections::HashSet<u32>, String> {
-    Err("Liberar memória só existe no Windows".into())
+    #[cfg(target_os = "linux")]
+    {
+        Ok(std::collections::HashSet::new())
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        Err("Liberar memória não está disponível neste sistema".into())
+    }
 }
 
 /// Leitor de temperaturas (NVML, HWiNFO, LibreHardwareMonitor, zonas térmicas).

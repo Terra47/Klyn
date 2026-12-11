@@ -4,6 +4,7 @@ import { commands, type TemperatureDto, type TempReadingDto } from "../bindings"
 import { Button } from "../components/ui/Button";
 import { Disclosure, UnavailableNote } from "../components/ui/Page";
 import { useSmoothedValues } from "../lib/smooth";
+import { isLinux } from "../lib/platform";
 import { useTemperature } from "../lib/temperature";
 
 type Target = "cpu" | "gpu";
@@ -97,7 +98,7 @@ function Reading({
           title={t("temperature.unavailable", { target: label })}
           reason={t(`temperature.why.${target}`)}
         />
-        <SensorGuide target={target} failed={failed} />
+        {!isLinux() && <SensorGuide target={target} failed={failed} />}
       </div>
     );
   }
