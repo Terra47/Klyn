@@ -1,19 +1,19 @@
 # Maintainer: Terra47
-# Pacote binário do Klyn: usa o tar.gz do GitHub Releases (o mesmo da página de download).
 pkgname=klyn-bin
-pkgver=0.0.0
+pkgver=0.11.0
 pkgrel=1
-pkgdesc='Monitoramento e manutenção do PC, com prévia antes de qualquer mudança'
+pkgdesc='PC monitoring and maintenance with a preview before any change'
 arch=('x86_64')
 url='https://github.com/Terra47/Klyn'
-license=('custom:PolyForm-Noncommercial-1.0.0')
+license=('LicenseRef-PolyForm-Noncommercial-1.0.0')
 depends=('webkit2gtk-4.1' 'gtk3' 'polkit')
-optdepends=('power-profiles-daemon: perfil de desempenho do Modo Foco'
-            'libayatana-appindicator: ícone na bandeja')
+optdepends=('power-profiles-daemon: performance profile for Focus Mode'
+            'libayatana-appindicator: tray icon')
 provides=('klyn')
 conflicts=('klyn')
+options=('!strip')
 source=("klyn-$pkgver-linux-x86_64.tar.gz::$url/releases/download/v$pkgver/klyn-$pkgver-linux-x86_64.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('4a66f4f2100848ec53ca11e33a500189eab5ff7095aa702aa61bccf7d0e2812d')
 
 package() {
   cd "klyn-$pkgver-linux-x86_64"
