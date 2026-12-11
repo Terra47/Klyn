@@ -1124,6 +1124,9 @@ impl From<klyn_platform::model::StartupItem> for StartupItemDto {
             S::StartupFolderUser => "folder_user",
             S::StartupFolderAll => "folder_all",
             S::ScheduledTask => "task",
+            S::XdgAutostartUser => "xdg_user",
+            S::XdgAutostartAll => "xdg_all",
+            S::SystemdUser => "systemd_user",
         };
         let can_toggle = klyn_services::startup::supported(i.source)
             && !i.id.to_ascii_lowercase().starts_with("task:\\microsoft\\");
@@ -1173,6 +1176,9 @@ impl From<klyn_platform::model::InstalledApp> for InstalledAppDto {
             kind: match a.kind {
                 klyn_platform::model::AppKind::Win32 => "win32",
                 klyn_platform::model::AppKind::Msix => "msix",
+                klyn_platform::model::AppKind::Package => "package",
+                klyn_platform::model::AppKind::Flatpak => "flatpak",
+                klyn_platform::model::AppKind::Snap => "snap",
             }
             .to_owned(),
             version: a.version,

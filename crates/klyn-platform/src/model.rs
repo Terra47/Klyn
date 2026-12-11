@@ -92,6 +92,12 @@ pub enum StartupSource {
     StartupFolderUser,
     StartupFolderAll,
     ScheduledTask,
+    /// Linux: arquivo `.desktop` em `~/.config/autostart`.
+    XdgAutostartUser,
+    /// Linux: arquivo `.desktop` em `/etc/xdg/autostart` (desligado por ajuste do usuário).
+    XdgAutostartAll,
+    /// Linux: serviço do systemd do usuário.
+    SystemdUser,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -142,6 +148,12 @@ pub enum AppKind {
     Win32,
     /// Pacote MSIX/AppX da Microsoft Store.
     Msix,
+    /// Linux: pacote da distribuição (dpkg, rpm, pacman).
+    Package,
+    /// Linux: aplicativo Flatpak.
+    Flatpak,
+    /// Linux: aplicativo Snap.
+    Snap,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

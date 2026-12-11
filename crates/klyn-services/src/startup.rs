@@ -34,6 +34,9 @@ pub fn supported(source: StartupSource) -> bool {
             | StartupSource::RunKeyMachine
             | StartupSource::StartupFolderAll
             | StartupSource::ScheduledTask
+            | StartupSource::XdgAutostartUser
+            | StartupSource::XdgAutostartAll
+            | StartupSource::SystemdUser
     )
 }
 

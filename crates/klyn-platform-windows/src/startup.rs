@@ -53,6 +53,10 @@ fn source_tag(source: StartupSource) -> &'static str {
         StartupSource::StartupFolderUser => "startup-user",
         StartupSource::StartupFolderAll => "startup-all",
         StartupSource::ScheduledTask => "task",
+        // Só existem no Linux; o adaptador do Windows nunca os produz.
+        StartupSource::XdgAutostartUser
+        | StartupSource::XdgAutostartAll
+        | StartupSource::SystemdUser => "linux",
     }
 }
 
