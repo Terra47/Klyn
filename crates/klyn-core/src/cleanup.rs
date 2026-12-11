@@ -8,12 +8,33 @@
 pub struct NameFilter {
     pub prefix: &'static str,
     pub suffix: &'static str,
+    /// Trecho que o nome precisa conter (vazio = qualquer).
+    pub contains: &'static str,
 }
 
 impl NameFilter {
     pub fn matches(&self, file_name: &str) -> bool {
         let n = file_name.to_lowercase();
-        n.starts_with(self.prefix) && n.ends_with(self.suffix)
+        n.starts_with(self.prefix) && n.ends_with(self.suffix) && n.contains(self.contains)
+    }
+}
+
+/// Sistema em que a categoria existe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Os {
+    /// Existe nos dois sistemas (a raiz muda: `root` no Windows, `alt_root` no Linux).
+    Any,
+    Windows,
+    Linux,
+}
+
+impl Os {
+    pub const fn current() -> Self {
+        if cfg!(windows) {
+            Os::Windows
+        } else {
+            Os::Linux
+        }
     }
 }
 
@@ -21,6 +42,9 @@ impl NameFilter {
 pub struct CleanupCategory {
     /// Código estável (a interface traduz nome e descrição a partir dele).
     pub id: &'static str,
+    pub os: Os,
+    /// Raiz alternativa (Linux) para a categoria `Os::Any`; vazia nas demais.
+    pub alt_root: &'static str,
     /// Pasta de origem, com variável de ambiente no começo (`%TEMP%`, `%LOCALAPPDATA%`, `%SystemRoot%`).
     pub root: &'static str,
     /// Se presente, só arquivos que casam entram (direto na pasta, sem descer).
@@ -35,50 +59,82 @@ pub const DOWNLOADS: &str = "downloads";
 /// Lista documentada. Para incluir outra categoria é preciso alterar este arquivo e o KLYN_GUIDE.md.
 pub const CATEGORIES: &[CleanupCategory] = &[
     CleanupCategory {
+        os: Os::Windows,
+        alt_root: "",
         id: "user_temp",
         root: "%TEMP%",
         only_files: None,
         needs_elevation: false,
     },
     CleanupCategory {
+        os: Os::Windows,
+        alt_root: "",
         id: "crash_dumps",
         root: "%LOCALAPPDATA%\\CrashDumps",
         only_files: None,
         needs_elevation: false,
     },
     CleanupCategory {
+        os: Os::Windows,
+        alt_root: "",
         id: "error_reports",
         root: "%LOCALAPPDATA%\\Microsoft\\Windows\\WER",
         only_files: None,
         needs_elevation: false,
     },
     CleanupCategory {
+        os: Os::Windows,
+        alt_root: "",
         id: "shader_cache",
         root: "%LOCALAPPDATA%\\D3DSCache",
         only_files: None,
         needs_elevation: false,
     },
     CleanupCategory {
+        os: Os::Windows,
+        alt_root: "",
         id: "thumbnail_cache",
         root: "%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer",
         only_files: Some(NameFilter {
             prefix: "thumbcache_",
             suffix: ".db",
+            contains: "",
         }),
         needs_elevation: false,
     },
     // Pasta pessoal: só a limpeza automática a usa (opt-in, idade mínima longa, sempre quarentena).
     CleanupCategory {
+        os: Os::Any,
+        alt_root: "%HOME%/Downloads",
         id: DOWNLOADS,
         root: "%USERPROFILE%\\Downloads",
         only_files: None,
         needs_elevation: false,
     },
     CleanupCategory {
+        os: Os::Windows,
+        alt_root: "",
         id: "windows_temp",
         root: "%SystemRoot%\\Temp",
         only_files: None,
         needs_elevation: true,
+    },
+    // Linux. A raiz usa `%HOME%` (o adaptador resolve a variável); só o conteúdo é candidato.
+    CleanupCategory {
+        os: Os::Linux,
+        alt_root: "",
+        id: "user_cache",
+        root: "%HOME%/.cache",
+        only_files: None,
+        needs_elevation: false,
+    },
+    CleanupCategory {
+        os: Os::Linux,
+        alt_root: "",
+        id: "trash",
+        root: "%HOME%/.local/share/Trash/files",
+        only_files: None,
+        needs_elevation: false,
     },
 ];
 
@@ -117,18 +173,35 @@ impl CleanupDestination {
     }
 }
 
+/// Categoria pelo código. Uma categoria de outro sistema existe na lista, mas a sua variável
+/// de ambiente não existe aqui, então ela se declara indisponível.
 pub fn category(id: &str) -> Option<&'static CleanupCategory> {
     CATEGORIES.iter().find(|c| c.id == id)
+}
+
+/// Categorias do sistema atual.
+pub fn categories() -> impl Iterator<Item = &'static CleanupCategory> {
+    categories_of(Os::current())
+}
+
+/// Categorias de um sistema (as `Any` entram em todos).
+pub fn categories_of(os: Os) -> impl Iterator<Item = &'static CleanupCategory> {
+    CATEGORIES
+        .iter()
+        .filter(move |c| c.os == os || c.os == Os::Any)
 }
 
 impl CleanupCategory {
     /// Troca a variável de ambiente do começo de `root` pelo valor dado por `env`.
     /// Sem a variável (ou com valor vazio) a categoria não se aplica: devolve `None`.
     pub fn resolve(&self, env: &dyn Fn(&str) -> Option<String>) -> Option<String> {
-        let rest = self.root.strip_prefix('%')?;
-        let (var, tail) = rest.split_once('%')?;
-        let base = env(var).filter(|v| !v.trim().is_empty())?;
-        Some(format!("{}{tail}", base.trim_end_matches(['\\', '/'])))
+        let one = |root: &str| {
+            let rest = root.strip_prefix('%')?;
+            let (var, tail) = rest.split_once('%')?;
+            let base = env(var).filter(|v| !v.trim().is_empty())?;
+            Some(format!("{}{tail}", base.trim_end_matches(['\\', '/'])))
+        };
+        one(self.root).or_else(|| one(self.alt_root))
     }
 }
 
@@ -205,7 +278,7 @@ mod tests {
             current_user: "Ana".into(),
             own_pid: 1,
         });
-        for c in CATEGORIES {
+        for c in categories_of(Os::Windows) {
             let path = c.resolve(&env).expect(c.id);
             // O que seria apagado fica dentro da pasta: o policy avalia um item dentro dela.
             let item = format!("{path}\\item");
@@ -312,12 +385,57 @@ mod tests {
 
     #[test]
     fn only_system_folders_need_elevation_and_ids_are_unique() {
-        let elevated: Vec<_> = CATEGORIES.iter().filter(|c| c.needs_elevation).collect();
+        let elevated: Vec<_> = categories_of(Os::Windows)
+            .filter(|c| c.needs_elevation)
+            .collect();
         assert_eq!(elevated.len(), 1);
         assert_eq!(elevated[0].id, "windows_temp");
-        let mut ids: Vec<_> = CATEGORIES.iter().map(|c| c.id).collect();
+        let mut ids: Vec<_> = CATEGORIES.iter().map(|c| (c.os as u8, c.id)).collect();
         ids.sort_unstable();
         ids.dedup();
         assert_eq!(ids.len(), CATEGORIES.len());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn linux_categories_resolve_and_are_allowed_by_the_policy() {
+        let env = |n: &str| (n == "HOME").then(|| "/home/ana".to_owned());
+        let policy = Policy::new(PolicyContext {
+            current_user: "ana".into(),
+            own_pid: 1,
+        });
+        let mut n = 0;
+        for c in categories_of(Os::Linux) {
+            n += 1;
+            let root = c.resolve(&env).expect(c.id);
+            assert!(root.starts_with("/home/ana/"), "{root}");
+            let item = format!("{root}/item");
+            if c.id == DOWNLOADS {
+                assert!(matches!(
+                    policy.check_path(&item),
+                    Verdict::RequireStrongConfirmation(_)
+                ));
+            } else {
+                assert_eq!(policy.check_path(&item), Verdict::Allow, "{}", c.id);
+            }
+            assert_eq!(c.check_item(&item, &env), Ok(()));
+            assert_eq!(c.check_item(&root, &env), Err(NotInCategory::Outside));
+            assert_eq!(
+                c.check_item(&format!("{root}/a/b"), &env),
+                Err(NotInCategory::Outside)
+            );
+        }
+        assert!(n >= 3);
+    }
+
+    #[test]
+    fn name_filter_contains() {
+        let f = NameFilter {
+            prefix: "",
+            suffix: ".journal",
+            contains: "@",
+        };
+        assert!(f.matches("system@abc.journal"));
+        assert!(!f.matches("system.journal"));
     }
 }

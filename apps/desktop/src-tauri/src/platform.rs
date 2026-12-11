@@ -222,6 +222,7 @@ impl ProcessSource for Unsupported {
 }
 
 /// Política com o contexto deste usuário e deste processo.
+#[cfg(windows)]
 pub fn policy() -> klyn_core::policy::Policy {
     let current_user = std::env::var_os("USERPROFILE")
         .and_then(|p| {
@@ -235,6 +236,26 @@ pub fn policy() -> klyn_core::policy::Policy {
         current_user,
         own_pid: std::process::id(),
     })
+}
+
+/// Política com o contexto deste usuário e deste processo (Linux: pasta pessoal real).
+#[cfg(not(windows))]
+pub fn policy() -> klyn_core::policy::Policy {
+    let home = std::env::var("HOME").ok().filter(|h| h.starts_with('/'));
+    let current_user = home
+        .as_deref()
+        .and_then(|h| std::path::Path::new(h).file_name())
+        .map(|n| n.to_string_lossy().into_owned())
+        .or_else(|| std::env::var("USER").ok())
+        .unwrap_or_default();
+    let policy = klyn_core::policy::Policy::new(klyn_core::policy::PolicyContext {
+        current_user,
+        own_pid: std::process::id(),
+    });
+    match home {
+        Some(h) => policy.with_home(&h),
+        None => policy,
+    }
 }
 
 /// Executa um item de plano de encerramento, revalidando. Sem elevação.
@@ -272,7 +293,12 @@ pub fn file_scanner() -> Box<dyn FileSystemScanner> {
     Box::new(klyn_platform_windows::WindowsScanner)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn file_scanner() -> Box<dyn FileSystemScanner> {
+    Box::new(klyn_platform_linux::LinuxScanner)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn file_scanner() -> Box<dyn FileSystemScanner> {
     Box::new(Unsupported)
 }
@@ -286,27 +312,8 @@ impl FileSystemScanner for Unsupported {
     }
 }
 
-#[cfg(windows)]
 pub fn quarantine_fs() -> Box<dyn QuarantineFs> {
-    Box::new(klyn_platform_windows::DiskQuarantine)
-}
-
-#[cfg(not(windows))]
-pub fn quarantine_fs() -> Box<dyn QuarantineFs> {
-    Box::new(Unsupported)
-}
-
-#[cfg(not(windows))]
-impl QuarantineFs for Unsupported {
-    fn move_in(&self, _: &str, _: &str) -> Result<klyn_platform::Moved, PlatformError> {
-        Err(PlatformError::Unsupported("quarentena nesta plataforma"))
-    }
-    fn move_out(&self, _: &str, _: &str) -> Result<(), PlatformError> {
-        Err(PlatformError::Unsupported("quarentena nesta plataforma"))
-    }
-    fn remove_stored(&self, _: &str) -> Result<(), PlatformError> {
-        Err(PlatformError::Unsupported("quarentena nesta plataforma"))
-    }
+    Box::new(klyn_platform::DiskQuarantine)
 }
 
 #[cfg(windows)]
@@ -362,7 +369,12 @@ pub fn delete_path(path: &str, policy: &klyn_core::policy::Policy) -> klyn_core:
     klyn_platform_windows::delete_path_safely(path, policy)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn delete_path(path: &str, policy: &klyn_core::policy::Policy) -> klyn_core::plan::ItemStatus {
+    klyn_platform_linux::delete_path_safely(path, policy)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn delete_path(
     _path: &str,
     _policy: &klyn_core::policy::Policy,
@@ -379,7 +391,12 @@ pub fn recycle_path(path: &str, policy: &klyn_core::policy::Policy) -> klyn_core
     klyn_platform_windows::recycle_path_safely(path, policy)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn recycle_path(path: &str, policy: &klyn_core::policy::Policy) -> klyn_core::plan::ItemStatus {
+    klyn_platform_linux::recycle_path_safely(path, policy)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn recycle_path(
     _path: &str,
     _policy: &klyn_core::policy::Policy,

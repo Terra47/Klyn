@@ -29,6 +29,10 @@ pub enum DenyReason {
     ProtectedApp,
     InvalidAppId,
     InvalidDescription,
+    /// Linux: pasta do sistema (`/usr`, `/etc`, `/boot`, `/dev`...).
+    SystemDirectory,
+    /// Linux: chaves e credenciais do usuário (`.ssh`, `.gnupg`...).
+    UserSecrets,
 }
 
 /// Motivo de exigir confirmação reforçada (além da aprovação normal do plano).
@@ -61,6 +65,9 @@ pub struct PolicyContext {
 #[derive(Debug, Clone)]
 pub struct Policy {
     ctx: PolicyContext,
+    /// Linux: componentes da pasta pessoal do usuário (`["home", "ana"]`). Sem ela vale
+    /// `/home/<usuário>`.
+    home: Option<Vec<String>>,
 }
 
 /// Pastas dentro de `C:\Windows` que podem ser limpas (somente o conteúdo, nunca a pasta em si).
@@ -195,6 +202,68 @@ pub fn is_protected_image_path(path: &str) -> bool {
         || rest.starts_with("program files\\windowsapps\\microsoft.windows")
 }
 
+/// Pastas pessoais com nome padrão do XDG (inglês e português): limpar pede confirmação reforçada.
+const POSIX_USER_DATA_FOLDERS: &[&str] = &[
+    "Documents",
+    "Desktop",
+    "Pictures",
+    "Music",
+    "Videos",
+    "Downloads",
+    "Templates",
+    "Public",
+    "Documentos",
+    "Imagens",
+    "Músicas",
+    "Vídeos",
+    "Transferências",
+    "Área de Trabalho",
+    "Modelos",
+    "Público",
+];
+
+/// Pastas ocultas do usuário com credenciais e chaves.
+const POSIX_SECRET_FOLDERS: &[&str] = &[
+    ".ssh",
+    ".gnupg",
+    ".pki",
+    ".password-store",
+    ".aws",
+    ".kube",
+    ".config/gcloud",
+    ".local/share/keyrings",
+    ".local/share/kwalletd",
+];
+
+/// `inner` = componentes depois da pasta pessoal.
+fn check_posix_home(inner: &[&str]) -> Verdict {
+    let [top, below @ ..] = inner else {
+        return Verdict::Deny(DenyReason::ProfileRoot);
+    };
+    let joined = inner.join("/");
+    if POSIX_SECRET_FOLDERS
+        .iter()
+        .any(|s| joined == *s || joined.starts_with(&format!("{s}/")))
+    {
+        return Verdict::Deny(DenyReason::UserSecrets);
+    }
+    if top.starts_with('.') {
+        // As pastas ocultas e os arquivos de configuração do topo não são apagáveis; o conteúdo
+        // delas (ex.: `.cache/mozilla`) é. Duas pastas-mãe do XDG também são só contêiner.
+        return match (*top, below) {
+            (_, []) => Verdict::Deny(DenyReason::ProfileRoot),
+            (".local", [one]) | (".var", [one]) if *one == "share" || *one == "app" => {
+                Verdict::Deny(DenyReason::ProfileRoot)
+            }
+            _ => Verdict::Allow,
+        };
+    }
+    if POSIX_USER_DATA_FOLDERS.contains(top) {
+        return Verdict::RequireStrongConfirmation(ConfirmReason::UserDataFolder);
+    }
+    Verdict::Allow
+}
+
 impl Policy {
     /// O processo NÃO deve ser oferecido para encerrar: crítico pelo nome, o próprio Klyn, o shell,
     /// qualquer executável da pasta do Windows ou do Defender, e todo processo cujo caminho o
@@ -214,7 +283,16 @@ impl Policy {
     }
 
     pub fn new(ctx: PolicyContext) -> Self {
-        Self { ctx }
+        Self { ctx, home: None }
+    }
+
+    /// Informa a pasta pessoal real do usuário (Linux), quando não é `/home/<usuário>`.
+    pub fn with_home(mut self, home: &str) -> Self {
+        self.home = NormalizedPath::parse_posix(home)
+            .ok()
+            .map(|p| p.components().to_vec())
+            .filter(|c| !c.is_empty());
+        self
     }
 
     pub fn check(&self, operation: &Operation) -> Verdict {
@@ -247,6 +325,9 @@ impl Policy {
             Err(e) => return Verdict::Deny(DenyReason::InvalidPath(e)),
         };
         let parts: Vec<&str> = path.components().iter().map(String::as_str).collect();
+        if path.is_posix() {
+            return self.check_posix(&parts);
+        }
         let [first, rest @ ..] = parts.as_slice() else {
             return Verdict::Deny(DenyReason::VolumeRoot);
         };
@@ -269,6 +350,57 @@ impl Policy {
             }
             "users" => self.check_users(rest),
             _ => Verdict::Allow,
+        }
+    }
+
+    /// Caminhos POSIX (Linux). Conservador: o que é do sistema nunca entra; do usuário só o
+    /// conteúdo, e dados pessoais pedem confirmação reforçada.
+    fn check_posix(&self, parts: &[&str]) -> Verdict {
+        let [first, rest @ ..] = parts else {
+            return Verdict::Deny(DenyReason::VolumeRoot);
+        };
+        let home: Vec<&str> = match &self.home {
+            Some(h) => h.iter().map(String::as_str).collect(),
+            None => vec!["home", self.ctx.current_user.as_str()],
+        };
+        if parts.len() >= home.len() && parts[..home.len()] == home[..] {
+            return check_posix_home(&parts[home.len()..]);
+        }
+        match *first {
+            "home" | "root" => {
+                if parts.len() == 1 && *first == "home" {
+                    Verdict::Deny(DenyReason::UsersDirectory)
+                } else {
+                    Verdict::Deny(DenyReason::OtherUserProfile)
+                }
+            }
+            "bin" | "boot" | "dev" | "etc" | "lib" | "lib32" | "lib64" | "libx32"
+            | "lost+found" | "proc" | "sbin" | "sys" | "usr" | "opt" | "snap" | "srv" | "nix"
+            | "efi" => Verdict::Deny(DenyReason::SystemDirectory),
+            "run" => match rest {
+                // Mídias montadas do usuário: `/run/media/<usuário>/<volume>/...`.
+                ["media", _, _, _, ..] => Verdict::Allow,
+                _ => Verdict::Deny(DenyReason::SystemDirectory),
+            },
+            "var" => match rest {
+                ["tmp", _, ..] => Verdict::Allow,
+                ["cache", _, _, ..] => Verdict::Allow,
+                ["log", "journal", _, _, ..] => Verdict::Allow,
+                _ => Verdict::Deny(DenyReason::SystemDirectory),
+            },
+            "tmp" => match rest {
+                [_, ..] => Verdict::Allow,
+                [] => Verdict::Deny(DenyReason::SystemDirectory),
+            },
+            "mnt" | "media" => match rest {
+                [_, _, ..] => Verdict::Allow,
+                _ => Verdict::Deny(DenyReason::VolumeRoot),
+            },
+            // Ponto de montagem ou pasta de topo desconhecida: só o conteúdo.
+            _ => match rest {
+                [] => Verdict::Deny(DenyReason::VolumeRoot),
+                _ => Verdict::Allow,
+            },
         }
     }
 
@@ -691,5 +823,132 @@ mod tests {
             enabled: false,
         });
         assert_eq!(v, Verdict::Allow);
+    }
+
+    #[cfg(unix)]
+    mod posix {
+        use super::*;
+
+        fn lp() -> Policy {
+            Policy::new(PolicyContext {
+                current_user: "ana".into(),
+                own_pid: 4242,
+            })
+        }
+        fn v(raw: &str) -> Verdict {
+            lp().check_path(raw)
+        }
+
+        #[test]
+        fn system_directories_are_never_touched() {
+            for p in [
+                "/",
+                "/etc/passwd",
+                "/usr/share/applications/x.desktop",
+                "/boot/vmlinuz",
+                "/dev/null",
+                "/proc/1",
+                "/sys/class",
+                "/bin/ls",
+                "/lib/x",
+                "/opt/app",
+                "/usr/../etc/shadow",
+                "/home/ana/../../etc/shadow",
+                "/var/lib/dpkg/status",
+                "/var/cache",
+                "/run/user/1000/x",
+                "/snap/core",
+                "/srv/www",
+            ] {
+                assert!(matches!(v(p), Verdict::Deny(_)), "{p}: {:?}", v(p));
+            }
+        }
+
+        #[test]
+        fn caches_and_temp_contents_are_cleanable_but_not_the_folders() {
+            assert_eq!(v("/var/cache/apt/archives/x.deb"), Verdict::Allow);
+            assert_eq!(v("/var/tmp/x"), Verdict::Allow);
+            assert_eq!(v("/tmp/x"), Verdict::Allow);
+            assert_eq!(v("/var/log/journal/abc/system@1.journal"), Verdict::Allow);
+            assert!(matches!(v("/tmp"), Verdict::Deny(_)));
+            assert!(matches!(v("/var/tmp"), Verdict::Deny(_)));
+            assert!(matches!(v("/var/log/syslog"), Verdict::Deny(_)));
+        }
+
+        #[test]
+        fn own_home_allows_contents_only() {
+            assert_eq!(v("/home/ana/.cache/mozilla/x"), Verdict::Allow);
+            assert_eq!(v("/home/ana/.local/share/Trash/files/x"), Verdict::Allow);
+            assert_eq!(v("/home/ana/projeto/build"), Verdict::Allow);
+            for p in [
+                "/home",
+                "/home/ana",
+                "/home/ana/.cache",
+                "/home/ana/.bashrc",
+                "/home/ana/.config",
+                "/home/ana/.local/share",
+            ] {
+                assert!(matches!(v(p), Verdict::Deny(_)), "{p}");
+            }
+        }
+
+        #[test]
+        fn secrets_and_other_users_are_denied() {
+            assert_eq!(
+                v("/home/ana/.ssh/id_ed25519"),
+                Verdict::Deny(DenyReason::UserSecrets)
+            );
+            assert_eq!(
+                v("/home/ana/.gnupg"),
+                Verdict::Deny(DenyReason::UserSecrets)
+            );
+            assert_eq!(
+                v("/home/ana/.local/share/keyrings/login.keyring"),
+                Verdict::Deny(DenyReason::UserSecrets)
+            );
+            assert_eq!(
+                v("/home/bia/x"),
+                Verdict::Deny(DenyReason::OtherUserProfile)
+            );
+            assert_eq!(v("/root/x"), Verdict::Deny(DenyReason::OtherUserProfile));
+        }
+
+        #[test]
+        fn personal_folders_need_strong_confirmation() {
+            for p in [
+                "/home/ana/Documents/a.txt",
+                "/home/ana/Downloads",
+                "/home/ana/Imagens/f.jpg",
+            ] {
+                assert_eq!(
+                    v(p),
+                    Verdict::RequireStrongConfirmation(ConfirmReason::UserDataFolder),
+                    "{p}"
+                );
+            }
+        }
+
+        #[test]
+        fn custom_home_is_honoured() {
+            let p = lp().with_home("/var/home/ana");
+            assert_eq!(p.check_path("/var/home/ana/.cache/x"), Verdict::Allow);
+            assert!(matches!(
+                p.check_path("/var/home/ana/.ssh/x"),
+                Verdict::Deny(_)
+            ));
+            assert!(matches!(p.check_path("/var/home/ana"), Verdict::Deny(_)));
+            assert_eq!(
+                lp().with_home("/root").check_path("/root/.cache/x"),
+                Verdict::Allow
+            );
+        }
+
+        #[test]
+        fn mounts_need_a_folder_inside_the_volume() {
+            assert!(matches!(v("/mnt/dados"), Verdict::Deny(_)));
+            assert_eq!(v("/mnt/dados/lixo"), Verdict::Allow);
+            assert_eq!(v("/run/media/ana/USB/x"), Verdict::Allow);
+            assert!(matches!(v("/run/media/ana/USB"), Verdict::Deny(_)));
+        }
     }
 }

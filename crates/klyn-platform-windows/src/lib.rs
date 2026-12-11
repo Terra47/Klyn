@@ -7,8 +7,7 @@ pub mod convert;
 pub mod evtxml;
 pub mod tempparse;
 
-mod quarantine_fs;
-pub use quarantine_fs::DiskQuarantine;
+pub use klyn_platform::DiskQuarantine;
 
 #[cfg(windows)]
 mod pdh;

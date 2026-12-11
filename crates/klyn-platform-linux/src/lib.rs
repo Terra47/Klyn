@@ -13,6 +13,8 @@ mod autostart;
 #[cfg(target_os = "linux")]
 mod cmd;
 #[cfg(target_os = "linux")]
+mod fs;
+#[cfg(target_os = "linux")]
 mod systemd;
 
 #[cfg(target_os = "linux")]
@@ -23,6 +25,8 @@ mod sysfs;
 pub use apps::LinuxApps;
 #[cfg(target_os = "linux")]
 pub use autostart::{set_startup_enabled, LinuxStartup};
+#[cfg(target_os = "linux")]
+pub use fs::{delete_path_safely, recycle_path_safely, LinuxScanner};
 #[cfg(target_os = "linux")]
 pub use iorates::{IoReading, LinuxIoRates};
 #[cfg(target_os = "linux")]

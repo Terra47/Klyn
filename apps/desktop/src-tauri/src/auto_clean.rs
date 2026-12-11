@@ -158,7 +158,13 @@ pub fn data_dir() -> Option<std::path::PathBuf> {
 
 #[cfg(not(windows))]
 pub fn data_dir() -> Option<std::path::PathBuf> {
-    None
+    std::env::var_os("XDG_DATA_HOME")
+        .map(std::path::PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| {
+            std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".local/share"))
+        })
+        .map(|d| d.join(IDENTIFIER))
 }
 
 /// Ponto de entrada de `klyn-desktop.exe --auto-clean`: sem janela, termina sozinho.

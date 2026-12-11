@@ -1090,6 +1090,14 @@ export const en: Messages = {
           name: "Explorer thumbnails",
           what: "Thumbnail images kept by Explorer; rebuilt when folders are opened.",
         },
+        user_cache: {
+          name: "Application cache",
+          what: "Folders in ~/.cache: browsers, package managers and programs keep copies here that are rebuilt when needed.",
+        },
+        trash: {
+          name: "Trash",
+          what: "Files you already threw away that still take up space.",
+        },
         windows_temp: {
           name: "Windows temporary files",
           what: "System temporary files, in C:\\Windows\\Temp.",

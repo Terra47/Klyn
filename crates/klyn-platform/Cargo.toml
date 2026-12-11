@@ -10,5 +10,8 @@ klyn-core = { version = "0.10.3", path = "../klyn-core" }
 serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2"
 
+[dev-dependencies]
+tempfile = "3.27.0"
+
 [lints]
 workspace = true

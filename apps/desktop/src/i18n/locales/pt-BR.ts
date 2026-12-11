@@ -1105,6 +1105,14 @@ export const ptBR = {
           name: "Miniaturas do Explorador",
           what: "Imagens em miniatura guardadas pelo Explorador; recriadas ao abrir as pastas.",
         },
+        user_cache: {
+          name: "Cache dos aplicativos",
+          what: "Pastas de ~/.cache: navegadores, gerenciadores de pacotes e programas guardam aqui cópias que são recriadas quando preciso.",
+        },
+        trash: {
+          name: "Lixeira",
+          what: "Arquivos que você já jogou fora e que ainda ocupam espaço.",
+        },
         windows_temp: {
           name: "Temporários do Windows",
           what: "Arquivos temporários do sistema, em C:\\Windows\\Temp.",

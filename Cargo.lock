@@ -2083,6 +2083,7 @@ version = "0.10.3"
 dependencies = [
  "klyn-core",
  "serde",
+ "tempfile",
  "thiserror 2.0.21",
 ]
 
@@ -2092,6 +2093,7 @@ version = "0.10.3"
 dependencies = [
  "klyn-core",
  "klyn-platform",
+ "tempfile",
 ]
 
 [[package]]

@@ -1662,12 +1662,11 @@ async fn auto_clean_run_now(
 
 /// Pastas da varredura rápida: onde costuma sobrar lixo (Temp, relatórios, Downloads).
 fn quick_roots() -> Vec<String> {
-    let mut roots: Vec<String> = klyn_core::cleanup::CATEGORIES
-        .iter()
+    let mut roots: Vec<String> = klyn_core::cleanup::categories()
         .filter_map(|c| c.resolve(&env_var))
         .collect();
-    if let Some(p) = env_var("USERPROFILE") {
-        roots.push(format!("{}\\Downloads", p.trim_end_matches(['\\', '/'])));
+    if let Some(p) = env_var("USERPROFILE").or_else(|| env_var("HOME")) {
+        roots.push(klyn_core::path::join(&p, "Downloads"));
     }
     roots.sort();
     roots.dedup();

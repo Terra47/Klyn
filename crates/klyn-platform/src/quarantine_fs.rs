@@ -1,8 +1,8 @@
 //! Quarentena em disco (somente `std::fs`): move para a pasta do Klyn e de volta, sem seguir
-//! links. Compila em qualquer SO para ser testada no CI de Linux; no Windows, o ponto de
+//! links. Serve a todos os sistemas; no Windows, o ponto de
 //! reanálise (junction, symlink, OneDrive) é lido dos atributos do arquivo.
 
-use klyn_platform::{Moved, PlatformError, QuarantineFs, Result};
+use crate::{Moved, PlatformError, QuarantineFs, Result};
 use std::fs;
 use std::path::Path;
 

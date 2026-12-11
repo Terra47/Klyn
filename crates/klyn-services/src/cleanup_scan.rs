@@ -1,7 +1,7 @@
 //! Mede, sem alterar nada, quanto cada categoria de limpeza documentada ocupa agora.
 
 use crate::storage::{scan_usage, ScanProgress};
-use klyn_core::cleanup::{CleanupCategory, CATEGORIES};
+use klyn_core::cleanup::CleanupCategory;
 use klyn_platform::FileSystemScanner;
 use std::sync::atomic::AtomicBool;
 
@@ -64,8 +64,17 @@ pub fn measure_all(
     env: &dyn Fn(&str) -> Option<String>,
     cancel: &AtomicBool,
 ) -> Vec<CategoryUsage> {
-    CATEGORIES
-        .iter()
+    measure_all_of(klyn_core::cleanup::Os::current(), scanner, env, cancel)
+}
+
+/// Como `measure_all`, para as categorias de um sistema específico.
+pub fn measure_all_of(
+    os: klyn_core::cleanup::Os,
+    scanner: &dyn FileSystemScanner,
+    env: &dyn Fn(&str) -> Option<String>,
+    cancel: &AtomicBool,
+) -> Vec<CategoryUsage> {
+    klyn_core::cleanup::categories_of(os)
         // Downloads é pasta pessoal: só a limpeza automática (opt-in) a usa.
         .filter(|c| c.id != klyn_core::cleanup::DOWNLOADS)
         .map(|c| measure_category(scanner, c, env, cancel))
@@ -111,7 +120,7 @@ pub fn list_candidates(
                 continue;
             }
         }
-        let path = format!("{base}\\{}", e.name);
+        let path = klyn_core::path::join(&base, &e.name);
         if e.is_dir {
             let r = scan_usage(scanner, &path, cancel, &ScanProgress::default());
             out.push(Candidate {
@@ -173,7 +182,12 @@ mod tests {
     fn measures_a_whole_folder_category() {
         let mut m = HashMap::new();
         m.insert("C:\\T".into(), vec![file("a", 10), file("b", 5)]);
-        let u = measure_all(&Fake(m), &env, &AtomicBool::new(false));
+        let u = measure_all_of(
+            klyn_core::cleanup::Os::Windows,
+            &Fake(m),
+            &env,
+            &AtomicBool::new(false),
+        );
         let t = u.iter().find(|c| c.id == "user_temp").unwrap();
         assert_eq!((t.bytes, t.files, t.partial), (15, 2, false));
     }
@@ -185,7 +199,12 @@ mod tests {
             "C:\\L\\Microsoft\\Windows\\Explorer".into(),
             vec![file("thumbcache_32.db", 7), file("iconcache_32.db", 100)],
         );
-        let u = measure_all(&Fake(m), &env, &AtomicBool::new(false));
+        let u = measure_all_of(
+            klyn_core::cleanup::Os::Windows,
+            &Fake(m),
+            &env,
+            &AtomicBool::new(false),
+        );
         let t = u.iter().find(|c| c.id == "thumbnail_cache").unwrap();
         assert_eq!((t.bytes, t.files), (7, 1));
     }
@@ -239,7 +258,12 @@ mod tests {
 
     #[test]
     fn unreadable_or_absent_is_reported_not_zeroed_silently() {
-        let u = measure_all(&Fake(HashMap::new()), &env, &AtomicBool::new(false));
+        let u = measure_all_of(
+            klyn_core::cleanup::Os::Windows,
+            &Fake(HashMap::new()),
+            &env,
+            &AtomicBool::new(false),
+        );
         let t = u.iter().find(|c| c.id == "user_temp").unwrap();
         assert!(t.partial);
         let w = u.iter().find(|c| c.id == "windows_temp").unwrap();

@@ -2,6 +2,9 @@
 //! Cada SO fornece um adaptador (`klyn-platform-windows`, `klyn-platform-linux`).
 
 pub mod model;
+mod quarantine_fs;
+
+pub use quarantine_fs::DiskQuarantine;
 
 use klyn_core::plan::{ApprovedPlan, PlanResult};
 use klyn_core::Metric;

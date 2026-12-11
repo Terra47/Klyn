@@ -1,4 +1,4 @@
-//! Caminhos do Windows normalizados de forma léxica, antes de qualquer política olhar para eles.
+//! Caminhos (do Windows e, no Linux, absolutos POSIX) normalizados de forma léxica, antes de qualquer política olhar para eles.
 //!
 //! A normalização é a primeira defesa contra caminhos disfarçados (`..`, barras trocadas, nomes
 //! curtos 8.3, fluxos alternativos, prefixos de dispositivo). Ela **não** substitui a verificação
@@ -13,7 +13,7 @@ use thiserror::Error;
 pub enum PathError {
     #[error("caminho vazio ou com caracteres de controle")]
     Empty,
-    #[error("o caminho precisa ser absoluto, com letra de unidade")]
+    #[error("o caminho precisa ser absoluto")]
     NotAbsolute,
     #[error("caminhos de rede (UNC) e de dispositivo não são aceitos")]
     NetworkOrDevice,
@@ -25,11 +25,28 @@ pub enum PathError {
     ShortName,
 }
 
-/// Caminho absoluto de unidade local, em minúsculas e sem `.`/`..`.
+/// Caminho absoluto sem `.`/`..`. No Windows: unidade local (`drive` = letra) e componentes em
+/// minúsculas. No Linux: `drive` = `/` e componentes exatamente como estão (o sistema de
+/// arquivos diferencia maiúsculas).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct NormalizedPath {
     drive: char,
     components: Vec<String>,
+}
+
+/// Separador do caminho, pelo formato da base: `/` para caminhos POSIX, `\\` para os do Windows.
+pub fn separator_for(base: &str) -> char {
+    if base.starts_with('/') {
+        '/'
+    } else {
+        '\\'
+    }
+}
+
+/// Junta uma entrada ao caminho da pasta usando o separador do próprio caminho.
+pub fn join(base: &str, name: &str) -> String {
+    let sep = separator_for(base);
+    format!("{}{sep}{name}", base.trim_end_matches(['\\', '/']))
 }
 
 impl NormalizedPath {
@@ -37,6 +54,11 @@ impl NormalizedPath {
     pub fn parse(raw: &str) -> Result<Self, PathError> {
         if raw.trim().is_empty() || raw.chars().any(char::is_control) {
             return Err(PathError::Empty);
+        }
+        // Em sistemas POSIX, o caminho que começa com `/` é POSIX. No Windows `/x` continua
+        // recusado como relativo.
+        if cfg!(unix) && raw.starts_with('/') {
+            return Self::parse_posix(raw);
         }
         let s = raw.replace('/', "\\");
 
@@ -101,11 +123,49 @@ impl NormalizedPath {
         })
     }
 
+    /// Caminho absoluto POSIX. `//` no começo (rede/dispositivo em alguns sistemas) e barra
+    /// invertida em componentes são recusados.
+    pub fn parse_posix(raw: &str) -> Result<Self, PathError> {
+        if raw.trim().is_empty() || raw.chars().any(char::is_control) {
+            return Err(PathError::Empty);
+        }
+        if !raw.starts_with('/') {
+            return Err(PathError::NotAbsolute);
+        }
+        if raw.starts_with("//") {
+            return Err(PathError::NetworkOrDevice);
+        }
+        let mut components: Vec<String> = Vec::new();
+        for part in raw.split('/') {
+            if part.is_empty() || part == "." {
+                continue;
+            }
+            if part == ".." {
+                if components.pop().is_none() {
+                    return Err(PathError::EscapesRoot);
+                }
+                continue;
+            }
+            if part.contains('\\') {
+                return Err(PathError::InvalidComponent);
+            }
+            components.push(part.to_owned());
+        }
+        Ok(Self {
+            drive: '/',
+            components,
+        })
+    }
+
+    pub fn is_posix(&self) -> bool {
+        self.drive == '/'
+    }
+
     pub fn drive(&self) -> char {
         self.drive
     }
 
-    /// Componentes após a raiz da unidade, em minúsculas.
+    /// Componentes após a raiz da unidade (minúsculos no Windows, exatos no Linux).
     pub fn components(&self) -> &[String] {
         &self.components
     }
@@ -207,5 +267,57 @@ mod tests {
     fn tilde_in_ordinary_names_is_not_a_short_name() {
         assert!(NormalizedPath::parse(r"C:\a\relatorio~final.docx").is_ok());
         assert!(NormalizedPath::parse(r"C:\a\~tmp").is_ok());
+    }
+
+    #[test]
+    fn posix_paths_are_normalized_without_changing_case() {
+        let p = NormalizedPath::parse_posix("/home/Ana/./Docs/../.cache/").unwrap();
+        assert!(p.is_posix());
+        assert_eq!(p.components(), ["home", "Ana", ".cache"]);
+        assert!(NormalizedPath::parse_posix("/").unwrap().is_volume_root());
+    }
+
+    #[test]
+    fn posix_rejects_relative_escape_and_double_slash() {
+        assert_eq!(
+            NormalizedPath::parse_posix("home/x"),
+            Err(PathError::NotAbsolute)
+        );
+        assert_eq!(
+            NormalizedPath::parse_posix("/.."),
+            Err(PathError::EscapesRoot)
+        );
+        assert_eq!(
+            NormalizedPath::parse_posix("/a/../../b"),
+            Err(PathError::EscapesRoot)
+        );
+        assert_eq!(
+            NormalizedPath::parse_posix("//srv/x"),
+            Err(PathError::NetworkOrDevice)
+        );
+        assert_eq!(
+            NormalizedPath::parse_posix("/a\\b"),
+            Err(PathError::InvalidComponent)
+        );
+        assert_eq!(NormalizedPath::parse_posix("/a\0b"), Err(PathError::Empty));
+    }
+
+    #[test]
+    fn join_uses_the_separator_of_the_base() {
+        assert_eq!(join("/home/ana/.cache/", "x"), "/home/ana/.cache/x");
+        assert_eq!(join("C:\\Users\\Ana\\", "x"), "C:\\Users\\Ana\\x");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn parse_picks_posix_on_unix_and_windows_by_drive() {
+        assert!(NormalizedPath::parse("/etc/passwd").unwrap().is_posix());
+        assert_eq!(NormalizedPath::parse("C:\\Users").unwrap().drive(), 'c');
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn parse_rejects_posix_shape_on_windows() {
+        assert!(NormalizedPath::parse("/etc/passwd").is_err());
     }
 }
