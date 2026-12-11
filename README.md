@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/Terra47/Klyn/releases/download/launcher-latest/Klyn-Launcher-setup.exe"><img src="docs/images/topo.svg" alt="Entenda o seu PC. Baixar o Klyn Launcher." width="100%"></a>
+  <a href="docs/BAIXAR.md"><img src="docs/images/topo.svg" alt="Entenda o seu PC. Baixar o Klyn Launcher." width="100%"></a>
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
 
 # Klyn
 
-O Klyn é um monitor e mantenedor de sistema para Windows 10 e 11, instalado e atualizado pelo Klyn Launcher. Mostra CPU, memória, GPU e disco em tempo real, lista o que ocupa espaço e o que inicia com o Windows, e faz limpezas depois de mostrar o que será alterado.
+O Klyn é um monitor e mantenedor de sistema para Windows 10 e 11 e para Linux, instalado e atualizado pelo Klyn Launcher. Mostra CPU, memória, GPU e disco em tempo real, lista o que ocupa espaço e o que inicia com o Windows, e faz limpezas depois de mostrar o que será alterado.
 
 É gratuito, roda localmente e não exige conta. O código-fonte pode ser lido neste repositório.
 
@@ -43,7 +43,7 @@ O Klyn Launcher é o programa pequeno que instala, atualiza e abre o Klyn. Ele r
   <img src="docs/images/captura-launcher.png" alt="Klyn Launcher com o Klyn 0.10.3 instalado: botão Iniciar Klyn, notas da versão e as versões instalada e disponível." width="100%">
 </p>
 
-No Linux, o launcher já tem os caminhos e o atalho `.desktop`, mas o manifesto ainda não publica pacote do Klyn para Linux e o launcher não foi testado numa máquina Linux real.
+No Linux, o launcher é um AppImage e o feed publica um pacote do Klyn para Linux. Também há `.deb`, `.rpm` e tar.gz; veja a [página de download](docs/BAIXAR.md).
 
 As imagens mostram a interface real com valores de exemplo. Os números variam de um computador para outro e não são medições.
 
@@ -186,7 +186,7 @@ Para remover o Klyn e os arquivos que o launcher gerencia, use **Configurações
 |---|---|
 | Windows 10 22H2 e Windows 11 | Disponível pelo Klyn Launcher (Klyn 0.10.3). Testado numa máquina real com Windows 10; mais testes no Windows 11 e em outros computadores estão em andamento. |
 | Limpeza automática com o Klyn fechado | Disponível, desligada por padrão. Ainda precisa de mais testes em computadores diferentes. |
-| Linux | Planejado, sem data. O launcher já tem os caminhos de usuário e o atalho, mas não foi testado numa máquina Linux real e não há pacote do Klyn para Linux. O código do Klyn só lê CPU, memória e processos no Linux. |
+| Linux (x86_64) | Disponível desde a 0.11.0 em `.deb`, `.rpm`, AppImage, tar.gz e pelo launcher, com os mesmos recursos do Windows que o Linux permite. Instalado e aberto no CI em Ubuntu, Debian, Fedora, openSUSE e Arch; ainda não testado numa máquina real de cada distribuição. AUR e Flatpak têm arquivos prontos, sem publicação. |
 | Assinatura de código | Não planejada. O projeto é gratuito e não usa certificado. |
 
 <h2><a name="perguntas-frequentes"></a><img src="docs/images/divisor-08.svg" alt="Perguntas frequentes" width="100%"></h2>
@@ -201,7 +201,7 @@ Para remover o Klyn e os arquivos que o launcher gerencia, use **Configurações
 
 **Funciona no Windows 11?** Foi feito para os dois, mas até agora só foi testado numa máquina real com Windows 10.
 
-**E no Linux?** Está planejado, sem data. O launcher tem suporte previsto, mas ainda não existe pacote do Klyn para Linux.
+**E no Linux?** Existe desde a 0.11.0, para x86_64. Veja a [página de download](docs/BAIXAR.md) para escolher o formato da sua distribuição.
 
 **Posso usar na minha empresa?** A licença não permite uso comercial. Veja abaixo.
 
