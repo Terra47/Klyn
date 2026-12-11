@@ -6,14 +6,15 @@ pkgdesc='PC monitoring and maintenance with a preview before any change'
 arch=('x86_64')
 url='https://github.com/Terra47/Klyn'
 license=('LicenseRef-PolyForm-Noncommercial-1.0.0')
-depends=('webkit2gtk-4.1' 'gtk3' 'polkit')
+depends=('webkit2gtk-4.1' 'gtk3' 'polkit' 'glib2' 'libsoup3' 'gdk-pixbuf2' 'cairo' 'dbus'
+         'hicolor-icon-theme')
 optdepends=('power-profiles-daemon: performance profile for Focus Mode'
             'libayatana-appindicator: tray icon')
 provides=('klyn')
 conflicts=('klyn')
-options=('!strip')
-source=("klyn-$pkgver-linux-x86_64.tar.gz::$url/releases/download/v$pkgver/klyn-$pkgver-linux-x86_64.tar.gz")
-sha256sums=('4a66f4f2100848ec53ca11e33a500189eab5ff7095aa702aa61bccf7d0e2812d')
+options=('!strip' '!debug')
+source_x86_64=("klyn-$pkgver-linux-x86_64.tar.gz::$url/releases/download/v$pkgver/klyn-$pkgver-linux-x86_64.tar.gz")
+sha256sums_x86_64=('4a66f4f2100848ec53ca11e33a500189eab5ff7095aa702aa61bccf7d0e2812d')
 
 package() {
   cd "klyn-$pkgver-linux-x86_64"
