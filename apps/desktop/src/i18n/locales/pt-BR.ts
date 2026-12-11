@@ -708,7 +708,14 @@ export const ptBR = {
       ioErrors: "O disco registrou erros de leitura ou escrita.",
       temperatureHigh: "A temperatura está alta. Verifique a ventilação.",
     },
+    readSmart: "Ler SMART com permissão de administrador",
+    readingSmart: "Lendo...",
+    readSmartHint:
+      "O sistema vai pedir a sua senha uma vez. A leitura só consulta os discos e não altera nada.",
+    readSmartError: "Não foi possível ler o SMART: {{reason}}",
     smartNote: {
+      noTool:
+        "A tabela SMART é lida pelo programa smartctl, que não está instalado (pacote smartmontools).",
       needsAdmin:
         "A tabela SMART exige permissão de administrador. Para ver, ative “Sempre como administrador” em Configurações e reabra o Klyn.",
       notAta:

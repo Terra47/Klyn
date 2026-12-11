@@ -68,12 +68,19 @@ export const linuxPtBR = {
   },
   diskHealth: {
     intro:
-      "Mostra o que o sistema consegue ler de cada disco. Só consulta; não altera nada no disco. A tabela SMART exige acesso privilegiado e o Klyn não a lê sem a sua autorização.",
+      "Mostra o que o sistema consegue ler de cada disco. Só consulta; não altera nada no disco. A tabela SMART exige acesso privilegiado: o Klyn só a lê quando você pedir, com a sua senha.",
+    readSmart: "Ler SMART com permissão de administrador",
+    readingSmart: "Lendo...",
+    readSmartHint:
+      "O sistema vai pedir a sua senha uma vez. A leitura só consulta os discos e não altera nada.",
+    readSmartError: "Não foi possível ler o SMART: {{reason}}",
     summaryState: "O sistema informa: {{state}}",
     none: "O sistema não listou nenhum disco físico.",
     smartNote: {
       needsAdmin:
-        "A tabela SMART exige acesso privilegiado ao disco, e o Klyn não a lê sem a sua autorização.",
+        "A tabela SMART exige acesso privilegiado ao disco. Use o botão acima para ler com a sua autorização.",
+      noTool:
+        "A tabela SMART é lida pelo programa smartctl, que não está instalado (pacote smartmontools).",
       notAta: "Discos NVMe e USB não têm a tabela SMART clássica.",
       unreadable: "O sistema não entregou a tabela SMART deste disco.",
     },

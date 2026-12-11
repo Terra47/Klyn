@@ -23,6 +23,8 @@ mod journal;
 #[cfg(target_os = "linux")]
 pub mod session;
 #[cfg(target_os = "linux")]
+mod smart;
+#[cfg(target_os = "linux")]
 mod systemd;
 
 #[cfg(target_os = "linux")]

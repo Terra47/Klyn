@@ -867,6 +867,8 @@ impl From<klyn_platform::model::HardwareInfo> for HardwareDto {
 #[serde(rename_all = "camelCase")]
 pub struct DiskHealthDto {
     pub name: String,
+    /// Nome do dispositivo no sistema (`nvme0n1`, `sda`); só no Linux.
+    pub device: Option<String>,
     pub media_type: Option<String>,
     pub bus_type: Option<String>,
     pub size_bytes: Option<f64>,
@@ -890,7 +892,7 @@ pub struct DiskHealthDto {
     pub uncorrectable_sectors: Option<f64>,
     /// Tabela SMART completa (discos ATA/SATA), quando o Windows deixa ler.
     pub smart: Vec<SmartAttrDto>,
-    /// Por que não há SMART: `needsAdmin`, `notAta` ou `unreadable`.
+    /// Por que não há SMART: `needsAdmin`, `notAta`, `unreadable` ou `noTool`.
     pub smart_note: Option<String>,
 }
 
@@ -983,6 +985,7 @@ impl From<klyn_platform::model::DiskHealthInfo> for DiskHealthDto {
                 })
                 .collect(),
             name: d.name,
+            device: d.device,
             media_type: d.media_type,
             bus_type: d.bus_type,
             size_bytes: d.size_bytes.map(|b| b as f64),

@@ -522,6 +522,17 @@ async fn get_disk_health() -> Result<Vec<DiskHealthDto>, String> {
         .map_err(|e| e.to_string())
 }
 
+/// Lê a tabela SMART com permissão de administrador (Linux), só quando a pessoa pede.
+#[tauri::command]
+#[specta::specta]
+async fn get_disk_health_privileged() -> Result<Vec<DiskHealthDto>, String> {
+    tauri::async_runtime::spawn_blocking(|| platform::disk_health_source().disk_health_privileged())
+        .await
+        .map_err(|e| e.to_string())?
+        .map(|v| v.into_iter().map(DiskHealthDto::from).collect())
+        .map_err(|e| e.to_string())
+}
+
 /// Bateria: carga, desgaste e ciclos como o Windows informa. `None` em equipamento sem bateria.
 #[tauri::command]
 #[specta::specta]
@@ -2694,6 +2705,7 @@ fn builder() -> Builder<tauri::Wry> {
         set_startup_item_enabled,
         get_hardware,
         get_disk_health,
+        get_disk_health_privileged,
         get_critical_events,
         get_battery,
         create_restore_point,

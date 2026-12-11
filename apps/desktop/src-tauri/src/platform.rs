@@ -186,7 +186,7 @@ pub fn memory_detail_source() -> Box<dyn MemoryDetailSource> {
 
 #[cfg(target_os = "linux")]
 pub fn memory_detail_source() -> Box<dyn MemoryDetailSource> {
-    Box::new(klyn_platform_linux::LinuxMemoryDetail::default())
+    Box::new(klyn_platform_linux::LinuxMemoryDetail)
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]

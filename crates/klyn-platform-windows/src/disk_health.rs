@@ -193,6 +193,7 @@ fn collect() -> Result<Vec<DiskHealthInfo>, PlatformError> {
                 (Ok(_), None) => smart_note = Some("unreadable".to_owned()),
             }
             Some(DiskHealthInfo {
+                device: None,
                 name,
                 media_type: media_type(d.media_type),
                 bus_type: bus_type(d.bus_type),

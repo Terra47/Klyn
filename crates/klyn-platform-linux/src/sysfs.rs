@@ -99,7 +99,7 @@ pub fn memory_detail(root: &Path) -> Result<MemoryDetail, PlatformError> {
             .map(Access::Available)
             .unwrap_or_else(|| unavailable("o kernel não informa memória livre")),
         compressed_bytes: zswap_bytes(root),
-        pages_input_per_sec: unavailable("calculada a partir de duas leituras de /proc/vmstat"),
+        pages_input_per_sec: unavailable("o kernel não expôs /proc/vmstat"),
         source: "/proc/meminfo".into(),
     })
 }
@@ -123,27 +123,26 @@ pub fn vmstat_pswpin(vmstat: &str) -> Option<u64> {
 }
 
 #[derive(Debug, Default)]
-pub struct LinuxMemoryDetail {
-    last: std::sync::Mutex<Option<(std::time::Instant, u64)>>,
-}
+pub struct LinuxMemoryDetail;
 
 impl MemoryDetailSource for LinuxMemoryDetail {
     fn memory_detail(&self) -> Result<MemoryDetail, PlatformError> {
         let mut d = memory_detail(Path::new("/"))?;
-        if let Some(now) = fs::read_to_string("/proc/vmstat")
-            .ok()
-            .and_then(|s| vmstat_pswpin(&s))
-        {
-            let t = std::time::Instant::now();
-            let mut last = self.last.lock().unwrap_or_else(|p| p.into_inner());
-            if let Some((t0, p0)) = *last {
-                let secs = t.duration_since(t0).as_secs_f64();
-                if secs >= 0.5 && now >= p0 {
-                    d.pages_input_per_sec = Access::Available((now - p0) as f64 / secs);
+        // A fonte é recriada a cada leitura, então a taxa sai de duas amostras próprias com uma
+        // janela curta (como no Windows), e o /proc/vmstat só mede o que entrou da área de troca.
+        let read = || {
+            fs::read_to_string("/proc/vmstat")
+                .ok()
+                .and_then(|s| vmstat_pswpin(&s))
+        };
+        if let Some(p0) = read() {
+            let t0 = std::time::Instant::now();
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            if let Some(p1) = read() {
+                let secs = t0.elapsed().as_secs_f64();
+                if secs > 0.0 && p1 >= p0 {
+                    d.pages_input_per_sec = Access::Available((p1 - p0) as f64 / secs);
                 }
-            }
-            if last.is_none_or(|(t0, _)| t.duration_since(t0).as_secs_f64() >= 0.5) {
-                *last = Some((t, now));
             }
         }
         Ok(d)
@@ -565,6 +564,8 @@ impl HardwareSource for LinuxHardware {
 
 // ------------------------------------------------------------ saúde dos discos
 
+/// Discos com o que o sistema entrega sem privilégio (temperatura pelo hwmon). A tabela SMART
+/// fica para o `smartctl`, lido à parte.
 pub fn disk_health(root: &Path) -> Vec<DiskHealthInfo> {
     block_disks_named(root)
         .into_iter()
@@ -572,8 +573,16 @@ pub fn disk_health(root: &Path) -> Vec<DiskHealthInfo> {
             let temp = disk_temperature(root, &name);
             DiskHealthInfo {
                 name: d.model,
+                device: Some(name.clone()),
                 media_type: d.media_type,
-                bus_type: Some(if name.starts_with("nvme") { "NVMe" } else { "SATA/SCSI" }.into()),
+                bus_type: Some(
+                    if name.starts_with("nvme") {
+                        "NVMe"
+                    } else {
+                        "SATA/SCSI"
+                    }
+                    .into(),
+                ),
                 size_bytes: d.size_bytes,
                 health: DiskHealthState::Unknown,
                 temperature_c: temp,
@@ -583,21 +592,31 @@ pub fn disk_health(root: &Path) -> Vec<DiskHealthInfo> {
                 write_errors: None,
                 predict_failure: None,
                 smart: Vec::new(),
-                smart_note: Some(
-                    "o Linux só entrega os atributos SMART a quem tem acesso privilegiado ao disco; o Klyn não os lê sem a sua autorização"
-                        .into(),
-                ),
+                smart_note: Some("needsAdmin".into()),
             }
         })
         .collect()
 }
 
 fn disk_temperature(root: &Path, block: &str) -> Option<u32> {
-    // O hwmon do NVMe e do `drivetemp` fica sob /sys/block/<disco>/device/hwmon ou /device/*/hwmon.
+    // O NVMe expõe o hwmon direto na pasta do controlador (`device/hwmonN`); o `drivetemp` do
+    // SATA, em `device/hwmon/hwmonN`.
     for sub in ["device", "device/device"] {
-        let base = format!("sys/block/{block}/{sub}/hwmon");
-        for h in entries(root, &base) {
-            if let Some(m) = signed(root, &format!("{base}/{h}/temp1_input")) {
+        let mut dirs: Vec<String> = Vec::new();
+        let base = format!("sys/block/{block}/{sub}");
+        dirs.extend(
+            entries(root, &base)
+                .into_iter()
+                .filter(|e| e.starts_with("hwmon"))
+                .map(|h| format!("{base}/{h}")),
+        );
+        dirs.extend(
+            entries(root, &format!("{base}/hwmon"))
+                .into_iter()
+                .map(|h| format!("{base}/hwmon/{h}")),
+        );
+        for d in dirs {
+            if let Some(m) = signed(root, &format!("{d}/temp1_input")) {
                 let c = m as f64 / 1000.0;
                 if klyn_core::temperature::plausible(c) {
                     return Some(c.round() as u32);
@@ -613,7 +632,17 @@ pub struct LinuxDiskHealth;
 
 impl DiskHealthSource for LinuxDiskHealth {
     fn disk_health(&self) -> Result<Vec<DiskHealthInfo>, PlatformError> {
-        Ok(disk_health(Path::new("/")))
+        let mut disks = disk_health(Path::new("/"));
+        for d in &mut disks {
+            crate::smart::read_plain(d);
+        }
+        Ok(disks)
+    }
+
+    fn disk_health_privileged(&self) -> Result<Vec<DiskHealthInfo>, PlatformError> {
+        let mut disks = disk_health(Path::new("/"));
+        crate::smart::read_privileged(&mut disks)?;
+        Ok(disks)
     }
 }
 
@@ -680,6 +709,24 @@ mod tests {
         assert_eq!(b.charging, Some(true));
         assert_eq!(b.full_charge_mwh, Some(40_000));
         assert_eq!(b.cycle_count, None);
+    }
+
+    #[test]
+    fn disk_temperature_from_nvme_and_drivetemp_hwmon() {
+        let f = Fake::new();
+        f.put("sys/block/nvme0n1/size", "1000");
+        f.put("sys/block/nvme0n1/device/hwmon1/temp1_input", "38000");
+        f.put("sys/block/sda/size", "1000");
+        f.put("sys/block/sda/device/hwmon/hwmon4/temp1_input", "31000");
+        let d = disk_health(&f.0);
+        let t = |n: &str| {
+            d.iter()
+                .find(|x| x.device.as_deref() == Some(n))
+                .unwrap()
+                .temperature_c
+        };
+        assert_eq!(t("nvme0n1"), Some(38));
+        assert_eq!(t("sda"), Some(31));
     }
 
     #[test]
@@ -753,7 +800,7 @@ mod tests {
 
     #[test]
     fn this_machine_never_panics() {
-        let _ = LinuxMemoryDetail::default().memory_detail();
+        let _ = LinuxMemoryDetail.memory_detail();
         let _ = LinuxBattery.battery();
         let _ = LinuxTemperature.scan();
         let _ = LinuxGpu.gpu_usage();

@@ -27,10 +27,30 @@ pub fn run_env(
     env: &[(&str, &str)],
     timeout: Duration,
 ) -> Option<String> {
+    run_inner(name, args, env, timeout, false)
+}
+
+/// Como `run`, mas devolve a saída mesmo quando o programa sai com erro. Serve para comandos
+/// como `dpkg-query -S`, que listam o que acharam e saem com erro se um dos caminhos não existe.
+pub fn run_lenient(name: &str, args: &[&str], timeout: Duration) -> Option<String> {
+    run_inner(name, args, &[], timeout, true)
+}
+
+fn run_inner(
+    name: &str,
+    args: &[&str],
+    env: &[(&str, &str)],
+    timeout: Duration,
+    accept_failure: bool,
+) -> Option<String> {
     let exe = find(name)?;
-    let mut child = Command::new(exe)
-        .args(args)
-        .envs(env.iter().copied())
+    let mut cmd = Command::new(exe);
+    cmd.args(args).envs(env.iter().copied());
+    // No AppImage, as bibliotecas empacotadas do Klyn não podem valer para os programas do sistema.
+    if std::env::var_os("APPDIR").is_some() {
+        cmd.env_remove("LD_LIBRARY_PATH").env_remove("LD_PRELOAD");
+    }
+    let mut child = cmd
         .env("LC_ALL", "C")
         .env("LANG", "C")
         .stdin(Stdio::null())
@@ -57,9 +77,7 @@ pub fn run_env(
         }
     };
     let buf = reader.join().ok()?;
-    status
-        .success()
-        .then(|| String::from_utf8_lossy(&buf).into_owned())
+    (accept_failure || status.success()).then(|| String::from_utf8_lossy(&buf).into_owned())
 }
 
 pub const SHORT: Duration = Duration::from_secs(10);

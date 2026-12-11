@@ -9,6 +9,7 @@ publish.workspace = true
 klyn-core = { path = "../klyn-core" }
 klyn-platform = { path = "../klyn-platform" }
 klyn-elevation = { path = "../klyn-elevation" }
+serde_json = "1.0.154"
 
 [dev-dependencies]
 tempfile = "3.27.0"

@@ -699,7 +699,14 @@ export const en: Messages = {
       ioErrors: "The disk logged read or write errors.",
       temperatureHigh: "The temperature is high. Check ventilation.",
     },
+    readSmart: "Read SMART with administrator permission",
+    readingSmart: "Reading...",
+    readSmartHint:
+      "The system will ask for your password once. Reading only queries the disks and changes nothing.",
+    readSmartError: "Could not read SMART: {{reason}}",
     smartNote: {
+      noTool:
+        "The SMART table is read by the smartctl program, which is not installed (smartmontools package).",
       needsAdmin:
         "The SMART table needs administrator permission. To see it, turn on “Always run as administrator” in Settings and reopen Klyn.",
       notAta:
