@@ -1,0 +1,4 @@
+[Application]
+name=io.github.Terra47.Klyn
+runtime=org.gnome.Platform/x86_64/51
+sdk=org.gnome.Sdk/x86_64/51

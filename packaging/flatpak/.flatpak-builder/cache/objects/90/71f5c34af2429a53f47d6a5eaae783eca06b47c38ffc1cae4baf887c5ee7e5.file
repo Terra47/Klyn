@@ -1,0 +1,5 @@
+[Runtime]
+name=io.github.Terra47.Klyn.Debug
+
+[ExtensionOf]
+ref=app/io.github.Terra47.Klyn/x86_64/master

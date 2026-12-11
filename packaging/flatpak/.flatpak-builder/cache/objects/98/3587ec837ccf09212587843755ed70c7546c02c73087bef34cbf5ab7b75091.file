@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Terra47.Klyn</id>
+  <name>Klyn</name>
+  <summary>PC monitoring and maintenance</summary>
+  <summary xml:lang="pt-BR">Monitoramento e manutenção do PC</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary=https://polyformproject.org/licenses/noncommercial/1.0.0</project_license>
+  <developer id="io.github.terra47">
+    <name>Terra</name>
+  </developer>
+  <description>
+    <p>Klyn shows what the computer is doing with real measurements: CPU, memory, GPU, disk and temperatures, and the processes behind them. Values come from the system, never from guesses, and a sensor that is not available is shown as unavailable.</p>
+    <p>Cleaning always starts with a preview. Klyn lists exactly what would be removed, moves it to a quarantine first and never touches what the system needs to run.</p>
+    <p>Klyn is free to use, but its source-available license (PolyForm Noncommercial 1.0.0) does not allow commercial use.</p>
+    <p>About the Flatpak version: the sandbox hides the host system from Klyn. It only sees the processes inside its own sandbox, and it has no administrator operations, no services and no system packages. For the full Klyn, use the .deb, .rpm, AppImage or tar.gz packages from the project page.</p>
+    <p xml:lang="pt-BR">O Klyn mostra o que o computador está fazendo com medidas reais: CPU, memória, GPU, disco e temperaturas, e os processos por trás delas. Os valores vêm do sistema, nunca de palpites, e um sensor indisponível aparece como indisponível.</p>
+    <p xml:lang="pt-BR">A limpeza sempre começa por uma prévia. O Klyn lista exatamente o que seria removido, move para uma quarentena antes e nunca mexe no que o sistema precisa para funcionar.</p>
+    <p xml:lang="pt-BR">O Klyn é gratuito, mas a licença de código disponível (PolyForm Noncommercial 1.0.0) não permite uso comercial.</p>
+    <p xml:lang="pt-BR">Sobre a versão em Flatpak: a caixa isola o sistema do Klyn. Ele só enxerga os processos da própria caixa e não tem operações de administrador, serviços nem pacotes do sistema. Para o Klyn completo, use os pacotes .deb, .rpm, AppImage ou tar.gz da página do projeto.</p>
+  </description>
+  <launchable type="desktop-id">io.github.Terra47.Klyn.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <image type="source" width="2560" height="1600">https://raw.githubusercontent.com/Terra47/Klyn/main/docs/images/captura-painel.png</image>
+      <caption>The overview: the logo disk fills with CPU, memory, GPU and disk usage</caption>
+      <caption xml:lang="pt-BR">O painel: o disco do logo se preenche com o uso de CPU, memória, GPU e disco</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source" width="2560" height="1600">https://raw.githubusercontent.com/Terra47/Klyn/main/docs/images/captura-desempenho.png</image>
+      <caption>Performance charts and the process list</caption>
+      <caption xml:lang="pt-BR">Gráficos de desempenho e a lista de processos</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source" width="2560" height="2200">https://raw.githubusercontent.com/Terra47/Klyn/main/docs/images/captura-armazenamento.png</image>
+      <caption>Storage: disk usage, trend and health</caption>
+      <caption xml:lang="pt-BR">Armazenamento: ocupação, tendência e saúde dos discos</caption>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#f2f2f2</color>
+    <color type="primary" scheme_preference="dark">#0a0a0a</color>
+  </branding>
+  <categories>
+    <category>Utility</category>
+    <category>System</category>
+    <category>Monitor</category>
+  </categories>
+  <url type="homepage">https://github.com/Terra47/Klyn</url>
+  <url type="bugtracker">https://github.com/Terra47/Klyn/issues</url>
+  <url type="vcs-browser">https://github.com/Terra47/Klyn</url>
+  <content_rating type="oars-1.1" />
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">980</display_length>
+  </requires>
+  <releases>
+    <release version="0.11.0" date="2026-12-11">
+      <description>
+        <p>First release of the Klyn Flatpak, with the same features as the other Linux packages that the sandbox allows.</p>
+      </description>
+    </release>
+  </releases>
+</component>
