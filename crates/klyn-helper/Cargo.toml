@@ -10,15 +10,15 @@ name = "klyn-helper"
 path = "src/main.rs"
 
 [dependencies]
-klyn-core = { version = "0.10.3", path = "../klyn-core" }
-klyn-elevation = { version = "0.10.3", path = "../klyn-elevation" }
+klyn-core = { version = "0.11.0", path = "../klyn-core" }
+klyn-elevation = { version = "0.11.0", path = "../klyn-elevation" }
 
 [target.'cfg(windows)'.dependencies]
-klyn-platform-windows = { version = "0.10.3", path = "../klyn-platform-windows" }
+klyn-platform-windows = { version = "0.11.0", path = "../klyn-platform-windows" }
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Pipes"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-klyn-platform-linux = { version = "0.10.3", path = "../klyn-platform-linux" }
+klyn-platform-linux = { version = "0.11.0", path = "../klyn-platform-linux" }
 
 [lints]
 workspace = true

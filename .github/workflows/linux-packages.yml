@@ -4,6 +4,12 @@ name: Pacotes do Klyn para Linux
 # contêineres das principais distribuições para provar que as dependências se resolvem.
 on:
   workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Enviar os pacotes ao Release da versão (vX.Y.Z, igual à do Cargo.toml)"
+        required: true
+        type: boolean
+        default: false
   pull_request:
     paths:
       - "packaging/**"
@@ -12,7 +18,7 @@ on:
       - ".github/workflows/linux-packages.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -99,3 +105,36 @@ jobs:
         run: |
           docker run --rm -v "$PWD/out:/out:ro" -v "$PWD/scripts/linux:/ci:ro" \
             "${{ matrix.imagem }}" sh /ci/testar-instalacao.sh "${{ matrix.formato }}"
+
+  publicar:
+    name: Publicar no Release
+    needs: [build, instalar]
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publicar }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: klyn-pacotes-linux
+          path: out
+      - name: Nomes fixos e SHA-256
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          mkdir -p dist
+          cp out/*.deb dist/Klyn-linux-x86_64.deb
+          cp out/*.rpm dist/Klyn-linux-x86_64.rpm
+          cp out/*.AppImage dist/Klyn-linux-x86_64.AppImage
+          cp "out/klyn-$v-linux-x86_64.tar.gz" dist/
+          cp "out/klyn-$v-linux-x86_64.tar.gz" dist/Klyn-linux-x86_64.tar.gz
+          ( cd dist && sha256sum * > SHA256SUMS-linux.txt && cat SHA256SUMS-linux.txt )
+      - name: Enviar ao Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          files=$(ls dist/*)
+          if gh release view "v$v" >/dev/null 2>&1; then
+            gh release upload "v$v" $files --clobber
+          else
+            gh release create "v$v" $files --target "${{ github.sha }}" --title "Klyn $v" --notes-file "docs/release/NOTAS_DA_VERSAO_$v.md"
+          fi
