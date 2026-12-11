@@ -16,7 +16,7 @@
         }
       },
       "rpm": {
-        "depends": ["webkit2gtk4.1", "gtk3", "polkit"],
+        "depends": ["libwebkit2gtk-4.1.so.0()(64bit)", "libgtk-3.so.0()(64bit)", "polkit"],
         "files": {
           "/usr/bin/klyn-helper": "../../../target/release/klyn-helper",
           "/usr/share/polkit-1/actions/app.klyn.helper.policy": "../../../packaging/linux/app.klyn.helper.policy"
