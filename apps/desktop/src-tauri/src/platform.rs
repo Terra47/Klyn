@@ -314,7 +314,12 @@ pub fn app_inventory() -> Box<dyn AppInventory> {
     Box::new(klyn_platform_windows::WindowsApps)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn app_inventory() -> Box<dyn AppInventory> {
+    Box::new(klyn_platform_linux::LinuxApps)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn app_inventory() -> Box<dyn AppInventory> {
     Box::new(Unsupported)
 }
@@ -391,7 +396,12 @@ pub fn startup_registry() -> Box<dyn klyn_platform::StartupRegistry> {
     Box::new(klyn_platform_windows::WindowsStartup)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn startup_registry() -> Box<dyn klyn_platform::StartupRegistry> {
+    Box::new(klyn_platform_linux::LinuxStartup)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn startup_registry() -> Box<dyn klyn_platform::StartupRegistry> {
     struct NoStartup;
     impl klyn_platform::StartupRegistry for NoStartup {
@@ -410,7 +420,12 @@ pub fn set_startup_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::Ite
     klyn_platform_windows::set_startup_enabled(item_id, enabled)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn set_startup_enabled(item_id: &str, enabled: bool) -> klyn_core::plan::ItemStatus {
+    klyn_platform_linux::set_startup_enabled(item_id, enabled)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn set_startup_enabled(_item_id: &str, _enabled: bool) -> klyn_core::plan::ItemStatus {
     klyn_core::plan::ItemStatus::Failed {
         kind: klyn_core::plan::FailureKind::Other,
@@ -446,7 +461,12 @@ pub fn service_control() -> Box<dyn klyn_platform::ServiceControl> {
     Box::new(klyn_platform_windows::WindowsServices)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn service_control() -> Box<dyn klyn_platform::ServiceControl> {
+    Box::new(klyn_platform_linux::LinuxServices)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn service_control() -> Box<dyn klyn_platform::ServiceControl> {
     struct NoServices;
     impl klyn_platform::ServiceControl for NoServices {

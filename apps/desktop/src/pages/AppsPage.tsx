@@ -24,7 +24,7 @@ export function AppsPage() {
   const [apps, setApps] = useState<App[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [kind, setKind] = useState<"all" | "win32" | "msix">("all");
+  const [kind, setKind] = useState<string>("all");
   const [sort, setSort] = useState("size");
   const [grouped, setGrouped] = useState(false);
   const [age, setAge] = useState<AgeKey>("any");
@@ -225,7 +225,7 @@ export function AppsPage() {
             <div className="mt-4 flex flex-wrap items-end gap-4">
               <SegmentedControl
                 label={t("apps.filter")}
-                options={(["all", "win32", "msix"] as const).map((k) => ({
+                options={["all", ...new Set((apps ?? []).map((a) => a.kind))].map((k) => ({
                   value: k,
                   label: t(`apps.filters.${k}`),
                 }))}

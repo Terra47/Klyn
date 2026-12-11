@@ -7,9 +7,22 @@ pub mod iorates;
 pub mod parse;
 
 #[cfg(target_os = "linux")]
+mod apps;
+#[cfg(target_os = "linux")]
+mod autostart;
+#[cfg(target_os = "linux")]
+mod cmd;
+#[cfg(target_os = "linux")]
+mod systemd;
+
+#[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "linux")]
 mod sysfs;
+#[cfg(target_os = "linux")]
+pub use apps::LinuxApps;
+#[cfg(target_os = "linux")]
+pub use autostart::{set_startup_enabled, LinuxStartup};
 #[cfg(target_os = "linux")]
 pub use iorates::{IoReading, LinuxIoRates};
 #[cfg(target_os = "linux")]
@@ -18,3 +31,5 @@ pub use linux::{LinuxMetrics, LinuxProcesses};
 pub use sysfs::{
     LinuxBattery, LinuxDiskHealth, LinuxGpu, LinuxHardware, LinuxMemoryDetail, LinuxTemperature,
 };
+#[cfg(target_os = "linux")]
+pub use systemd::LinuxServices;

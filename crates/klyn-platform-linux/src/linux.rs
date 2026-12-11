@@ -131,15 +131,28 @@ impl ProcessSource for LinuxProcesses {
                     reason: "processo do sistema sem executável".into(),
                 },
             };
+            // VmRSS e RssAnon (kB) vêm de /proc/<pid>/status, sem depender do tamanho da página.
+            let status = fs::read_to_string(format!("/proc/{pid}/status")).ok();
+            let kb = |key: &str| {
+                status
+                    .as_deref()
+                    .and_then(|s| crate::sysfs::meminfo_bytes(s, key))
+            };
+            let working_set =
+                kb("VmRSS").unwrap_or_else(|| p.rss_pages.saturating_mul(page_size()));
             out.push(ProcessInfo {
                 pid,
                 parent_pid: Access::Available(p.parent_pid),
                 image_name: p.name,
                 path,
-                working_set_bytes: Access::Available(p.rss_pages.saturating_mul(page_size())),
-                private_bytes: Access::Unavailable {
-                    reason: "o Linux não informa memória privada em /proc/<pid>/stat".into(),
-                },
+                working_set_bytes: Access::Available(working_set),
+                // Memória anônima do processo (heap e pilhas), a parte que só ele usa.
+                private_bytes: kb("RssAnon").map_or(
+                    Access::Unavailable {
+                        reason: "o kernel não informa RssAnon em /proc/<pid>/status".into(),
+                    },
+                    Access::Available,
+                ),
                 threads: Access::Available(p.threads),
                 // 1 jiffy = 1/USER_HZ s; a unidade do modelo é 100 ns.
                 cpu_time_100ns: Access::Available(
