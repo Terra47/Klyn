@@ -1,0 +1,101 @@
+name: Pacotes do Klyn para Linux
+
+# Gera .deb, .rpm, AppImage e tar.gz, abre o app numa tela virtual e instala cada pacote em
+# contêineres das principais distribuições para provar que as dependências se resolvem.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "packaging/**"
+      - "scripts/linux/**"
+      - "apps/desktop/src-tauri/tauri*.conf.json"
+      - ".github/workflows/linux-packages.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compilar pacotes (Ubuntu 22.04)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Instalar toolchain fixada em rust-toolchain.toml
+        run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+      - name: Dependências do sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
+            libssl-dev patchelf xdg-utils xvfb file desktop-file-utils
+      - name: Compilar o klyn-helper
+        run: cargo build --release -p klyn-helper
+      - name: Gerar .deb, .rpm e AppImage
+        working-directory: apps/desktop
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "1"
+        run: pnpm tauri build --bundles deb,rpm,appimage
+      - name: Montar o tar.gz
+        run: packaging/linux/make-tarball.sh
+      - name: Validar arquivos de integração
+        run: |
+          desktop-file-validate packaging/linux/klyn.desktop
+          python3 -c "import xml.dom.minidom,sys; xml.dom.minidom.parse('packaging/linux/app.klyn.helper.policy'); xml.dom.minidom.parse('packaging/flatpak/app.klyn.desktop.metainfo.xml')"
+      - name: Abrir o app numa tela virtual
+        run: |
+          xvfb-run -a sh -c 'target/release/klyn-desktop & pid=$!; sleep 10; kill -0 $pid && echo "o app continua aberto" ; status=$?; kill $pid 2>/dev/null; exit $status'
+      - name: Conferir o conteúdo do .deb
+        run: |
+          deb=$(ls target/release/bundle/deb/*.deb)
+          dpkg-deb -c "$deb" | tee /tmp/deb-list.txt
+          grep -q ' ./usr/bin/klyn-desktop$' /tmp/deb-list.txt
+          grep -q ' ./usr/bin/klyn-helper$' /tmp/deb-list.txt
+          grep -q 'polkit-1/actions/app.klyn.helper.policy$' /tmp/deb-list.txt
+          dpkg-deb -I "$deb" | grep -i depends
+      - name: Reunir os pacotes
+        run: |
+          mkdir -p out
+          cp target/release/bundle/deb/*.deb target/release/bundle/rpm/*.rpm target/release/bundle/appimage/*.AppImage dist/*.tar.gz dist/*.sha256 out/
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klyn-pacotes-linux
+          path: out/*
+          if-no-files-found: error
+
+  instalar:
+    name: Instalar em ${{ matrix.imagem }}
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { imagem: "ubuntu:22.04", formato: deb }
+          - { imagem: "ubuntu:24.04", formato: deb }
+          - { imagem: "debian:12", formato: deb }
+          - { imagem: "debian:13", formato: deb }
+          - { imagem: "fedora:41", formato: rpm }
+          - { imagem: "fedora:42", formato: rpm }
+          - { imagem: "opensuse/tumbleweed", formato: rpm }
+          - { imagem: "archlinux:latest", formato: tar }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: klyn-pacotes-linux
+          path: out
+      - name: Instalar e conferir
+        run: |
+          docker run --rm -v "$PWD/out:/out:ro" -v "$PWD/scripts/linux:/ci:ro" \
+            "${{ matrix.imagem }}" sh /ci/testar-instalacao.sh "${{ matrix.formato }}"

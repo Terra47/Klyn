@@ -1,0 +1,36 @@
+# Flatpak do Klyn. Empacota o binário de release (tar.gz do GitHub Releases).
+# Limites do Flatpak, também avisados na página de download:
+#  - o Klyn só enxerga os processos de dentro da caixa (o sandbox isola o /proc);
+#  - não há operações de administrador (o helper com polkit não existe aqui);
+#  - serviços, autostart e pacotes do sistema ficam fora do alcance.
+# Para o Klyn completo, use .deb, .rpm, tar.gz (--system) ou AUR.
+app-id: app.klyn.desktop
+runtime: org.gnome.Platform
+runtime-version: "48"
+sdk: org.gnome.Sdk
+command: klyn-desktop
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=home
+  - --talk-name=org.freedesktop.Notifications
+modules:
+  - name: klyn
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 klyn-desktop /app/bin/klyn-desktop
+      - install -Dm644 klyn.png /app/share/icons/hicolor/512x512/apps/app.klyn.desktop.png
+      - sed 's/^Icon=klyn/Icon=app.klyn.desktop/' klyn.desktop > app.klyn.desktop.desktop
+      - install -Dm644 app.klyn.desktop.desktop /app/share/applications/app.klyn.desktop.desktop
+      - install -Dm644 app.klyn.desktop.metainfo.xml /app/share/metainfo/app.klyn.desktop.metainfo.xml
+      - install -Dm644 LICENSE /app/share/licenses/app.klyn.desktop/LICENSE
+    sources:
+      # A URL e o sha256 são preenchidos no momento do Release (scripts/linux/atualizar-pacotes.sh).
+      - type: archive
+        url: https://github.com/Terra47/Klyn/releases/download/v0.0.0/klyn-0.0.0-linux-x86_64.tar.gz
+        sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+        strip-components: 1
+      - type: file
+        path: app.klyn.desktop.metainfo.xml

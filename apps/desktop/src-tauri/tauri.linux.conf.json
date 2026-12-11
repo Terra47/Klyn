@@ -1,0 +1,27 @@
+{
+  "bundle": {
+    "targets": ["deb", "rpm", "appimage"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"],
+    "category": "Utility",
+    "shortDescription": "Monitoramento e manutenção do PC, com prévia antes de qualquer mudança.",
+    "longDescription": "O Klyn mostra o que o computador está fazendo com medidas reais, limpa o que ocupa espaço só depois de uma prévia e nunca mexe no que é essencial ao sistema.",
+    "linux": {
+      "deb": {
+        "depends": ["libwebkit2gtk-4.1-0", "libgtk-3-0", "policykit-1 | polkitd"],
+        "recommends": ["power-profiles-daemon"],
+        "section": "utils",
+        "files": {
+          "/usr/bin/klyn-helper": "../../../target/release/klyn-helper",
+          "/usr/share/polkit-1/actions/app.klyn.helper.policy": "../../../packaging/linux/app.klyn.helper.policy"
+        }
+      },
+      "rpm": {
+        "depends": ["webkit2gtk4.1", "gtk3", "polkit"],
+        "files": {
+          "/usr/bin/klyn-helper": "../../../target/release/klyn-helper",
+          "/usr/share/polkit-1/actions/app.klyn.helper.policy": "../../../packaging/linux/app.klyn.helper.policy"
+        }
+      }
+    }
+  }
+}

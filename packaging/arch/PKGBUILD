@@ -1,0 +1,26 @@
+# Maintainer: Terra47
+# Pacote binário do Klyn: usa o tar.gz do GitHub Releases (o mesmo da página de download).
+pkgname=klyn-bin
+pkgver=0.0.0
+pkgrel=1
+pkgdesc='Monitoramento e manutenção do PC, com prévia antes de qualquer mudança'
+arch=('x86_64')
+url='https://github.com/Terra47/Klyn'
+license=('custom:PolyForm-Noncommercial-1.0.0')
+depends=('webkit2gtk-4.1' 'gtk3' 'polkit')
+optdepends=('power-profiles-daemon: perfil de desempenho do Modo Foco'
+            'libayatana-appindicator: ícone na bandeja')
+provides=('klyn')
+conflicts=('klyn')
+source=("klyn-$pkgver-linux-x86_64.tar.gz::$url/releases/download/v$pkgver/klyn-$pkgver-linux-x86_64.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+  cd "klyn-$pkgver-linux-x86_64"
+  install -Dm755 klyn-desktop "$pkgdir/usr/bin/klyn-desktop"
+  install -Dm755 klyn-helper "$pkgdir/usr/bin/klyn-helper"
+  install -Dm644 app.klyn.helper.policy "$pkgdir/usr/share/polkit-1/actions/app.klyn.helper.policy"
+  install -Dm644 klyn.desktop "$pkgdir/usr/share/applications/klyn.desktop"
+  install -Dm644 klyn.png "$pkgdir/usr/share/icons/hicolor/512x512/apps/klyn.png"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
