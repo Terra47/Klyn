@@ -1,0 +1,19 @@
+[Application]
+name=io.github.Terra47.Klyn
+runtime=org.gnome.Platform/x86_64/51
+sdk=org.gnome.Sdk/x86_64/51
+command=klyn-desktop
+
+[Context]
+shared=ipc;
+sockets=x11;wayland;fallback-x11;
+devices=dri;
+filesystems=home;
+
+[Extension io.github.Terra47.Klyn.Debug]
+directory=lib/debug
+autodelete=true
+no-autodownload=true
+
+[Build]
+built-extensions=io.github.Terra47.Klyn.Debug;
