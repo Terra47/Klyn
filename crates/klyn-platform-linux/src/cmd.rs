@@ -17,9 +17,20 @@ pub fn find(name: &str) -> Option<String> {
 
 /// Roda `name args...` e devolve a saída padrão se terminou com sucesso dentro do prazo.
 pub fn run(name: &str, args: &[&str], timeout: Duration) -> Option<String> {
+    run_env(name, args, &[], timeout)
+}
+
+/// Como `run`, com variáveis de ambiente extras fixas.
+pub fn run_env(
+    name: &str,
+    args: &[&str],
+    env: &[(&str, &str)],
+    timeout: Duration,
+) -> Option<String> {
     let exe = find(name)?;
     let mut child = Command::new(exe)
         .args(args)
+        .envs(env.iter().copied())
         .env("LC_ALL", "C")
         .env("LANG", "C")
         .stdin(Stdio::null())

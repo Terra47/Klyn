@@ -1,6 +1,7 @@
 //! Fechar pelo X deixa o Klyn em segundo plano, com um ícone na bandeja do Windows
 //! ("Mostrar ícones ocultos"). O menu do ícone tem "Abrir" e "Sair" (sai de verdade).
-//! Só existe no Windows; nos demais sistemas o X continua fechando o programa.
+//! No Windows vem ligado; no Linux vem desligado (muitos ambientes não mostram bandeja) e se
+//! liga nas Configurações. Em outros sistemas o X continua fechando o programa.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -38,7 +39,7 @@ impl TrayState {
     }
 
     pub fn is_enabled(&self) -> bool {
-        cfg!(windows) && self.enabled.load(Ordering::Relaxed)
+        cfg!(any(windows, target_os = "linux")) && self.enabled.load(Ordering::Relaxed)
     }
 }
 
@@ -51,10 +52,10 @@ pub fn save_flag(journal: &Mutex<Result<Store, String>>, key: &str, value: bool)
     }
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub use windows_impl::{hide_main, install, relabel, show_main};
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod windows_impl {
     use super::*;
     use tauri::menu::{Menu, MenuItem};
@@ -105,7 +106,7 @@ mod windows_impl {
     /// Cria o ícone e o menu. Falha de criação não impede o Klyn de abrir: sem ícone, o X volta
     /// a fechar (a opção é desligada em memória para ninguém perder o programa escondido).
     pub fn install(app: &AppHandle, state: &TrayState, labels: (&str, &str, &str)) {
-        let built = (|| -> Result<(), String> {
+        let built = || -> Result<(), String> {
             let menu = menu(app, labels.0, labels.1)?;
             let icon = app
                 .default_window_icon()
@@ -138,7 +139,11 @@ mod windows_impl {
                 .build(app)
                 .map_err(|e| e.to_string())?;
             Ok(())
-        })();
+        };
+        // No Linux a biblioteca do indicador pode faltar e a criação do ícone entra em pânico:
+        // o Klyn abre mesmo assim, só sem o ícone.
+        let built = std::panic::catch_unwind(std::panic::AssertUnwindSafe(built))
+            .unwrap_or_else(|_| Err("biblioteca do indicador de bandeja ausente".to_owned()));
         if let Err(e) = built {
             eprintln!("não foi possível criar o ícone da bandeja: {e}");
             state.enabled.store(false, Ordering::Relaxed);

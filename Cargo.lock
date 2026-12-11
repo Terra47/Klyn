@@ -2062,6 +2062,7 @@ version = "0.10.3"
 dependencies = [
  "klyn-core",
  "klyn-elevation",
+ "klyn-platform-linux",
  "klyn-platform-windows",
  "windows",
 ]
@@ -2092,6 +2093,7 @@ name = "klyn-platform-linux"
 version = "0.10.3"
 dependencies = [
  "klyn-core",
+ "klyn-elevation",
  "klyn-platform",
  "tempfile",
 ]

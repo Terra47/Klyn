@@ -1090,6 +1090,30 @@ export const en: Messages = {
           name: "Explorer thumbnails",
           what: "Thumbnail images kept by Explorer; rebuilt when folders are opened.",
         },
+        apt_cache: {
+          name: "Downloaded packages (apt)",
+          what: "Packages (.deb) apt has already installed and kept in /var/cache/apt/archives; they download again if needed.",
+        },
+        dnf_cache: {
+          name: "dnf cache",
+          what: "Cached dnf metadata and packages; rebuilt on the next update.",
+        },
+        pacman_cache: {
+          name: "Downloaded packages (pacman)",
+          what: "Old packages in /var/cache/pacman/pkg; they only help to go back to an earlier version.",
+        },
+        zypper_cache: {
+          name: "Downloaded packages (zypper)",
+          what: "Cached zypper packages in /var/cache/zypp/packages.",
+        },
+        journal_archived: {
+          name: "Old system logs",
+          what: "Closed systemd journal files. The log in use is not touched.",
+        },
+        coredumps: {
+          name: "Crash dumps",
+          what: "Memory the system saves when a program crashes.",
+        },
         user_cache: {
           name: "Application cache",
           what: "Folders in ~/.cache: browsers, package managers and programs keep copies here that are rebuilt when needed.",

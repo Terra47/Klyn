@@ -277,7 +277,24 @@ pub fn execute_end_process(
 }
 
 /// Sem adaptador: falha explícita, nunca sucesso simulado.
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn execute_end_process(
+    item: &klyn_core::plan::PlanItem,
+    policy: &klyn_core::policy::Policy,
+) -> klyn_core::plan::ItemStatus {
+    use klyn_core::plan::{FailureKind, ItemStatus, Operation};
+    match &item.operation {
+        Operation::EndProcess { pid, image_name } => {
+            klyn_platform_linux::session::end_process_safely(*pid, image_name, policy)
+        }
+        _ => ItemStatus::Failed {
+            kind: FailureKind::Other,
+            detail: Some("operação inesperada".into()),
+        },
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn execute_end_process(
     _item: &klyn_core::plan::PlanItem,
     _policy: &klyn_core::policy::Policy,
@@ -346,7 +363,12 @@ pub fn elevation() -> Box<dyn klyn_platform::Elevation> {
     Box::new(klyn_platform_windows::WindowsElevation)
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn elevation() -> Box<dyn klyn_platform::Elevation> {
+    Box::new(klyn_platform_linux::LinuxElevation)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn elevation() -> Box<dyn klyn_platform::Elevation> {
     struct NoElevation;
     impl klyn_platform::Elevation for NoElevation {
@@ -460,7 +482,53 @@ pub fn uninstall_app(
     klyn_platform_windows::uninstall_app_safely(app_id, display_name, policy)
 }
 
-#[cfg(not(windows))]
+/// Remove um aplicativo. Flatpak e Snap pedem a autorização ao próprio sistema (polkit);
+/// pacotes da distribuição passam pelo auxiliar elevado, depois de revalidar o plano.
+#[cfg(target_os = "linux")]
+pub fn uninstall_app(
+    app_id: &str,
+    display_name: &str,
+    policy: &klyn_core::policy::Policy,
+) -> klyn_core::plan::ItemStatus {
+    use klyn_core::plan::{FailureKind, ItemStatus, Operation, Plan, PlanId, PlanItem};
+    let failed = |detail: String| ItemStatus::Failed {
+        kind: FailureKind::Other,
+        detail: Some(detail),
+    };
+    let operation = Operation::UninstallApp {
+        app_id: app_id.to_owned(),
+        display_name: display_name.to_owned(),
+    };
+    let plan = match Plan::new(PlanId(1), vec![PlanItem { id: 1, operation }]) {
+        Ok(p) => p,
+        Err(e) => return failed(e.to_string()),
+    };
+    let approved = match plan.approve(policy, &[1]) {
+        Ok(a) => a,
+        Err(e) => {
+            return ItemStatus::Failed {
+                kind: FailureKind::PolicyDenied,
+                detail: Some(e.to_string()),
+            }
+        }
+    };
+    if app_id.starts_with("flatpak:") || app_id.starts_with("snap:") {
+        return klyn_platform_linux::admin::remove_package(app_id);
+    }
+    match elevation().execute(&approved, &[1]) {
+        Ok(result) => result
+            .items()
+            .first()
+            .map_or_else(|| failed("sem resultado".into()), |o| o.status.clone()),
+        Err(PlatformError::ElevationDeclined) => ItemStatus::Failed {
+            kind: FailureKind::AccessDenied,
+            detail: Some("a autorização foi recusada".into()),
+        },
+        Err(e) => failed(e.to_string()),
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn uninstall_app(
     _app_id: &str,
     _display_name: &str,

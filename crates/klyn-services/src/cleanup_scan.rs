@@ -77,8 +77,26 @@ pub fn measure_all_of(
     klyn_core::cleanup::categories_of(os)
         // Downloads é pasta pessoal: só a limpeza automática (opt-in) a usa.
         .filter(|c| c.id != klyn_core::cleanup::DOWNLOADS)
-        .map(|c| measure_category(scanner, c, env, cancel))
+        .map(|c| (c, measure_category(scanner, c, env, cancel)))
+        // Pasta de sistema de outra distribuição (apt no Fedora, pacman no Debian...): não
+        // existe aqui, então não aparece. Negada ou parcial aparece, com o aviso de sempre.
+        .filter(|(c, u)| present_here(scanner, c, u))
+        .map(|(_, u)| u)
         .collect()
+}
+
+fn present_here(scanner: &dyn FileSystemScanner, cat: &CleanupCategory, u: &CategoryUsage) -> bool {
+    if cat.os != klyn_core::cleanup::Os::Linux || !u.needs_elevation {
+        return true;
+    }
+    let Some(p) = &u.path else { return false };
+    if p.starts_with('/') {
+        return !matches!(
+            scanner.list_dir(p),
+            Err(klyn_platform::PlatformError::Os(_))
+        );
+    }
+    true
 }
 
 /// Um item candidato à limpeza: uma entrada direta da pasta da categoria (arquivo ou pasta inteira).

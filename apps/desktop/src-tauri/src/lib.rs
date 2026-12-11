@@ -194,9 +194,9 @@ fn hide_to_tray(
         tray.notice_seen.store(true, Ordering::Relaxed);
         tray::save_flag(&journal.0, tray::NOTICE_SEEN_KEY, true);
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     tray::hide_main(&app);
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     let _ = app;
 }
 
@@ -213,9 +213,9 @@ fn quit_app(app: tauri::AppHandle) {
 #[tauri::command]
 #[specta::specta]
 fn set_tray_labels(open: String, quit: String, tip: String, app: tauri::AppHandle) {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     tray::relabel(&app, &open, &quit, &tip);
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     let _ = (open, quit, tip, app);
 }
 
@@ -1041,10 +1041,14 @@ fn open_sensor_page(tool: String) -> Result<(), String> {
     {
         klyn_platform_windows::open_https_page(url)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        klyn_platform_linux::session::open_https_page(url)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = url;
-        Err("abrir páginas só está disponível no Windows".into())
+        Err("abrir páginas não está disponível neste sistema".into())
     }
 }
 
@@ -1057,10 +1061,14 @@ fn open_item_folder(path: String) -> Result<(), String> {
     {
         klyn_platform_windows::open_folder_of(&path)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        klyn_platform_linux::session::open_folder_of(&path)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = path;
-        Err("abrir pastas só está disponível no Windows".into())
+        Err("abrir pastas não está disponível neste sistema".into())
     }
 }
 
@@ -1490,7 +1498,11 @@ fn cancel_file_search(search: State<'_, FileSearch>) -> Result<(), String> {
 fn task_installed() -> bool {
     klyn_platform_windows::schedule::exists()
 }
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+fn task_installed() -> bool {
+    klyn_platform_linux::session::schedule_exists()
+}
+#[cfg(not(any(windows, target_os = "linux")))]
 fn task_installed() -> bool {
     false
 }
@@ -1504,16 +1516,29 @@ fn install_task(cfg: &klyn_core::autoclean::AutoCleanConfig) -> Result<(), Strin
     let xml = klyn_core::autoclean::task_xml(&exe, cfg.every, cfg.hour, bypass);
     klyn_platform_windows::schedule::install(&xml)
 }
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+fn install_task(cfg: &klyn_core::autoclean::AutoCleanConfig) -> Result<(), String> {
+    // No AppImage o executável real fica numa montagem temporária; o arquivo é o que vale.
+    let exe = std::env::var_os("APPIMAGE")
+        .map(std::path::PathBuf::from)
+        .map_or_else(std::env::current_exe, Ok)
+        .map_err(|e| e.to_string())?;
+    klyn_platform_linux::session::schedule_install(&exe.to_string_lossy(), cfg.every, cfg.hour)
+}
+#[cfg(not(any(windows, target_os = "linux")))]
 fn install_task(_: &klyn_core::autoclean::AutoCleanConfig) -> Result<(), String> {
-    Err("o agendamento só existe no Windows por enquanto".to_owned())
+    Err("o agendamento não existe neste sistema".to_owned())
 }
 
 #[cfg(windows)]
 fn remove_task() -> Result<(), String> {
     klyn_platform_windows::schedule::remove()
 }
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+fn remove_task() -> Result<(), String> {
+    klyn_platform_linux::session::schedule_remove()
+}
+#[cfg(not(any(windows, target_os = "linux")))]
 fn remove_task() -> Result<(), String> {
     Ok(())
 }
@@ -1539,7 +1564,7 @@ fn auto_clean_dto(store: &Store) -> AutoCleanDto {
             })
             .collect(),
         task_installed: task_installed(),
-        supported: cfg!(windows),
+        supported: cfg!(any(windows, target_os = "linux")),
         last: auto_clean::load_last(store).map(Into::into),
     }
 }
@@ -1777,10 +1802,15 @@ fn notify_windows(title: String, body: String) -> Result<(), String> {
         let cut = |s: String| s.chars().take(200).collect::<String>();
         klyn_platform_windows::toast::show_toast(&cut(title), &cut(body))
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        let cut = |s: String| s.chars().take(200).collect::<String>();
+        klyn_platform_linux::session::notify(&cut(title), &cut(body))
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = (title, body);
-        Err("notificações do Windows só existem no Windows".into())
+        Err("notificações não existem neste sistema".into())
     }
 }
 
@@ -2231,6 +2261,23 @@ fn retention_of(store: &Store) -> QuarantineRetention {
 }
 
 fn env_var(name: &str) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    match name {
+        // Pastas de sistema que dependem da máquina; o resto vem do ambiente.
+        "KLYN_JOURNAL_DIR" => {
+            let id = std::fs::read_to_string("/etc/machine-id").ok()?;
+            let id = id.trim();
+            let valid = id.len() == 32 && id.chars().all(|c| c.is_ascii_hexdigit());
+            return valid.then(|| format!("/var/log/journal/{id}"));
+        }
+        "KLYN_DNF_CACHE" => {
+            return ["/var/cache/libdnf5", "/var/cache/dnf"]
+                .into_iter()
+                .find(|p| std::path::Path::new(p).is_dir())
+                .map(str::to_owned);
+        }
+        _ => {}
+    }
     std::env::var(name).ok()
 }
 
@@ -2728,9 +2775,9 @@ pub fn run() {
     };
 
     let tray_state = tray::TrayState::load(None);
-    #[cfg_attr(not(windows), allow(unused_mut))]
+    #[cfg_attr(not(any(windows, target_os = "linux")), allow(unused_mut))]
     let mut tauri_builder = tauri::Builder::default();
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
         // Abrir o Klyn de novo (atalho, menu Iniciar) traz a janela já aberta ou escondida na
         // bandeja, em vez de iniciar uma segunda cópia.
@@ -2749,7 +2796,7 @@ pub fn run() {
                 }
                 api.prevent_close();
                 if tray.notice_seen.load(Ordering::Relaxed) {
-                    #[cfg(windows)]
+                    #[cfg(any(windows, target_os = "linux"))]
                     tray::hide_main(window.app_handle());
                 } else {
                     let _ = window.emit(tray::CLOSE_NOTICE_EVENT, ());
@@ -2776,12 +2823,15 @@ pub fn run() {
             tray.notice_seen
                 .store(saved.notice_seen.load(Ordering::Relaxed), Ordering::Relaxed);
             app.manage(JournalState(Mutex::new(journal)));
-            #[cfg(windows)]
-            tray::install(
-                app.handle(),
-                &app.state::<tray::TrayState>(),
-                ("Abrir", "Sair", "Klyn"),
-            );
+            // No Windows o ícone fica sempre; no Linux só quando a pessoa ligou a opção.
+            #[cfg(any(windows, target_os = "linux"))]
+            if cfg!(windows) || tray.enabled.load(Ordering::Relaxed) {
+                tray::install(
+                    app.handle(),
+                    &app.state::<tray::TrayState>(),
+                    ("Abrir", "Sair", "Klyn"),
+                );
+            }
             let qdir = app
                 .path()
                 .app_data_dir()

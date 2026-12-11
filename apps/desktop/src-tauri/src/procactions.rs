@@ -83,7 +83,38 @@ mod os {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+mod os {
+    use klyn_platform_linux::session as s;
+    const NO: &str = "não disponível no Linux";
+    pub fn demote(_: u32) -> Result<u32, String> {
+        Err("o Linux não deixa devolver a prioridade sem privilégio".into())
+    }
+    pub fn restore(_: u32, _: u32) -> Result<(), String> {
+        Err(NO.into())
+    }
+    pub fn suspend(pid: u32) -> Result<u32, String> {
+        let name = comm(pid)?;
+        s::signal_process(pid, &name, true).map(|()| 0)
+    }
+    pub fn resume(pid: u32) -> Result<u32, String> {
+        let name = comm(pid)?;
+        s::signal_process(pid, &name, false).map(|()| 0)
+    }
+    pub fn reveal(path: &str) -> Result<(), String> {
+        s::reveal_in_file_manager(path)
+    }
+    pub fn trim(_: u32) -> Result<(), String> {
+        Err(NO.into())
+    }
+    fn comm(pid: u32) -> Result<String, String> {
+        std::fs::read_to_string(format!("/proc/{pid}/comm"))
+            .map(|c| c.trim().to_owned())
+            .map_err(|_| "o processo não existe mais".to_owned())
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod os {
     const NO: &str = "Unsupported";
     pub fn demote(_: u32) -> Result<u32, String> {

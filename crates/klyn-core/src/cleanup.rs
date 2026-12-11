@@ -136,6 +136,69 @@ pub const CATEGORIES: &[CleanupCategory] = &[
         only_files: None,
         needs_elevation: false,
     },
+    // Linux, pastas do sistema (exigem o auxiliar elevado). Só pacotes já baixados, registros
+    // arquivados e despejos: tudo é recriado ou não é mais usado. As variáveis `KLYN_*` são
+    // resolvidas pelo adaptador (a pasta do journal depende da máquina, a do dnf da versão).
+    CleanupCategory {
+        os: Os::Linux,
+        alt_root: "",
+        id: "apt_cache",
+        root: "/var/cache/apt/archives",
+        only_files: Some(NameFilter {
+            prefix: "",
+            suffix: ".deb",
+            contains: "",
+        }),
+        needs_elevation: true,
+    },
+    CleanupCategory {
+        os: Os::Linux,
+        alt_root: "",
+        id: "dnf_cache",
+        root: "%KLYN_DNF_CACHE%",
+        only_files: None,
+        needs_elevation: true,
+    },
+    CleanupCategory {
+        os: Os::Linux,
+        alt_root: "",
+        id: "pacman_cache",
+        root: "/var/cache/pacman/pkg",
+        only_files: Some(NameFilter {
+            prefix: "",
+            suffix: "",
+            contains: ".pkg.tar",
+        }),
+        needs_elevation: true,
+    },
+    CleanupCategory {
+        os: Os::Linux,
+        alt_root: "",
+        id: "zypper_cache",
+        root: "/var/cache/zypp/packages",
+        only_files: None,
+        needs_elevation: true,
+    },
+    CleanupCategory {
+        os: Os::Linux,
+        alt_root: "",
+        id: "journal_archived",
+        root: "%KLYN_JOURNAL_DIR%",
+        only_files: Some(NameFilter {
+            prefix: "",
+            suffix: ".journal",
+            contains: "@",
+        }),
+        needs_elevation: true,
+    },
+    CleanupCategory {
+        os: Os::Linux,
+        alt_root: "",
+        id: "coredumps",
+        root: "/var/lib/systemd/coredump",
+        only_files: None,
+        needs_elevation: true,
+    },
 ];
 
 /// Código da limpeza de arquivos escolhidos pela pessoa (pesquisa e varredura). Não é uma pasta
@@ -196,6 +259,9 @@ impl CleanupCategory {
     /// Sem a variável (ou com valor vazio) a categoria não se aplica: devolve `None`.
     pub fn resolve(&self, env: &dyn Fn(&str) -> Option<String>) -> Option<String> {
         let one = |root: &str| {
+            if root.starts_with('/') {
+                return Some(root.to_owned());
+            }
             let rest = root.strip_prefix('%')?;
             let (var, tail) = rest.split_once('%')?;
             let base = env(var).filter(|v| !v.trim().is_empty())?;
@@ -363,7 +429,10 @@ mod tests {
     #[test]
     fn missing_variable_means_category_does_not_apply() {
         let none = |_: &str| None;
-        assert!(CATEGORIES.iter().all(|c| c.resolve(&none).is_none()));
+        assert!(CATEGORIES
+            .iter()
+            .filter(|c| !c.root.starts_with('/'))
+            .all(|c| c.resolve(&none).is_none()));
         let empty = |_: &str| Some("  ".to_owned());
         assert!(CATEGORIES[0].resolve(&empty).is_none());
     }
@@ -400,12 +469,13 @@ mod tests {
     #[test]
     fn linux_categories_resolve_and_are_allowed_by_the_policy() {
         let env = |n: &str| (n == "HOME").then(|| "/home/ana".to_owned());
+        let user_only = |c: &&CleanupCategory| !c.needs_elevation;
         let policy = Policy::new(PolicyContext {
             current_user: "ana".into(),
             own_pid: 1,
         });
         let mut n = 0;
-        for c in categories_of(Os::Linux) {
+        for c in categories_of(Os::Linux).filter(user_only) {
             n += 1;
             let root = c.resolve(&env).expect(c.id);
             assert!(root.starts_with("/home/ana/"), "{root}");
@@ -426,6 +496,50 @@ mod tests {
             );
         }
         assert!(n >= 3);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn linux_system_categories_are_elevated_and_allowed_by_the_policy() {
+        let env = |n: &str| match n {
+            "KLYN_JOURNAL_DIR" => Some("/var/log/journal/0123".to_owned()),
+            "KLYN_DNF_CACHE" => Some("/var/cache/libdnf5".to_owned()),
+            _ => None,
+        };
+        let policy = Policy::new(PolicyContext {
+            current_user: "ana".into(),
+            own_pid: 1,
+        });
+        let mut ids = Vec::new();
+        for c in categories_of(Os::Linux).filter(|c| c.needs_elevation) {
+            ids.push(c.id);
+            let root = c.resolve(&env).expect(c.id);
+            let name = match c.only_files {
+                Some(f) => format!("{}x@{}{}", f.prefix, f.contains, f.suffix),
+                None => "item".into(),
+            };
+            let item = format!("{root}/{name}");
+            assert_eq!(policy.check_path(&item), Verdict::Allow, "{item}");
+            assert_eq!(c.check_item(&item, &env), Ok(()), "{item}");
+        }
+        ids.sort_unstable();
+        assert_eq!(
+            ids,
+            [
+                "apt_cache",
+                "coredumps",
+                "dnf_cache",
+                "journal_archived",
+                "pacman_cache",
+                "zypper_cache"
+            ]
+        );
+        // O journal ativo e arquivos de outro tipo ficam de fora.
+        let j = category("journal_archived").unwrap();
+        assert_eq!(
+            j.check_item("/var/log/journal/0123/system.journal", &env),
+            Err(NotInCategory::FilterMismatch)
+        );
     }
 
     #[test]

@@ -1105,6 +1105,30 @@ export const ptBR = {
           name: "Miniaturas do Explorador",
           what: "Imagens em miniatura guardadas pelo Explorador; recriadas ao abrir as pastas.",
         },
+        apt_cache: {
+          name: "Pacotes baixados (apt)",
+          what: "Arquivos .deb que o apt já instalou e guardou em /var/cache/apt/archives; baixam de novo se precisar.",
+        },
+        dnf_cache: {
+          name: "Cache do dnf",
+          what: "Metadados e pacotes em cache do dnf; são recriados na próxima atualização.",
+        },
+        pacman_cache: {
+          name: "Pacotes baixados (pacman)",
+          what: "Pacotes antigos em /var/cache/pacman/pkg; só servem para voltar a uma versão anterior.",
+        },
+        zypper_cache: {
+          name: "Pacotes baixados (zypper)",
+          what: "Pacotes em cache do zypper em /var/cache/zypp/packages.",
+        },
+        journal_archived: {
+          name: "Registros antigos do sistema",
+          what: "Arquivos já fechados do journal do systemd. O registro em uso não entra.",
+        },
+        coredumps: {
+          name: "Despejos de falha",
+          what: "Memória gravada pelo sistema quando um programa trava.",
+        },
         user_cache: {
           name: "Cache dos aplicativos",
           what: "Pastas de ~/.cache: navegadores, gerenciadores de pacotes e programas guardam aqui cópias que são recriadas quando preciso.",

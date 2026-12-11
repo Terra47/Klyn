@@ -14,7 +14,7 @@ const SESSION_KEY: &str = "focus_session";
 const LOW_PERCENT: f64 = 15.0;
 const LOW_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 /// O passo de memória, quando ainda faltar memória, no máximo a cada 10 minutos.
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 const MEMORY_EVERY_MS: u64 = 10 * 60 * 1000;
 
 #[cfg(windows)]
@@ -49,9 +49,45 @@ mod os {
     }
 }
 
-#[cfg(not(windows))]
+/// Linux: o que dá para fazer e desfazer sem privilégio. Prioridade de processos não entra: o
+/// kernel não deixa o próprio usuário devolver a prioridade depois de rebaixá-la, e o Klyn só
+/// faz o que consegue reverter. Também não existe "limpar a memória".
+#[cfg(target_os = "linux")]
 mod os {
-    const NO: &str = "o Modo Foco só existe no Windows";
+    use klyn_platform_linux::session as s;
+    const NO: &str = "não disponível no Linux";
+    pub fn supported() -> bool {
+        true
+    }
+    pub fn demote(_: u32) -> Result<u32, String> {
+        Err("o Linux não deixa devolver a prioridade sem privilégio".into())
+    }
+    pub fn restore(_: u32, _: u32) -> Result<(), String> {
+        Err(NO.into())
+    }
+    pub fn trim(_: u32) -> Result<(), String> {
+        Err(NO.into())
+    }
+    pub fn purge() -> Result<(), String> {
+        Err("o Linux gerencia o cache de arquivos sozinho; o Klyn não mexe nele".into())
+    }
+    pub fn plan() -> Result<String, String> {
+        s::power_profile()
+    }
+    pub fn set_plan(g: &str) -> Result<(), String> {
+        s::set_power_profile(g)
+    }
+    pub fn high_performance() -> &'static str {
+        "performance"
+    }
+    pub fn fullscreen() -> bool {
+        s::fullscreen_active()
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+mod os {
+    const NO: &str = "o Modo Foco só existe no Windows e no Linux";
     pub fn supported() -> bool {
         false
     }
@@ -92,7 +128,7 @@ pub struct Active {
     freed: Option<f64>,
     last_memory_ms: u64,
     /// Quantas leituras seguidas sem motivo para estar em foco (só vale na sessão automática).
-    #[cfg_attr(not(windows), allow(dead_code))]
+    #[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
     idle_ticks: u32,
 }
 
@@ -220,7 +256,7 @@ fn apply_new(active: &mut Active, cfg: &FocusConfig) -> u32 {
 
 pub fn start(store: &Store, state: &FocusState, auto: bool) -> Result<(), String> {
     if !os::supported() {
-        return Err("o Modo Foco só existe no Windows".into());
+        return Err("o Modo Foco não existe neste sistema".into());
     }
     let mut guard = state.0.lock().map_err(|_| "estado indisponível")?;
     if guard.is_some() {
@@ -348,7 +384,7 @@ pub fn view(store: &Store, state: &FocusState) -> FocusDto {
 }
 
 /// Uma passada do vigia (a cada 5 s). Devolve `true` se o estado mudou, para a interface atualizar.
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 pub fn tick(store: &Store, state: &FocusState) -> bool {
     let cfg = load_config(store);
     let running = state.0.lock().map(|g| g.is_some()).unwrap_or(false);
@@ -487,7 +523,7 @@ pub fn boot(app: &tauri::AppHandle) {
             Ok(())
         });
     }
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     {
         let app = app.clone();
         std::thread::spawn(move || loop {
