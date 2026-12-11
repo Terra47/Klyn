@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Klyn
+GenericName=Monitor e manutenção do PC
+Comment=Monitoramento e manutenção do PC, com prévia antes de qualquer mudança
+Comment[en]=PC monitoring and maintenance, with a preview before any change
+Exec=klyn-desktop
+Icon=klyn
+Terminal=false
+Categories=Utility;System;Monitor;
+StartupWMClass=klyn-desktop
