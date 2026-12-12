@@ -94,7 +94,9 @@ export function MemoryPage() {
     };
     reload.current = load;
     void load();
-    const timer = window.setInterval(() => void load(), 5000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 5000);
     return () => {
       alive = false;
       window.clearInterval(timer);

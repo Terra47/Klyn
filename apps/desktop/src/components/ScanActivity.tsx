@@ -81,7 +81,9 @@ export function ScanActivity() {
 
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => void refresh(), 1000);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [running, refresh]);
 
