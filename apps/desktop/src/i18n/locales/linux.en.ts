@@ -66,12 +66,19 @@ export const linuxEn = {
   },
   diskHealth: {
     intro:
-      "Shows what the system can read from each disk. Read-only; changes nothing on the disk. The SMART table needs privileged access and Klyn does not read it without your authorization.",
+      "Shows what the system can read from each disk. Read-only; changes nothing on the disk. The SMART table needs privileged access: Klyn only reads it when you ask, with your password.",
+    readSmart: "Read SMART with administrator permission",
+    readingSmart: "Reading...",
+    readSmartHint:
+      "The system will ask for your password once. Reading only queries the disks and changes nothing.",
+    readSmartError: "Could not read SMART: {{reason}}",
     summaryState: "The system reports: {{state}}",
     none: "The system did not list any physical disk.",
     smartNote: {
       needsAdmin:
-        "The SMART table needs privileged access to the disk, and Klyn does not read it without your authorization.",
+        "The SMART table needs privileged access to the disk. Use the button above to read it with your authorization.",
+      noTool:
+        "The SMART table is read by the smartctl program, which is not installed (smartmontools package).",
       notAta: "NVMe and USB disks have no classic SMART table.",
       unreadable: "The system did not hand over this disk's SMART table.",
     },

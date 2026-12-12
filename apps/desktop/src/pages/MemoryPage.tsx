@@ -38,15 +38,17 @@ function Stat({
   reading?: Reading;
   locale: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Os motivos vêm do sistema em português; em outro idioma valem só o texto e a dica da interface.
+  const why = i18n.language.startsWith("pt") ? reading?.unavailableReason : null;
   const v = reading ? (reading.value ?? null) : (value ?? null);
   return (
     <Row
       label={label}
-      hint={v == null && reading?.unavailableReason ? reading.unavailableReason : hint}
+      hint={v == null && why ? why : hint}
       value={
         v == null ? (
-          <span className="text-muted" title={reading?.unavailableReason ?? undefined}>
+          <span className="text-muted" title={why ?? undefined}>
             {t("cpu.unavailable")}
           </span>
         ) : (
@@ -103,6 +105,7 @@ export function MemoryPage() {
 
   const commitPct = detail?.commitPercent ?? null;
   const paging = detail?.pagesInputPerSec.value ?? null;
+  const pagingWhy = locale.startsWith("pt") ? detail?.pagesInputPerSec.unavailableReason : null;
 
   // Anel: em uso = total - disponível; o disponível se divide em cache e livre quando o Windows informa os dois.
   const total = detail?.physicalTotalBytes ?? snapshot?.memory.totalBytes ?? null;
@@ -272,17 +275,10 @@ export function MemoryPage() {
                 />
                 <Row
                   label={t("memory.paging")}
-                  hint={
-                    paging == null && detail.pagesInputPerSec.unavailableReason
-                      ? detail.pagesInputPerSec.unavailableReason
-                      : t("memory.pagingWhy")
-                  }
+                  hint={paging == null && pagingWhy ? pagingWhy : t("memory.pagingWhy")}
                   value={
                     paging == null ? (
-                      <span
-                        className="text-muted"
-                        title={detail.pagesInputPerSec.unavailableReason ?? undefined}
-                      >
+                      <span className="text-muted" title={pagingWhy ?? undefined}>
                         {t("cpu.unavailable")}
                       </span>
                     ) : (

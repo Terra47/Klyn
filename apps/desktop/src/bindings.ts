@@ -44,6 +44,8 @@ export const commands = {
 	getHardware: () => typedError<HardwareDto_Serialize, string>(__TAURI_INVOKE("get_hardware")),
 	/**  Saúde dos discos como o Windows informa. Só leitura; campos que o disco não informa vêm vazios. */
 	getDiskHealth: () => typedError<DiskHealthDto_Serialize[], string>(__TAURI_INVOKE("get_disk_health")),
+	/**  Lê a tabela SMART com permissão de administrador (Linux), só quando a pessoa pede. */
+	getDiskHealthPrivileged: () => typedError<DiskHealthDto_Serialize[], string>(__TAURI_INVOKE("get_disk_health_privileged")),
 	/**  Eventos críticos e erros dos últimos 7 dias (Sistema e Aplicativo), agrupados. Só leitura. */
 	getCriticalEvents: () => typedError<EventGroupDto_Serialize[], string>(__TAURI_INVOKE("get_critical_events")),
 	/**  Bateria: carga, desgaste e ciclos como o Windows informa. `None` em equipamento sem bateria. */
@@ -521,6 +523,8 @@ export type DiskHealthDto = DiskHealthDto_Serialize | DiskHealthDto_Deserialize;
 /**  Saúde de um disco como o Windows informa, com os avisos calculados pelo núcleo. */
 export type DiskHealthDto_Deserialize = {
 	name: string,
+	/**  Nome do dispositivo no sistema (`nvme0n1`, `sda`); só no Linux. */
+	device?: string | null,
 	mediaType?: string | null,
 	busType?: string | null,
 	sizeBytes?: number | null,
@@ -544,13 +548,15 @@ export type DiskHealthDto_Deserialize = {
 	uncorrectableSectors?: number | null,
 	/**  Tabela SMART completa (discos ATA/SATA), quando o Windows deixa ler. */
 	smart: SmartAttrDto[],
-	/**  Por que não há SMART: `needsAdmin`, `notAta` ou `unreadable`. */
+	/**  Por que não há SMART: `needsAdmin`, `notAta`, `unreadable` ou `noTool`. */
 	smartNote?: string | null,
 };
 
 /**  Saúde de um disco como o Windows informa, com os avisos calculados pelo núcleo. */
 export type DiskHealthDto_Serialize = {
 	name: string,
+	/**  Nome do dispositivo no sistema (`nvme0n1`, `sda`); só no Linux. */
+	device: string | null,
 	mediaType: string | null,
 	busType: string | null,
 	sizeBytes: number | null,
@@ -574,7 +580,7 @@ export type DiskHealthDto_Serialize = {
 	uncorrectableSectors: number | null,
 	/**  Tabela SMART completa (discos ATA/SATA), quando o Windows deixa ler. */
 	smart: SmartAttrDto[],
-	/**  Por que não há SMART: `needsAdmin`, `notAta` ou `unreadable`. */
+	/**  Por que não há SMART: `needsAdmin`, `notAta`, `unreadable` ou `noTool`. */
 	smartNote: string | null,
 };
 

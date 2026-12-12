@@ -283,6 +283,8 @@ pub struct HardwareInfo {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DiskHealthInfo {
     pub name: String,
+    /// Nome do dispositivo no sistema (`nvme0n1`, `sda`), quando há; só o Linux informa.
+    pub device: Option<String>,
     pub media_type: Option<String>,
     pub bus_type: Option<String>,
     pub size_bytes: Option<u64>,
@@ -298,7 +300,7 @@ pub struct DiskHealthInfo {
     pub predict_failure: Option<bool>,
     /// Tabela SMART completa (discos ATA/SATA), quando o Windows deixa ler.
     pub smart: Vec<klyn_core::smart::SmartAttr>,
-    /// Por que não há tabela SMART: `needsAdmin`, `notAta` ou `unreadable`.
+    /// Por que não há tabela SMART: `needsAdmin`, `notAta`, `unreadable` ou `noTool`.
     pub smart_note: Option<String>,
 }
 

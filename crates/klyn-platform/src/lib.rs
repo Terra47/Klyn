@@ -61,6 +61,14 @@ pub trait MemoryDetailSource: Send + Sync {
 /// Saúde dos discos físicos (somente leitura).
 pub trait DiskHealthSource: Send + Sync {
     fn disk_health(&self) -> Result<Vec<DiskHealthInfo>>;
+
+    /// Lê a tabela SMART com permissão de administrador, a pedido explícito da pessoa. Só o
+    /// Linux precisa disso; no Windows o `disk_health` já faz o que o sistema permite.
+    fn disk_health_privileged(&self) -> Result<Vec<DiskHealthInfo>> {
+        Err(PlatformError::Unsupported(
+            "leitura SMART com permissão elevada",
+        ))
+    }
 }
 
 /// Bateria do equipamento (somente leitura). `None` quando não há bateria (desktop).

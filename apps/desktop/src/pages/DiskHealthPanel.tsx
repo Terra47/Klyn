@@ -138,13 +138,26 @@ export function DiskHealthPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [reading, setReading] = useState(false);
+  const canReadSmart =
+    disks?.some((d) => d.device != null && d.smartNote === "needsAdmin") ?? false;
+
+  const readSmart = async () => {
+    setReading(true);
+    setError(null);
+    const r = await commands.getDiskHealthPrivileged();
+    setReading(false);
+    if (r.status === "ok") setDisks(r.data);
+    else setError(t("diskHealth.readSmartError", { reason: r.error }));
+  };
+
   const check = async () => {
     setBusy(true);
     setError(null);
     const r = await commands.getDiskHealth();
     setBusy(false);
     if (r.status === "ok") setDisks(r.data);
-    else setError(r.error);
+    else setError(t("diskHealth.error", { reason: r.error }));
   };
 
   return (
@@ -156,9 +169,17 @@ export function DiskHealthPanel() {
       <Button className="mt-3" variant="secondary" disabled={busy} onClick={() => void check()}>
         {busy ? t("diskHealth.checking") : disks ? t("diskHealth.recheck") : t("diskHealth.check")}
       </Button>
+      {canReadSmart && (
+        <div className="mt-3">
+          <Button variant="secondary" disabled={reading} onClick={() => void readSmart()}>
+            {reading ? t("diskHealth.readingSmart") : t("diskHealth.readSmart")}
+          </Button>
+          <p className="mt-2 text-xs text-muted">{t("diskHealth.readSmartHint")}</p>
+        </div>
+      )}
       {error && (
         <p role="alert" className="mt-3 text-sm">
-          {t("diskHealth.error", { reason: error })}
+          {error}
         </p>
       )}
       {disks !== null && disks.length === 0 && (
