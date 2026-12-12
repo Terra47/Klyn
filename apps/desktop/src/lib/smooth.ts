@@ -21,8 +21,16 @@ export function useSmoothedValues(target: readonly Num[], ms = SMOOTH_MS): Num[]
     const to = [...target];
     const startedAt = performance.now();
     let raf = 0;
+    let lastDraw = -Infinity;
     const tick = (now: number) => {
-      const u = easeInOut3(Math.min(1, (now - startedAt) / ms));
+      const done = now - startedAt >= ms || document.visibilityState !== "visible";
+      // Máximo de ~30 quadros por segundo: o olho não distingue e o Painel não redesenha 60 vezes.
+      if (!done && now - lastDraw < 33) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      lastDraw = now;
+      const u = done ? 1 : easeInOut3(Math.min(1, (now - startedAt) / ms));
       const next = to.map((b, i) => {
         const a = from[i];
         if (b === null || a == null || a === b) return b;
