@@ -1,17 +1,17 @@
 {
-  "latest_version": "0.11.0",
+  "latest_version": "0.11.2",
   "min_launcher_version": "0.11.0",
   "targets": {
     "windows-x86_64": {
-      "url": "https://github.com/Terra47/Klyn/releases/download/pacote-v0.11.0/klyn-0.11.0-windows-x64.zip",
-      "sha256": "8211104ad1652064415ca6afb17875269de9f7ad897fc360283521c360072b06",
-      "size_bytes": 5927026,
+      "url": "https://github.com/Terra47/Klyn/releases/download/pacote-v0.11.2/klyn-0.11.2-windows-x64.zip",
+      "sha256": "abfa476938195b10ec99a45379bc721b1be915fc4ccec860f1ae5b3296f459a2",
+      "size_bytes": 5945530,
       "executable": "klyn-desktop.exe"
     },
     "linux-x86_64": {
-      "url": "https://github.com/Terra47/Klyn/releases/download/pacote-v0.11.0/klyn-0.11.0-linux-x64.zip",
-      "sha256": "9534cc5fc03eb9fbfd3a2c59bb98f15366f5b307cd44330dc568ce5aa74262e2",
-      "size_bytes": 7000078,
+      "url": "https://github.com/Terra47/Klyn/releases/download/pacote-v0.11.2/klyn-0.11.2-linux-x64.zip",
+      "sha256": "61ed9683c77083889199f2f7049968fc918ade5f6d03323f84d3c92b4620d61d",
+      "size_bytes": 7059289,
       "executable": "klyn-desktop"
     }
   },
