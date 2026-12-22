@@ -111,7 +111,7 @@ pub fn uninstall_app_safely(
     let Some((root, view, sub)) = entry_for(app_id) else {
         return failed(FailureKind::PolicyDenied, "identificador de app inválido");
     };
-    let path = format!(r"{UNINSTALL}\\{sub}");
+    let path = format!(r"{UNINSTALL}\{sub}");
     let Some(key) = Key::open(root, &path, view) else {
         return ItemStatus::Skipped;
     };
@@ -131,7 +131,29 @@ pub fn uninstall_app_safely(
     let Some((exe, args)) = klyn_platform::split_command_line(&line) else {
         return failed(FailureKind::Other, "comando de desinstalação ilegível");
     };
+    let args = msi_uninstall_args(&exe, &args);
     run_uninstaller(&exe, &args, root, view, &path)
+}
+
+/// Muitos programas MSI registram `MsiExec.exe /I{GUID}`, que abre o assistente de reparo ou
+/// modificação. O Windows troca por `/X` (desinstalar) ao usar Programas e Recursos; o Klyn faz o mesmo.
+fn msi_uninstall_args(exe: &str, args: &str) -> String {
+    let name = exe
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap_or(exe)
+        .to_ascii_lowercase();
+    if name != "msiexec.exe" && name != "msiexec" {
+        return args.to_owned();
+    }
+    let trimmed = args.trim_start();
+    match trimmed
+        .strip_prefix("/I")
+        .or_else(|| trimmed.strip_prefix("/i"))
+    {
+        Some(rest) if rest.trim_start().starts_with('{') => format!("/X{rest}"),
+        _ => args.to_owned(),
+    }
 }
 
 fn run_uninstaller(
@@ -167,6 +189,33 @@ fn run_uninstaller(
             "o desinstalador terminou ({}), mas o programa ainda consta como instalado; talvez tenha sido cancelado",
             exit.map_or_else(|e| e.to_string(), |s| s.to_string())
         )),
+    }
+}
+
+#[cfg(test)]
+mod msi_tests {
+    use super::msi_uninstall_args;
+
+    #[test]
+    fn msiexec_install_flag_becomes_uninstall() {
+        assert_eq!(
+            msi_uninstall_args("MsiExec.exe", "/I{ABC-123}"),
+            "/X{ABC-123}"
+        );
+        assert_eq!(
+            msi_uninstall_args(r"C:\Windows\System32\msiexec.exe", "/i {ABC} /qb"),
+            "/X {ABC} /qb"
+        );
+    }
+
+    #[test]
+    fn other_commands_are_left_alone() {
+        assert_eq!(msi_uninstall_args("MsiExec.exe", "/X{ABC}"), "/X{ABC}");
+        assert_eq!(msi_uninstall_args("setup.exe", "/I{ABC}"), "/I{ABC}");
+        assert_eq!(
+            msi_uninstall_args("msiexec.exe", "/I package.msi"),
+            "/I package.msi"
+        );
     }
 }
 
