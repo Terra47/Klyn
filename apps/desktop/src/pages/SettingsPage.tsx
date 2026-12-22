@@ -6,6 +6,7 @@ import { PageTitle } from "../components/ui/Page";
 import { Switch } from "../components/ui/Switch";
 import { Select } from "../components/ui/Select";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
+import { alertsEnabled, setAlertsEnabled } from "../lib/alerts";
 import { INTRO_MODES, savedIntroMode, setIntroMode, type IntroMode } from "../lib/introSetting";
 import { BackupPanel } from "./BackupPanel";
 import { LanguageSelect } from "../components/LanguageSelect";
@@ -121,6 +122,25 @@ function IntroSetting() {
   );
 }
 
+function AlertsSetting() {
+  const { t } = useTranslation();
+  const [on, setOn] = useState(() => alertsEnabled());
+  return (
+    <div className="flex max-w-md flex-col gap-2 text-sm">
+      <span className="text-muted">{t("settings.alerts")}</span>
+      <Switch
+        label={t("settings.alertsSwitch")}
+        checked={on}
+        onCheckedChange={(v) => {
+          setOn(v);
+          setAlertsEnabled(v);
+        }}
+      />
+      <span className="text-muted">{t("settings.alertsHelp")}</span>
+    </div>
+  );
+}
+
 function BackgroundSetting() {
   const { t } = useTranslation();
   const [on, setOn] = useState(true);
@@ -215,6 +235,8 @@ export function SettingsPage() {
       </div>
 
       <IntroSetting />
+
+      <AlertsSetting />
 
       <BackgroundSetting />
 

@@ -1597,6 +1597,10 @@ export const en: Messages = {
     intro: "Opening animation",
     introHelp:
       "The opening shows the logo and the disc with the real usage of this computer. It is mandatory and cannot be skipped.",
+    alerts: "Alerts",
+    alertsSwitch: "Show a system notification when a finding appears",
+    alertsHelp:
+      "Uses the same rules as the dashboard findings: CPU or memory above 90% for 5 minutes in a row, or disk above 90% full. Each finding notifies once and again only if it goes away and comes back. Off by default.",
     admin: "Run mode",
     background: "Background",
     backgroundSwitch: "Closing with X keeps Klyn running in the background",
