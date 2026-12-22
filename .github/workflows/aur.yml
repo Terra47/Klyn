@@ -1,0 +1,50 @@
+name: Pacote AUR
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - packaging/arch/**
+      - .github/workflows/aur.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    name: Montar, checar e instalar no Arch
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Dependências
+        run: pacman -Syu --noconfirm base-devel namcap git sudo
+      - uses: actions/checkout@v4
+      - name: Montar o pacote
+        run: |
+          useradd -m builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+          cp -r packaging/arch /tmp/pkg
+          chown -R builder /tmp/pkg
+          cd /tmp/pkg
+          su builder -c "makepkg -sf --noconfirm"
+          su builder -c "makepkg --printsrcinfo > .SRCINFO"
+          cat .SRCINFO
+      - name: .SRCINFO em dia
+        run: |
+          if [ -f packaging/arch/.SRCINFO ]; then diff packaging/arch/.SRCINFO /tmp/pkg/.SRCINFO; fi
+      - name: namcap
+        run: cd /tmp/pkg && namcap PKGBUILD *.pkg.tar.zst
+      - name: Instalar e conferir
+        run: |
+          pacman -U --noconfirm /tmp/pkg/*.pkg.tar.zst
+          pacman -Ql klyn-bin
+          test -x /usr/bin/klyn-desktop
+          test -x /usr/bin/klyn-helper
+          test -f /usr/share/polkit-1/actions/app.klyn.helper.policy
+          test -f /usr/share/licenses/klyn-bin/LICENSE
+          ! ldd /usr/bin/klyn-desktop | grep "not found"
+          pacman -R --noconfirm klyn-bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aur-srcinfo
+          path: /tmp/pkg/.SRCINFO
