@@ -152,7 +152,6 @@ mod tests {
             opacity: 33,
             margin: 5,
             interval_ms: 1,
-            ..OverlayConfig::default()
         }
         .sanitized();
         assert_eq!(c.layout, "detailed");
