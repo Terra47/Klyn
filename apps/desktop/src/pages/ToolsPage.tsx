@@ -3,6 +3,7 @@ import { BottleneckPanel } from "./BottleneckPanel";
 import { EventsPanel } from "./EventsPanel";
 import { HardwarePanel } from "./HardwarePanel";
 import { isLinux } from "../lib/platform";
+import { MangoHudPanel } from "./MangoHudPanel";
 import { RepairPanel } from "./RepairPanel";
 import { ReportPanel } from "./ReportPanel";
 import { useTranslation } from "react-i18next";
@@ -17,6 +18,7 @@ export function ToolsPage() {
       <BottleneckPanel />
       <HardwarePanel />
       <BatteryPanel />
+      {isLinux() && <MangoHudPanel />}
       <EventsPanel />
       {!isLinux() && <RepairPanel />}
       <ReportPanel />

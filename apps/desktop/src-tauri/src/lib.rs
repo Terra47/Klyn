@@ -4,6 +4,7 @@ mod auto_clean;
 mod dto;
 mod focus;
 mod io;
+mod mangohud;
 mod platform;
 mod procactions;
 mod tray;
@@ -2773,6 +2774,9 @@ fn builder() -> Builder<tauri::Wry> {
         get_disk_health_privileged,
         get_critical_events,
         get_battery,
+        mangohud::mangohud_status,
+        mangohud::mangohud_preview,
+        mangohud::mangohud_save,
         create_restore_point,
         review_uninstall_app,
         uninstall_app,
