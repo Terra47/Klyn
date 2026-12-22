@@ -11,6 +11,7 @@ import { MODULES } from "./modules";
 import { Intro } from "./components/Intro";
 import { BackgroundGuard } from "./components/BackgroundGuard";
 import { SnapshotProvider } from "./lib/snapshot";
+import { AlertNotifier } from "./components/AlertNotifier";
 import { ScanActivity } from "./components/ScanActivity";
 import { TemperatureProvider } from "./lib/temperature";
 import { ToastProvider } from "./components/ui/Toast";
@@ -50,6 +51,7 @@ function Shell() {
                 </div>
               </main>
               <ScanActivity />
+              <AlertNotifier />
               <Intro />
               <BackgroundGuard />
             </div>

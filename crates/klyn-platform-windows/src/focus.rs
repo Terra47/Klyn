@@ -16,6 +16,7 @@ use windows::Win32::System::Threading::{
 use windows::Win32::UI::Shell::{
     SHQueryUserNotificationState, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
 };
+use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
 struct Owned(HANDLE);
 impl Drop for Owned {
@@ -161,6 +162,19 @@ pub fn fullscreen_active() -> bool {
         unsafe { SHQueryUserNotificationState() },
         Ok(s) if s == QUNS_RUNNING_D3D_FULL_SCREEN || s == QUNS_PRESENTATION_MODE || s == QUNS_BUSY
     )
+}
+
+/// PID do processo dono da janela em primeiro plano (só leitura; nada é injetado nem alterado).
+pub fn foreground_process_id() -> Option<u32> {
+    // SAFETY: sem parâmetros de entrada; devolve o identificador da janela ativa, que pode ser nulo.
+    let hwnd = unsafe { GetForegroundWindow() };
+    if hwnd.is_invalid() {
+        return None;
+    }
+    let mut pid = 0u32;
+    // SAFETY: `hwnd` veio do sistema e `pid` é válido durante a chamada.
+    unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
+    (pid != 0).then_some(pid)
 }
 
 /// Esvazia a lista de espera (standby) da memória, pelo mesmo pedido que o próprio Windows usa
