@@ -1,11 +1,11 @@
+use crate::cmd;
 use crate::parse::{self, CpuTimes};
 use klyn_core::{Metric, MetricKind, SampleWindow, Unit};
 use klyn_platform::model::{Access, MemoryInfo, ProcessInfo, UptimeInfo, VolumeInfo};
 use klyn_platform::{PlatformError, ProcessSource, SystemMetrics};
 use std::fs;
-use std::process::{Command, Stdio};
 use std::sync::Mutex;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 const CPU_SOURCE: &str = "/proc/stat";
 /// Jiffies por segundo no Linux (USER_HZ é 100 em todas as arquiteturas suportadas).
@@ -15,8 +15,23 @@ fn read(path: &str) -> Result<String, PlatformError> {
     fs::read_to_string(path).map_err(|e| PlatformError::Os(format!("{path}: {e}")))
 }
 
+/// Intervalo mínimo entre duas leituras de volumes: o `df` é um processo externo.
+const VOLUMES_EVERY: Duration = Duration::from_secs(5);
+/// Depois de uma falha (por exemplo `df` preso numa montagem parada), espera mais antes de tentar.
+const VOLUMES_RETRY: Duration = Duration::from_secs(60);
+/// Prazo do `df`; passado isso o processo é encerrado e vale o último resultado.
+const VOLUMES_TIMEOUT: Duration = Duration::from_secs(3);
+
+#[derive(Default)]
+struct VolumeCache {
+    at: Option<Instant>,
+    failed: bool,
+    value: Vec<VolumeInfo>,
+}
+
 pub struct LinuxMetrics {
     last: Mutex<Option<(Instant, CpuTimes)>>,
+    volumes: Mutex<VolumeCache>,
 }
 
 impl LinuxMetrics {
@@ -24,6 +39,7 @@ impl LinuxMetrics {
         let first = parse::cpu_times(&read("/proc/stat")?);
         Ok(Self {
             last: Mutex::new(first.map(|t| (Instant::now(), t))),
+            volumes: Mutex::new(VolumeCache::default()),
         })
     }
 }
@@ -75,26 +91,50 @@ impl SystemMetrics for LinuxMetrics {
     }
 
     fn volumes(&self) -> Result<Vec<VolumeInfo>, PlatformError> {
-        // `df` do próprio sistema, caminho fixo, argumentos fixos, sem shell e em idioma neutro.
-        let out = Command::new("/bin/df")
-            .args(["-P", "-B1", "-T"])
-            .env("LC_ALL", "C")
-            .stdin(Stdio::null())
-            .stderr(Stdio::null())
-            .output()
-            .map_err(|e| PlatformError::Os(format!("df: {e}")))?;
-        let text = String::from_utf8_lossy(&out.stdout);
-        Ok(parse::volumes(&text)
-            .into_iter()
-            .map(|v| VolumeInfo {
-                is_system: v.mount == "/",
-                mount: v.mount,
-                label: None,
-                file_system: Some(v.file_system),
-                total_bytes: v.total_bytes,
-                free_bytes: v.free_bytes,
-            })
-            .collect())
+        let mut cache = self
+            .volumes
+            .lock()
+            .map_err(|_| PlatformError::Os("estado interno corrompido".into()))?;
+        let wait = if cache.failed {
+            VOLUMES_RETRY
+        } else {
+            VOLUMES_EVERY
+        };
+        if cache.at.is_some_and(|t| t.elapsed() < wait) {
+            return if cache.failed && cache.value.is_empty() {
+                Err(PlatformError::Os("df não respondeu".into()))
+            } else {
+                Ok(cache.value.clone())
+            };
+        }
+        cache.at = Some(Instant::now());
+        // `df` do próprio sistema, só discos locais (`-l`: não toca em NFS/SMB parados), com prazo,
+        // sem shell e em idioma neutro.
+        match cmd::run("df", &["-P", "-B1", "-T", "-l"], VOLUMES_TIMEOUT) {
+            Some(text) => {
+                cache.failed = false;
+                cache.value = parse::volumes(&text)
+                    .into_iter()
+                    .map(|v| VolumeInfo {
+                        is_system: v.mount == "/",
+                        mount: v.mount,
+                        label: None,
+                        file_system: Some(v.file_system),
+                        total_bytes: v.total_bytes,
+                        free_bytes: v.free_bytes,
+                    })
+                    .collect();
+                Ok(cache.value.clone())
+            }
+            None => {
+                cache.failed = true;
+                if cache.value.is_empty() {
+                    Err(PlatformError::Os("df não respondeu a tempo".into()))
+                } else {
+                    Ok(cache.value.clone())
+                }
+            }
+        }
     }
 }
 

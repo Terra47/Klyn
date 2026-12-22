@@ -20,7 +20,8 @@ pub fn cpu_times(stat: &str) -> Option<CpuTimes> {
         return None;
     }
     let idle = v[3].checked_add(v.get(4).copied().unwrap_or(0))?;
-    let total = v.iter().try_fold(0u64, |a, b| a.checked_add(*b))?;
+    // guest e guest_nice (colunas 9 e 10) já estão dentro de user e nice: não entram na soma.
+    let total = v.iter().take(8).try_fold(0u64, |a, b| a.checked_add(*b))?;
     Some(CpuTimes {
         busy: total.checked_sub(idle)?,
         total,
@@ -96,6 +97,7 @@ pub fn proc_stat(stat: &str) -> Option<ProcStat> {
 /// Um volume lido da saída de `df -P -B1 -T`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Volume {
+    pub device: String,
     pub mount: String,
     pub file_system: String,
     pub total_bytes: u64,
@@ -133,10 +135,19 @@ pub fn volumes(df: &str) -> Vec<Volume> {
             .skip(6)
             .collect::<Vec<_>>()
             .join(" ");
-        if out.iter().any(|v: &Volume| v.mount == mount) {
+        // Subvolumes btrfs e montagens "bind" repetem o mesmo dispositivo: vale uma só entrada,
+        // de preferência a da raiz.
+        let device = cols[0].to_string();
+        if let Some(prev) = out.iter_mut().find(|v: &&mut Volume| {
+            v.mount == mount || (device.starts_with("/dev/") && v.device == device)
+        }) {
+            if mount == "/" {
+                prev.mount = mount;
+            }
             continue;
         }
         out.push(Volume {
+            device,
             mount,
             file_system: fs.to_string(),
             total_bytes: total,
@@ -243,5 +254,24 @@ bad ext4 x y z 1% /bad\n";
         assert_eq!(v[0].free_bytes, 60000);
         assert_eq!(v[1].mount, "/media/my usb");
         assert!(volumes("").is_empty());
+    }
+
+    #[test]
+    fn btrfs_subvolumes_and_binds_count_once() {
+        let df = "Filesystem Type 1-blocks Used Available Capacity Mounted on\n\
+/dev/nvme0n1p2 btrfs 1000 400 600 40% /home\n\
+/dev/nvme0n1p2 btrfs 1000 400 600 40% /\n\
+/dev/nvme0n1p2 btrfs 1000 400 600 40% /var/cache\n\
+/dev/nvme0n1p1 vfat 100 10 90 10% /boot/efi\n";
+        let v = volumes(df);
+        assert_eq!(v.len(), 2);
+        assert_eq!(v[0].mount, "/");
+        assert_eq!(v[1].mount, "/boot/efi");
+    }
+
+    #[test]
+    fn guest_time_is_not_counted_twice() {
+        let t = cpu_times("cpu  100 0 100 700 100 0 0 0 50 0\n").expect("t");
+        assert_eq!(t.total, 1000);
     }
 }
