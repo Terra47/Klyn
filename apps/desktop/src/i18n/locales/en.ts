@@ -1299,7 +1299,7 @@ export const en: Messages = {
     },
     metrics: "Measures shown",
     rows: {
-      fps: "FPS (RTSS)",
+      fps: "FPS",
       cpu: "CPU",
       gpu: "GPU",
       ram: "Memory",
@@ -1324,10 +1324,11 @@ export const en: Messages = {
     p95: "Near peak (p95)",
     max: "Peak",
     unavailable: "Unavailable: the system did not provide a reading",
-    fpsUnavailable: "Unavailable: FPS only comes from RTSS, and it was not open measuring the game",
-    rtssOn: "RTSS detected: FPS for the next sessions comes from it.",
+    fpsUnavailable:
+      'Unavailable: Klyn measures FPS on its own, but that needs administrator or the "Performance Log Users" group, and RTSS was not open measuring the game',
+    rtssOn: "RTSS also detected: becomes a fallback if the built-in measurement cannot start.",
     rtssOff:
-      "RTSS not detected. Without it open during the game, FPS stays unavailable (Klyn does not install or download RTSS).",
+      "RTSS not detected. Klyn measures FPS on its own (it does not need RTSS); if the built-in measurement cannot start, FPS stays unavailable.",
     likely: "Most likely limit",
     rows: {
       cpu: "CPU",

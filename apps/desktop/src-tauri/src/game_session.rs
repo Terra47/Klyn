@@ -1,7 +1,9 @@
 //! Relatório de sessão de jogo (Windows e Linux). Desligado por padrão. Só lê o sistema pelos mesmos
 //! contadores do painel e do Gerenciador de Tarefas: não desenha nada no jogo, não injeta DLL, não
-//! lê a memória de outro processo e não usa driver. A decisão do que é "jogo ativo" e o resumo
-//! ficam em `klyn_core::game_session`; aqui só se amostra e se guarda.
+//! lê a memória de outro processo e não usa driver. O FPS (Windows) vem da captura própria via
+//! ETW (`klyn_platform_windows::fps_etw`), e do RTSS só quando essa captura não está disponível.
+//! A decisão do que é "jogo ativo" e o resumo ficam em `klyn_core::game_session`; aqui só se
+//! amostra e se guarda.
 
 use super::JournalState;
 use crate::dto::{GameSessionDto, GameSessionsDto};
@@ -47,6 +49,17 @@ fn dto(id: i64, s: &SessionSummary) -> GameSessionDto {
 #[cfg(windows)]
 fn rtss_detected() -> bool {
     klyn_platform_windows::rtss::is_running()
+}
+
+/// Captura própria de FPS via ETW, ligada uma vez e reaproveitada. `None` quando não deu para
+/// ligar (sem administrador nem grupo "Performance Log Users"); nesse caso o RTSS continua
+/// como alternativa em `read_sample`.
+#[cfg(windows)]
+fn fps_etw() -> Option<&'static klyn_platform_windows::fps_etw::FpsEtw> {
+    static ETW: std::sync::OnceLock<Option<klyn_platform_windows::fps_etw::FpsEtw>> =
+        std::sync::OnceLock::new();
+    ETW.get_or_init(|| klyn_platform_windows::fps_etw::FpsEtw::start().ok())
+        .as_ref()
 }
 
 #[cfg(not(windows))]
@@ -141,12 +154,15 @@ pub(crate) fn read_sample(
             s.gpu_percent = Some(v);
         }
     }
-    // FPS só se o RTSS estiver aberto e medindo o programa em primeiro plano.
+    // FPS: primeiro a medição própria do Klyn via ETW (eventos de Present do DXGI); se não
+    // houver (sem privilégio de administrador, ou o programa ainda não apresentou quadro
+    // nenhum), cai para o RTSS, se ele estiver aberto e medindo o mesmo programa.
     #[cfg(windows)]
     {
-        s.fps = klyn_platform_windows::rtss::foreground_fps(
-            klyn_platform_windows::focus::foreground_process_id(),
-        );
+        let pid = klyn_platform_windows::focus::foreground_process_id();
+        s.fps = pid
+            .and_then(|p| fps_etw().and_then(|e| e.fps_for(p)))
+            .or_else(|| klyn_platform_windows::rtss::foreground_fps(pid));
     }
     if with_temps {
         if let Some(src) = crate::platform::temperature_source() {
