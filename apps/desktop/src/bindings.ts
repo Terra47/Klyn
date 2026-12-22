@@ -186,6 +186,8 @@ export const commands = {
 	gameSessionsSetEnabled: (enabled: boolean) => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_set_enabled", { enabled })),
 	gameSessionDelete: (id: number | null) => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_session_delete", { id })),
 	gameSessionsClear: () => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_clear")),
+	overlayGet: () => typedError<OverlayDto, string>(__TAURI_INVOKE("overlay_get")),
+	overlaySet: (input: OverlayConfigDto) => typedError<OverlayDto, string>(__TAURI_INVOKE("overlay_set", { input })),
 	/**  Executa uma ação do menu. `confirmed` só vale para congelar (a interface mostra a confirmação). */
 	processAction: (pid: number, name: string, action: ProcessActionKind, confirmed: boolean) => typedError<null, string>(__TAURI_INVOKE("process_action", { pid, name, action, confirmed })),
 	/**  Apps secundários abertos agora. Só leitura. */
@@ -1215,6 +1217,21 @@ export type MoveItemDto_Serialize = {
 	bytes: number | null,
 	dest: string | null,
 	detail: string | null,
+};
+
+/**  Opções do overlay próprio. */
+export type OverlayConfigDto = {
+	enabled: boolean,
+	/**  `topRight`, `topLeft`, `bottomRight` ou `bottomLeft`. */
+	corner: string,
+	/**  Medidas mostradas: `cpu`, `gpu`, `ram`, `cpuTemp`, `gpuTemp`. */
+	metrics: string[],
+};
+
+export type OverlayDto = {
+	/**  O overlay só existe no Windows por enquanto. */
+	supported: boolean,
+	config: OverlayConfigDto,
 };
 
 /**  Um motivo da avaliação de pressão. `code`: `commit_high`, `low_available` ou `heavy_paging`. */

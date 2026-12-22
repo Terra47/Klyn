@@ -218,6 +218,7 @@ function AdminSetting() {
 }
 
 import { FocusPanel } from "./FocusPanel";
+import { OverlayPanel } from "./OverlayPanel";
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -243,6 +244,8 @@ export function SettingsPage() {
       {!isLinux() && <AdminSetting />}
 
       <FocusPanel />
+
+      <OverlayPanel />
 
       <DestinationSelect />
       <QuarantineSelect />

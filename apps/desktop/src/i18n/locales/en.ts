@@ -1272,6 +1272,30 @@ export const en: Messages = {
     },
     status: { succeeded: "Done", skipped: "Skipped", failed: "Failed" },
   },
+  overlay: {
+    title: "Performance overlay",
+    intro:
+      "Shows CPU, GPU, memory and temperature in a screen corner, above other windows. It is a Klyn window that lets clicks through. Nothing is injected into games and no process is touched.",
+    enable: "Show the overlay",
+    enableHelp: "Off by default. Updates every second and only measures while on.",
+    warning:
+      "Exclusive full-screen games hide the overlay (it only shows in windowed and borderless modes). In competitive games with strict anti-cheat, use is at the user's own risk: Klyn injects nothing, but no anti-cheat gives a guarantee.",
+    corner: "Screen corner",
+    corners: {
+      topLeft: "Top left",
+      topRight: "Top right",
+      bottomLeft: "Bottom left",
+      bottomRight: "Bottom right",
+    },
+    metrics: "Measures shown",
+    rows: {
+      cpu: "CPU",
+      gpu: "GPU",
+      ram: "Memory",
+      cpuTemp: "CPU °C",
+      gpuTemp: "GPU °C",
+    },
+  },
   gameReport: {
     title: "Game session report",
     intro:
