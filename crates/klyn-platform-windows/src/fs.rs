@@ -27,7 +27,9 @@ impl FileSystemScanner for WindowsScanner {
             let Ok(meta) = std::fs::symlink_metadata(entry.path()) else {
                 continue;
             };
-            let is_link = meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0;
+            // Só link de verdade (symlink ou junction) é pulado. Arquivos do OneDrive, compactados
+            // pelo Windows (WOF) e outros pontos de reanálise comuns são arquivos normais.
+            let is_link = is_real_link(&meta);
             let hardlink_id = (meta.is_file() && !is_link)
                 .then(|| hardlink_id(&entry.path()))
                 .flatten();
@@ -46,6 +48,12 @@ impl FileSystemScanner for WindowsScanner {
         }
         Ok(out)
     }
+}
+
+/// `true` para symlink e junction (a tag de reanálise é "substituta de nome"); `false` para
+/// arquivos e pastas comuns e para reparse points que não redirecionam (nuvem, WOF, dedup).
+fn is_real_link(meta: &std::fs::Metadata) -> bool {
+    meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 && meta.file_type().is_symlink()
 }
 
 /// Identidade (volume + índice) de um arquivo com mais de um nome; `None` para arquivos comuns
