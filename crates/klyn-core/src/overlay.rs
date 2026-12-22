@@ -1,7 +1,7 @@
 //! Overlay próprio do Klyn: regras puras das opções. O overlay é uma janela comum do Klyn,
 //! transparente e que deixa o clique passar; não injeta nada no jogo. Desligado por padrão.
 
-pub const METRICS: &[&str] = &["cpu", "gpu", "ram", "cpuTemp", "gpuTemp"];
+pub const METRICS: &[&str] = &["fps", "cpu", "gpu", "ram", "cpuTemp", "gpuTemp"];
 pub const CORNERS: &[&str] = &["topRight", "topLeft", "bottomRight", "bottomLeft"];
 pub const LAYOUTS: &[&str] = &["detailed", "compact"];
 pub const TEXT_SIZES: &[&str] = &["small", "medium", "large"];

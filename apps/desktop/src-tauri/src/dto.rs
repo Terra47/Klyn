@@ -1819,7 +1819,7 @@ pub struct GameSessionDto {
     pub gpu: Option<SessionStatDto>,
     pub cpu_temp: Option<SessionStatDto>,
     pub gpu_temp: Option<SessionStatDto>,
-    /// Sempre ausente por enquanto: o Klyn ainda não mede FPS.
+    /// Só quando o RTSS informou; senão ausente.
     pub fps: Option<SessionStatDto>,
     /// `thermal`, `gpu`, `cpu`, `memory`, `none` ou `unknown`.
     pub bottleneck: String,
@@ -1833,6 +1833,8 @@ pub struct GameSessionsDto {
     pub enabled: bool,
     /// Há uma sessão em andamento agora.
     pub running: bool,
+    /// O RTSS está aberto (fonte do FPS).
+    pub rtss_detected: bool,
     pub sessions: Vec<GameSessionDto>,
 }
 

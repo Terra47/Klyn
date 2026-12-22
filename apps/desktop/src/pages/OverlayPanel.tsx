@@ -7,7 +7,7 @@ import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { Switch } from "../components/ui/Switch";
 import { useToast } from "../components/ui/Toast";
 
-const METRICS = ["cpu", "gpu", "ram", "cpuTemp", "gpuTemp"] as const;
+const METRICS = ["fps", "cpu", "gpu", "ram", "cpuTemp", "gpuTemp"] as const;
 const CORNERS = ["topLeft", "topRight", "bottomLeft", "bottomRight"] as const;
 const LAYOUTS = ["detailed", "compact"] as const;
 const TEXT_SIZES = ["small", "medium", "large"] as const;
@@ -16,7 +16,7 @@ const MARGINS = [8, 16, 32, 64] as const;
 const INTERVALS = [500, 1000, 2000] as const;
 
 /** Valores de exemplo, só para a prévia (não são medidas deste computador). */
-const EXAMPLE = { cpu: 42, gpu: 87, ram: 61, cpuTemp: 68, gpuTemp: 74 };
+const EXAMPLE = { fps: 144, cpu: 42, gpu: 87, ram: 61, cpuTemp: 68, gpuTemp: 74 };
 
 /** Dimensões da janela real, iguais às de `klyn_core::overlay::dimensions`. */
 function previewSize(cfg: OverlayConfigDto) {

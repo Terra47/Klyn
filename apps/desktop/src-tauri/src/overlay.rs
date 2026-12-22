@@ -106,6 +106,7 @@ mod window {
     #[derive(Clone, serde::Serialize)]
     #[serde(rename_all = "camelCase")]
     struct SamplePayload {
+        fps: Option<f64>,
         cpu: Option<f64>,
         gpu: Option<f64>,
         ram: Option<f64>,
@@ -145,6 +146,7 @@ mod window {
                     LABEL,
                     SAMPLE_EVENT,
                     SamplePayload {
+                        fps: s.fps,
                         cpu: s.cpu_percent,
                         gpu: s.gpu_percent,
                         ram: s.ram_percent,
