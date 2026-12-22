@@ -15,7 +15,6 @@ use klyn_platform::{
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
-use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
 fn text(root: &Path, rel: &str) -> Option<String> {
@@ -249,16 +248,16 @@ fn thermal_zones(root: &Path) -> Vec<RawSensor> {
         .collect()
 }
 
-/// Saída de `nvidia-smi --query-gpu=temperature.gpu,name --format=csv,noheader,nounits`.
-pub fn parse_nvidia_temps(out: &str) -> Vec<RawSensor> {
-    out.lines()
-        .filter_map(|l| {
-            let (t, name) = l.split_once(',')?;
+/// Converte os dispositivos lidos via NVML em sensores de temperatura.
+pub fn nvml_temps(devices: &[crate::nvml::NvmlDevice]) -> Vec<RawSensor> {
+    devices
+        .iter()
+        .filter_map(|d| {
             Some(RawSensor {
                 source: SensorSource::Nvml,
-                label: name.trim().to_owned(),
+                label: d.name.clone(),
                 parent: "GPU".into(),
-                celsius: t.trim().parse().ok()?,
+                celsius: d.celsius?,
             })
         })
         .collect()
@@ -294,31 +293,9 @@ impl TemperatureSource for LinuxTemperature {
     fn scan(&self) -> Scan {
         scan_temperatures(
             Path::new("/"),
-            nvidia_query("temperature.gpu,name").map(|o| parse_nvidia_temps(&o)),
+            crate::nvml::nvml_devices().map(|d| nvml_temps(&d)),
         )
     }
-}
-
-/// `nvidia-smi` já instalado com o driver do usuário: modo usuário, caminho fixo e só leitura.
-/// Sem o programa, devolve `None`.
-fn nvidia_query(fields: &str) -> Option<String> {
-    let exe = [
-        "/usr/bin/nvidia-smi",
-        "/usr/local/bin/nvidia-smi",
-        "/bin/nvidia-smi",
-    ]
-    .into_iter()
-    .find(|p| Path::new(p).is_file())?;
-    let out = Command::new(exe)
-        .arg(format!("--query-gpu={fields}"))
-        .args(["--format=csv,noheader,nounits"])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .ok()?;
-    out.status
-        .success()
-        .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
 // -------------------------------------------------------------------- GPU
@@ -341,21 +318,16 @@ fn vendor_name(id: &str) -> &'static str {
     }
 }
 
-pub fn parse_nvidia_usage(out: &str) -> Option<(f64, u64)> {
-    let l = out.lines().next()?;
-    let mut it = l.split(',');
-    let util: f64 = it.next()?.trim().parse().ok()?;
-    let mib: u64 = it.next()?.trim().parse().ok()?;
-    Some((util.clamp(0.0, 100.0), mib.checked_mul(1024 * 1024)?))
-}
-
-pub fn gpu_usage(root: &Path, nvidia: Option<String>) -> GpuUsage {
-    if let Some((u, b)) = nvidia.as_deref().and_then(parse_nvidia_usage) {
-        return GpuUsage {
-            utilization_percent: Access::Available(u),
-            dedicated_memory_used_bytes: Access::Available(b),
-            source: "nvidia-smi".into(),
-        };
+pub fn gpu_usage(root: &Path, nvidia: Option<Vec<crate::nvml::NvmlDevice>>) -> GpuUsage {
+    let nvidia = nvidia.and_then(|devices| devices.into_iter().next());
+    if let Some(d) = nvidia {
+        if let (Some(u), Some(b)) = (d.utilization_percent, d.memory_used_bytes) {
+            return GpuUsage {
+                utilization_percent: Access::Available(u),
+                dedicated_memory_used_bytes: Access::Available(b),
+                source: "NVML".into(),
+            };
+        }
     }
     for card in gpu_cards(root) {
         let dev = format!("sys/class/drm/{card}/device");
@@ -371,7 +343,7 @@ pub fn gpu_usage(root: &Path, nvidia: Option<String>) -> GpuUsage {
     }
     GpuUsage {
         utilization_percent: unavailable(
-            "o driver desta GPU não expõe o uso em modo usuário (disponível em NVIDIA com nvidia-smi e AMD com amdgpu)",
+            "o driver desta GPU não expõe o uso em modo usuário (disponível em NVIDIA com NVML e AMD com amdgpu)",
         ),
         dedicated_memory_used_bytes: unavailable("sem leitura de memória de vídeo"),
         source: "sysfs".into(),
@@ -383,10 +355,7 @@ pub struct LinuxGpu;
 
 impl GpuSource for LinuxGpu {
     fn gpu_usage(&self) -> Result<GpuUsage, PlatformError> {
-        Ok(gpu_usage(
-            Path::new("/"),
-            nvidia_query("utilization.gpu,memory.used"),
-        ))
+        Ok(gpu_usage(Path::new("/"), crate::nvml::nvml_devices()))
     }
 }
 
@@ -556,8 +525,8 @@ impl HardwareSource for LinuxHardware {
         Ok(self
             .cache
             .get_or_init(|| {
-                let names: Vec<String> = nvidia_query("name")
-                    .map(|o| o.lines().map(|l| l.trim().to_owned()).collect())
+                let names: Vec<String> = crate::nvml::nvml_devices()
+                    .map(|devices| devices.into_iter().map(|d| d.name).collect())
                     .unwrap_or_default();
                 hardware(Path::new("/"), &names)
             })
@@ -760,15 +729,27 @@ mod tests {
     }
 
     #[test]
-    fn nvidia_output_parses() {
+    fn nvml_device_feeds_usage_and_temperature() {
+        let device = crate::nvml::NvmlDevice {
+            name: "NVIDIA GeForce RTX 3060".into(),
+            celsius: Some(55.0),
+            utilization_percent: Some(42.0),
+            memory_used_bytes: Some(1024 * 1024 * 1024),
+        };
+        let g = gpu_usage(&Fake::new().0, Some(vec![device.clone()]));
+        assert_eq!(g.utilization_percent, Access::Available(42.0));
         assert_eq!(
-            parse_nvidia_usage("42, 1024\n"),
-            Some((42.0, 1024 * 1024 * 1024))
+            g.dedicated_memory_used_bytes,
+            Access::Available(1024 * 1024 * 1024)
         );
-        assert_eq!(parse_nvidia_usage("N/A, x"), None);
-        let s = parse_nvidia_temps("55, NVIDIA GeForce RTX 3060\n");
+
+        let s = nvml_temps(std::slice::from_ref(&device));
         assert_eq!(s.len(), 1);
         assert_eq!(s[0].celsius, 55.0);
+
+        // Sem leitura de NVML (sem GPU NVIDIA ou driver não instalado): cai no sysfs genérico.
+        let g = gpu_usage(&Fake::new().0, None);
+        assert!(matches!(g.utilization_percent, Access::Unavailable { .. }));
     }
 
     #[test]
