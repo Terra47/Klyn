@@ -4,6 +4,7 @@ mod auto_clean;
 mod dto;
 mod focus;
 mod game_session;
+mod gpuproc;
 mod io;
 mod mangohud;
 mod platform;
@@ -2836,6 +2837,7 @@ fn builder() -> Builder<tauri::Wry> {
         procactions::trim_review,
         procactions::trim_apply,
         io::io_rates,
+        gpuproc::gpu_processes,
         open_item_folder,
         move_files_verified
     ])
@@ -2894,6 +2896,7 @@ pub fn run() {
         .manage(game_session::GameSessionState::default())
         .manage(procactions::ProcActions::default())
         .manage(io::IoState::default())
+        .manage(gpuproc::GpuProcState::default())
         .manage(ProcessCpu::default())
         .manage(StorageScan::default())
         .manage(FileSearch::default())

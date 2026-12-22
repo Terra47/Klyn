@@ -198,6 +198,8 @@ export const commands = {
 	trimApply: (pids: number[]) => typedError<TrimResultDto_Serialize, string>(__TAURI_INVOKE("trim_apply", { pids })),
 	/**  Vazão de disco (leitura e escrita) e de rede (download e upload) agora. */
 	ioRates: () => typedError<IoRatesDto_Serialize, string>(__TAURI_INVOKE("io_rates")),
+	/**  Processos que usam a GPU agora, com uso do motor mais ocupado e memória de vídeo. */
+	gpuProcesses: () => typedError<GpuProcessesDto_Serialize, string>(__TAURI_INVOKE("gpu_processes")),
 	/**
 	 *  Abre no Explorer a pasta onde um item estava (só a pasta, nunca o item). Usado pelo pop-up
 	 *  de restauração da Atividade recente.
@@ -904,6 +906,44 @@ export type GpuHardwareDto_Deserialize = {
 export type GpuHardwareDto_Serialize = {
 	name: string,
 	driverVersion: string | null,
+};
+
+export type GpuProcessDto = GpuProcessDto_Serialize | GpuProcessDto_Deserialize;
+
+export type GpuProcessDto_Deserialize = {
+	pid: number,
+	name: string,
+	/**  Motor mais ocupado do processo, de 0 a 100. `None` até haver duas leituras. */
+	utilizationPercent?: number | null,
+	/**  Memória de vídeo dedicada em uso, em bytes. `None` se o driver não informa. */
+	vramBytes?: number | null,
+};
+
+export type GpuProcessDto_Serialize = {
+	pid: number,
+	name: string,
+	/**  Motor mais ocupado do processo, de 0 a 100. `None` até haver duas leituras. */
+	utilizationPercent: number | null,
+	/**  Memória de vídeo dedicada em uso, em bytes. `None` se o driver não informa. */
+	vramBytes: number | null,
+};
+
+export type GpuProcessesDto = GpuProcessesDto_Serialize | GpuProcessesDto_Deserialize;
+
+export type GpuProcessesDto_Deserialize = {
+	processes: GpuProcessDto_Deserialize[],
+	/**  Primeira leitura: a porcentagem só existe a partir da segunda. */
+	measuring: boolean,
+	/**  Processos de outros usuários que o sistema não deixou ler. */
+	denied: number,
+};
+
+export type GpuProcessesDto_Serialize = {
+	processes: GpuProcessDto_Serialize[],
+	/**  Primeira leitura: a porcentagem só existe a partir da segunda. */
+	measuring: boolean,
+	/**  Processos de outros usuários que o sistema não deixou ler. */
+	denied: number,
 };
 
 export type GrowthPointDto = {

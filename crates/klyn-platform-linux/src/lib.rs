@@ -19,6 +19,8 @@ pub mod elevation;
 #[cfg(target_os = "linux")]
 pub(crate) mod fs;
 #[cfg(target_os = "linux")]
+mod gpuproc;
+#[cfg(target_os = "linux")]
 mod journal;
 #[cfg(target_os = "linux")]
 pub mod mangohud;
@@ -41,6 +43,8 @@ pub use autostart::{set_startup_enabled, LinuxStartup};
 pub use elevation::LinuxElevation;
 #[cfg(target_os = "linux")]
 pub use fs::{delete_path_safely, prune_orphan_trashinfo, recycle_path_safely, LinuxScanner};
+#[cfg(target_os = "linux")]
+pub use gpuproc::{GpuProcess, GpuProcessReading, LinuxGpuProcesses};
 #[cfg(target_os = "linux")]
 pub use iorates::{IoReading, LinuxIoRates};
 #[cfg(target_os = "linux")]
