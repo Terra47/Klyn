@@ -115,6 +115,103 @@ pub fn gpu_utilization(samples: &[(String, f64)]) -> Option<f64> {
     Some(max.clamp(0.0, 100.0))
 }
 
+/// Número do processo no começo do nome de instância (`pid_<n>_...`).
+pub fn gpu_instance_pid(name: &str) -> Option<u32> {
+    name.strip_prefix("pid_")?.split('_').next()?.parse().ok()
+}
+
+/// Uso de GPU por processo: dentro de cada processo soma as instâncias do mesmo (adaptador, tipo de
+/// motor) e fica com o maior total, como o Gerenciador de Tarefas. Instância ilegível é ignorada.
+pub fn gpu_utilization_by_pid(samples: &[(String, f64)]) -> Vec<(u32, f64)> {
+    use std::collections::HashMap;
+    let mut sums: HashMap<(u32, String, String), f64> = HashMap::new();
+    for (name, value) in samples {
+        let (Some(pid), Some((adapter, kind))) =
+            (gpu_instance_pid(name), parse_gpu_engine_instance(name))
+        else {
+            continue;
+        };
+        if value.is_finite() && *value >= 0.0 {
+            *sums.entry((pid, adapter, kind)).or_insert(0.0) += value;
+        }
+    }
+    let mut per_pid: HashMap<u32, f64> = HashMap::new();
+    for ((pid, _, _), v) in sums {
+        let e = per_pid.entry(pid).or_insert(0.0);
+        *e = e.max(v);
+    }
+    let mut out: Vec<(u32, f64)> = per_pid
+        .into_iter()
+        .map(|(p, v)| (p, v.clamp(0.0, 100.0)))
+        .collect();
+    out.sort_by_key(|(p, _)| *p);
+    out
+}
+
+/// Memória de vídeo dedicada por processo: soma das instâncias de cada PID (uma por adaptador).
+pub fn gpu_memory_by_pid(samples: &[(String, f64)]) -> Vec<(u32, u64)> {
+    use std::collections::HashMap;
+    let mut sums: HashMap<u32, u64> = HashMap::new();
+    for (name, value) in samples {
+        let Some(pid) = gpu_instance_pid(name) else {
+            continue;
+        };
+        if value.is_finite() && *value >= 0.0 {
+            *sums.entry(pid).or_insert(0) += *value as u64;
+        }
+    }
+    let mut out: Vec<(u32, u64)> = sums.into_iter().collect();
+    out.sort_by_key(|(p, _)| *p);
+    out
+}
+
+#[cfg(test)]
+mod gpu_process_tests {
+    use super::*;
+
+    const A: &str = "pid_100_luid_0x00000000_0x0000AB12_phys_0_eng_0_engtype_3D";
+    const A2: &str = "pid_100_luid_0x00000000_0x0000AB12_phys_0_eng_3_engtype_3D";
+    const A3: &str = "pid_100_luid_0x00000000_0x0000AB12_phys_0_eng_5_engtype_Copy";
+    const B: &str = "pid_200_luid_0x00000000_0x0000AB12_phys_0_eng_0_engtype_3D";
+
+    #[test]
+    fn pid_comes_from_the_instance_name() {
+        assert_eq!(gpu_instance_pid(A), Some(100));
+        assert_eq!(gpu_instance_pid("lixo"), None);
+        assert_eq!(gpu_instance_pid("pid_x_luid"), None);
+    }
+
+    #[test]
+    fn utilization_sums_engines_of_a_type_then_takes_the_busiest_type() {
+        let s = vec![
+            (A.into(), 30.0),
+            (A2.into(), 25.0),
+            (A3.into(), 40.0),
+            (B.into(), 5.0),
+            ("lixo".into(), 99.0),
+        ];
+        assert_eq!(gpu_utilization_by_pid(&s), vec![(100, 55.0), (200, 5.0)]);
+        assert!(gpu_utilization_by_pid(&[]).is_empty());
+    }
+
+    #[test]
+    fn utilization_is_clamped_and_invalid_values_ignored() {
+        let s = vec![(A.into(), 80.0), (A2.into(), 70.0), (B.into(), f64::NAN)];
+        assert_eq!(gpu_utilization_by_pid(&s), vec![(100, 100.0)]);
+    }
+
+    #[test]
+    fn memory_sums_per_pid() {
+        let s = vec![
+            ("pid_100_luid_0x0_0x1_phys_0".into(), 1000.0),
+            ("pid_100_luid_0x0_0x2_phys_0".into(), 500.0),
+            ("pid_200_luid_0x0_0x1_phys_0".into(), 64.0),
+            ("lixo".into(), 9.0),
+        ];
+        assert_eq!(gpu_memory_by_pid(&s), vec![(100, 1500), (200, 64)]);
+    }
+}
+
 #[cfg(test)]
 mod gpu_tests {
     use super::*;

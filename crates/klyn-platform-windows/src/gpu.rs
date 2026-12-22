@@ -12,18 +12,18 @@ use windows::Win32::System::Performance::{
     PdhOpenQueryW, PDH_FMT, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY,
 };
 
-const ERROR_SUCCESS: u32 = 0;
+pub(crate) const ERROR_SUCCESS: u32 = 0;
 /// Valor como double, sem limitar a 100 (PDH_FMT_NOCAP100 = 0x8000): somamos entre processos.
 const FORMAT: PDH_FMT = PDH_FMT(PDH_FMT_DOUBLE.0 | 0x0000_8000);
 const PDH_MORE_DATA: u32 = 0x800007D2;
 const SOURCE: &str = "PDH: \\GPU Engine(*)\\Utilization Percentage";
 /// Intervalo entre as duas coletas que o PDH precisa para calcular uma taxa.
-const SAMPLE_GAP: Duration = Duration::from_millis(300);
+pub(crate) const SAMPLE_GAP: Duration = Duration::from_millis(300);
 
 #[derive(Debug, Default)]
 pub struct WindowsGpu;
 
-struct Query(PDH_HQUERY);
+pub(crate) struct Query(pub(crate) PDH_HQUERY);
 impl Drop for Query {
     fn drop(&mut self) {
         // SAFETY: a consulta foi aberta por `open_query` e só é fechada aqui.
@@ -31,7 +31,7 @@ impl Drop for Query {
     }
 }
 
-fn open_query() -> Result<Query, String> {
+pub(crate) fn open_query() -> Result<Query, String> {
     let mut q = PDH_HQUERY::default();
     // SAFETY: `q` é um ponteiro de saída válido.
     let status = unsafe { PdhOpenQueryW(None, 0, &mut q) };
@@ -41,7 +41,7 @@ fn open_query() -> Result<Query, String> {
     Ok(Query(q))
 }
 
-fn add_counter(q: &Query, path: PCWSTR) -> Result<PDH_HCOUNTER, String> {
+pub(crate) fn add_counter(q: &Query, path: PCWSTR) -> Result<PDH_HCOUNTER, String> {
     let mut c = PDH_HCOUNTER::default();
     // SAFETY: `path` é uma string terminada em zero estática; `c` é saída válida.
     let status = unsafe { PdhAddEnglishCounterW(q.0, path, 0, &mut c) };
@@ -51,7 +51,7 @@ fn add_counter(q: &Query, path: PCWSTR) -> Result<PDH_HCOUNTER, String> {
     Ok(c)
 }
 
-fn read_array(counter: PDH_HCOUNTER) -> Result<Vec<(String, f64)>, String> {
+pub(crate) fn read_array(counter: PDH_HCOUNTER) -> Result<Vec<(String, f64)>, String> {
     let (mut size, mut count) = (0u32, 0u32);
     // SAFETY: primeira chamada só descobre o tamanho do buffer.
     let status =

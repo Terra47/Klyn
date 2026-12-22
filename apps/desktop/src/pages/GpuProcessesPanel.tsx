@@ -6,7 +6,7 @@ import { formatBytes, formatNumber } from "../format";
 /** Intervalo entre leituras; a porcentagem é calculada entre duas leituras seguidas. */
 const GPU_PROC_MS = 2000;
 
-/** Quem está usando a GPU e a memória de vídeo (Linux, fdinfo do DRM). */
+/** Quem está usando a GPU e a memória de vídeo (Windows: contadores do PDH; Linux: fdinfo do DRM). */
 export function GpuProcessesPanel() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;

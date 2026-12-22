@@ -87,6 +87,8 @@ pub use elevation::{create_pipe_server, pipe_sddl, WindowsElevation};
 #[cfg(windows)]
 mod gpu;
 #[cfg(windows)]
+pub mod gpu_processes;
+#[cfg(windows)]
 mod memory_detail;
 #[cfg(windows)]
 mod ntmem;
