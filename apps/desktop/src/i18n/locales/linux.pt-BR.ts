@@ -1,5 +1,10 @@
 /** Textos que mudam no Linux. Sobrepõem os de `pt-BR.ts` só quando o sistema é Linux. */
 export const linuxPtBR = {
+  gpuProcesses: {
+    footnote:
+      "Vem da informação gráfica do kernel de cada processo (fdinfo do DRM), a mesma fonte do nvtop. GPU é o motor mais ocupado do processo. Drivers que não a publicam, como o proprietário da NVIDIA, não aparecem. Um hífen (-) quer dizer não informado; não quer dizer zero.",
+  },
+
   performance: {
     protectedWhy:
       "Processo essencial do sistema. Encerrá-lo poderia travar o computador, então o Klyn não oferece essa opção.",

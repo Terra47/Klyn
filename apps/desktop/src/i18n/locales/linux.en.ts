@@ -1,5 +1,10 @@
 /** Texts that change on Linux. They override `en.ts` only when the system is Linux. */
 export const linuxEn = {
+  gpuProcesses: {
+    footnote:
+      "Comes from the kernel graphics information of each process (DRM fdinfo), the same source used by nvtop. GPU is the busiest engine of the process. Drivers that do not publish it, such as the proprietary NVIDIA driver, do not appear. A hyphen (-) means not reported; it does not mean zero.",
+  },
+
   performance: {
     protectedWhy:
       "Essential system process. Ending it could crash the computer, so Klyn does not offer this.",

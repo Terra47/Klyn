@@ -22,7 +22,6 @@ import {
 import { useFocus } from "../lib/useFocus";
 import { useProcessActions } from "../lib/useProcessActions";
 import { GpuProcessesPanel } from "./GpuProcessesPanel";
-import { isLinux } from "../lib/platform";
 import { IoIndicators } from "../components/IoIndicators";
 import { ProcessMenu } from "../components/ProcessMenu";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -385,7 +384,7 @@ export function PerformancePage() {
 
       <IoIndicators />
 
-      {isLinux() && <GpuProcessesPanel />}
+      <GpuProcessesPanel />
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchField

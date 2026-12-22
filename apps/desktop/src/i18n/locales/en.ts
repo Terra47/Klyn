@@ -317,7 +317,7 @@ export const en: Messages = {
     denied_one: "{{count}} process of another user could not be read.",
     denied_other: "{{count}} processes of other users could not be read.",
     footnote:
-      "Comes from the kernel graphics information of each process (DRM fdinfo), the same source used by nvtop. GPU is the busiest engine of the process. Drivers that do not publish it, such as the proprietary NVIDIA driver, do not appear. A hyphen (-) means not reported; it does not mean zero.",
+      'Comes from the Windows "GPU Engine" and "GPU Process Memory" counters, the same ones Task Manager uses. GPU is the process\'s busiest engine. Only processes using the GPU right now are listed. A hyphen (-) means not reported; it does not mean zero.',
   },
   mangohud: {
     title: "MangoHud (game overlay)",

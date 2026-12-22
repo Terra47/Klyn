@@ -318,7 +318,7 @@ export const ptBR = {
     denied_one: "{{count}} processo de outro usuário não pôde ser lido.",
     denied_other: "{{count}} processos de outros usuários não puderam ser lidos.",
     footnote:
-      "Vem da informação gráfica do kernel de cada processo (fdinfo do DRM), a mesma fonte do nvtop. GPU é o motor mais ocupado do processo. Drivers que não a publicam, como o proprietário da NVIDIA, não aparecem. Um hífen (-) quer dizer não informado; não quer dizer zero.",
+      'Vem dos contadores "GPU Engine" e "GPU Process Memory" do Windows, os mesmos do Gerenciador de Tarefas. GPU é o motor mais ocupado do processo. Só aparecem processos que usam a GPU agora. Um hífen (-) quer dizer não informado; não quer dizer zero.',
   },
   mangohud: {
     title: "MangoHud (overlay em jogos)",
