@@ -10,6 +10,8 @@ klyn-core = { path = "../klyn-core" }
 klyn-platform = { path = "../klyn-platform" }
 klyn-elevation = { path = "../klyn-elevation" }
 serde_json = "1.0.154"
+x11rb = { version = "0.14.0", default-features = false }
+zbus = { version = "6.8.0", default-features = false, features = ["comms", "proxy", "default-rt"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

@@ -210,65 +210,23 @@ pub fn schedule_remove() -> Result<(), String> {
 
 /// Perfil de energia ativo (power-profiles-daemon).
 pub fn power_profile() -> Result<String, String> {
-    cmd::run("powerprofilesctl", &["get"], cmd::SHORT)
-        .map(|s| s.trim().to_owned())
-        .filter(|s| matches!(s.as_str(), "performance" | "balanced" | "power-saver"))
-        .ok_or_else(|| "o perfil de energia não está disponível (power-profiles-daemon)".into())
+    crate::power_profile::get()
 }
 
 pub fn set_power_profile(profile: &str) -> Result<(), String> {
-    if !matches!(profile, "performance" | "balanced" | "power-saver") {
-        return Err("perfil recusado".into());
-    }
-    cmd::run("powerprofilesctl", &["set", profile], cmd::SHORT)
-        .map(|_| ())
-        .ok_or_else(|| "o perfil de energia não aceitou a mudança".into())
+    crate::power_profile::set(profile)
 }
 
-/// A janela ativa está em tela cheia? Só no X11 (xprop); no Wayland não há forma padrão e a
-/// resposta é "não", sem fingir.
+/// A janela ativa está em tela cheia? Só no X11 (protocolo direto, via `x11rb`); no Wayland não
+/// há forma padrão e a resposta é "não", sem fingir.
 pub fn fullscreen_active() -> bool {
-    let Some(root) = cmd::run("xprop", &["-root", "_NET_ACTIVE_WINDOW"], cmd::SHORT) else {
-        return false;
-    };
-    let Some(id) = parse_active_window(&root) else {
-        return false;
-    };
-    cmd::run("xprop", &["-id", &id, "_NET_WM_STATE"], cmd::SHORT)
-        .is_some_and(|s| s.contains("_NET_WM_STATE_FULLSCREEN"))
+    crate::x11::fullscreen_active()
 }
 
-/// Nome (`/proc/<pid>/comm`) do programa dono da janela ativa. Só no X11 (xprop); no Wayland não
-/// há forma padrão e a resposta é `None`, sem fingir.
+/// Nome (`/proc/<pid>/comm`) do programa dono da janela ativa. Só no X11 (protocolo direto, via
+/// `x11rb`); no Wayland não há forma padrão e a resposta é `None`, sem fingir.
 pub fn active_window_program() -> Option<String> {
-    let root = cmd::run("xprop", &["-root", "_NET_ACTIVE_WINDOW"], cmd::SHORT)?;
-    let id = parse_active_window(&root)?;
-    let out = cmd::run("xprop", &["-id", &id, "_NET_WM_PID"], cmd::SHORT)?;
-    let pid = parse_wm_pid(&out)?;
-    let comm = std::fs::read_to_string(format!("/proc/{pid}/comm")).ok()?;
-    let comm = comm.trim();
-    (!comm.is_empty()).then(|| comm.to_owned())
-}
-
-/// `_NET_WM_PID(CARDINAL) = 4242` -> `4242`.
-pub fn parse_wm_pid(out: &str) -> Option<u32> {
-    out.split('=')
-        .nth(1)?
-        .trim()
-        .parse()
-        .ok()
-        .filter(|p| *p > 0)
-}
-
-/// `_NET_ACTIVE_WINDOW(WINDOW): window id # 0x3a00007` -> `0x3a00007`.
-pub fn parse_active_window(out: &str) -> Option<String> {
-    let id = out.split('#').nth(1)?.trim();
-    (id.starts_with("0x")
-        && id.len() > 2
-        && id.len() < 20
-        && id[2..].chars().all(|c| c.is_ascii_hexdigit())
-        && id != "0x0")
-        .then(|| id.to_owned())
+    crate::x11::active_window_program()
 }
 
 // ------------------------------------------------------------ encerrar processo
@@ -347,15 +305,6 @@ pub fn signal_process(pid: u32, name: &str, stop: bool) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_wm_pid;
-
-    #[test]
-    fn parses_wm_pid() {
-        assert_eq!(parse_wm_pid("_NET_WM_PID(CARDINAL) = 4242\n"), Some(4242));
-        assert_eq!(parse_wm_pid("_NET_WM_PID:  not found.\n"), None);
-        assert_eq!(parse_wm_pid("_NET_WM_PID(CARDINAL) = 0"), None);
-    }
-
     use super::*;
 
     #[test]
@@ -383,16 +332,7 @@ mod tests {
     }
 
     #[test]
-    fn active_window_parsing_and_urls() {
-        assert_eq!(
-            parse_active_window("_NET_ACTIVE_WINDOW(WINDOW): window id # 0x3a00007\n"),
-            Some("0x3a00007".into())
-        );
-        assert_eq!(
-            parse_active_window("_NET_ACTIVE_WINDOW(WINDOW): window id # 0x0"),
-            None
-        );
-        assert_eq!(parse_active_window("lixo # 0xZZ"), None);
+    fn urls_and_paths_are_validated() {
         assert!(open_https_page("http://x.com").is_err());
         assert!(open_https_page("https://a b").is_err());
         assert!(open_folder_of("relativo/x").is_err());

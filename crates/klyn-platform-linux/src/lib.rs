@@ -25,11 +25,15 @@ mod journal;
 #[cfg(target_os = "linux")]
 pub mod mangohud;
 #[cfg(target_os = "linux")]
+mod power_profile;
+#[cfg(target_os = "linux")]
 pub mod session;
 #[cfg(target_os = "linux")]
 mod smart;
 #[cfg(target_os = "linux")]
 mod systemd;
+#[cfg(target_os = "linux")]
+mod x11;
 
 #[cfg(target_os = "linux")]
 mod linux;
