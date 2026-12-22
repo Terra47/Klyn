@@ -142,9 +142,12 @@ pub(crate) fn read_sample(
         }
     }
     // FPS só se o RTSS estiver aberto e medindo o programa em primeiro plano.
-    s.fps = klyn_platform_windows::rtss::foreground_fps(
-        klyn_platform_windows::focus::foreground_process_id(),
-    );
+    #[cfg(windows)]
+    {
+        s.fps = klyn_platform_windows::rtss::foreground_fps(
+            klyn_platform_windows::focus::foreground_process_id(),
+        );
+    }
     if with_temps {
         if let Some(src) = crate::platform::temperature_source() {
             let t = klyn_core::temperature::summarize(src.scan());
