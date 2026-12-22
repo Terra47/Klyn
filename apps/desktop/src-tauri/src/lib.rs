@@ -5,6 +5,7 @@ mod dto;
 mod focus;
 mod game_session;
 mod io;
+mod overlay;
 mod platform;
 mod procactions;
 mod tray;
@@ -2828,6 +2829,8 @@ fn builder() -> Builder<tauri::Wry> {
         game_session::game_sessions_set_enabled,
         game_session::game_session_delete,
         game_session::game_sessions_clear,
+        overlay::overlay_get,
+        overlay::overlay_set,
         procactions::process_action,
         procactions::trim_review,
         procactions::trim_apply,
@@ -2871,6 +2874,11 @@ pub fn run() {
         .manage(state)
         .manage(tray_state.clone())
         .on_window_event(|window, event| {
+            if let tauri::WindowEvent::Destroyed = event {
+                if window.label() == "main" {
+                    overlay::close(window.app_handle());
+                }
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let tray = window.state::<tray::TrayState>();
                 if window.label() != "main" || !tray.is_enabled() {
@@ -2923,6 +2931,7 @@ pub fn run() {
             app.manage(QuarantineDir(qdir));
             focus::boot(app.handle());
             game_session::boot(app.handle());
+            overlay::boot(app.handle());
             procactions::boot(app.handle());
             Ok(())
         })

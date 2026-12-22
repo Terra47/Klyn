@@ -1835,3 +1835,22 @@ pub struct GameSessionsDto {
     pub running: bool,
     pub sessions: Vec<GameSessionDto>,
 }
+
+/// Opções do overlay próprio.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct OverlayConfigDto {
+    pub enabled: bool,
+    /// `topRight`, `topLeft`, `bottomRight` ou `bottomLeft`.
+    pub corner: String,
+    /// Medidas mostradas: `cpu`, `gpu`, `ram`, `cpuTemp`, `gpuTemp`.
+    pub metrics: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct OverlayDto {
+    /// O overlay só existe no Windows por enquanto.
+    pub supported: bool,
+    pub config: OverlayConfigDto,
+}
