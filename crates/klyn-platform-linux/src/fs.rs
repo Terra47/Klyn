@@ -183,6 +183,87 @@ fn local_timestamp() -> String {
 
 /// Envia para a Lixeira do usuário (freedesktop.org Trash 1.0) sem seguir links. Só vale quando
 /// a Lixeira fica no mesmo volume do item; em outro volume falha sem mexer em nada.
+/// Raiz do volume que contém `path`: o ancestral mais alto no mesmo dispositivo.
+pub fn volume_top(path: &Path) -> Option<PathBuf> {
+    let dev = fs::symlink_metadata(path).ok()?.dev();
+    let mut top = path.parent()?.to_path_buf();
+    while let Some(up) = top.parent() {
+        match fs::symlink_metadata(up) {
+            Ok(m) if m.dev() == dev => top = up.to_path_buf(),
+            _ => break,
+        }
+    }
+    Some(top)
+}
+
+/// Lixeira do volume (`<raiz>/.Trash-<uid>`), com `info` e `files` privados do usuário.
+fn recycle_on_volume(requested: &str) -> Result<(), String> {
+    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+    let path = Path::new(requested);
+    let top = volume_top(path).ok_or("raiz do volume não encontrada")?;
+    let uid = fs::metadata("/proc/self").map_err(|e| e.to_string())?.uid();
+    let trash = top.join(format!(".Trash-{uid}"));
+    let (files, info) = (trash.join("files"), trash.join("info"));
+    let mut b = fs::DirBuilder::new();
+    b.recursive(true).mode(0o700);
+    b.create(&files).map_err(|e| e.to_string())?;
+    b.create(&info).map_err(|e| e.to_string())?;
+    let _ = fs::set_permissions(&trash, fs::Permissions::from_mode(0o700));
+    let base = path
+        .file_name()
+        .map_or_else(|| "item".into(), |n| n.to_string_lossy().into_owned());
+    let mut name = base.clone();
+    let mut n = 1u32;
+    while files.join(&name).exists() || info.join(format!("{name}.trashinfo")).exists() {
+        n += 1;
+        name = format!("{base}.{n}");
+        if n > 10_000 {
+            return Err("nomes demais repetidos na Lixeira".into());
+        }
+    }
+    // Na Lixeira de volume o caminho é relativo à raiz do volume.
+    let rel = path.strip_prefix(&top).map_err(|e| e.to_string())?;
+    let info_path = info.join(format!("{name}.trashinfo"));
+    let body = format!(
+        "[Trash Info]\nPath={}\nDeletionDate={}\n",
+        trash_encode(&rel.to_string_lossy()),
+        local_timestamp()
+    );
+    fs::write(&info_path, body).map_err(|e| e.to_string())?;
+    fs::rename(path, files.join(&name)).map_err(|e| {
+        let _ = fs::remove_file(&info_path);
+        e.to_string()
+    })
+}
+
+/// Remove de `Trash/info` os `.trashinfo` cujo arquivo já não está em `Trash/files` (e o índice
+/// de tamanhos), que sobram depois de esvaziar a Lixeira por fora do gerenciador de arquivos.
+pub fn prune_orphan_trashinfo() -> usize {
+    let Some(trash) = trash_dir() else { return 0 };
+    prune_orphans_in(&trash)
+}
+
+pub fn prune_orphans_in(trash: &Path) -> usize {
+    let (files, info) = (trash.join("files"), trash.join("info"));
+    let Ok(rd) = fs::read_dir(&info) else {
+        return 0;
+    };
+    let mut removed = 0;
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        let Some(stem) = name.strip_suffix(".trashinfo") else {
+            continue;
+        };
+        if fs::symlink_metadata(files.join(stem)).is_err() && fs::remove_file(e.path()).is_ok() {
+            removed += 1;
+        }
+    }
+    if fs::read_dir(&files).is_ok_and(|mut d| d.next().is_none()) {
+        let _ = fs::remove_file(trash.join("directorysizes"));
+    }
+    removed
+}
+
 pub fn recycle_path_safely(requested: &str, policy: &Policy) -> ItemStatus {
     recycle_into(requested, policy, trash_dir())
 }
@@ -232,10 +313,15 @@ pub fn recycle_into(requested: &str, policy: &Policy, trash: Option<PathBuf>) ->
         Err(e) => {
             let _ = fs::remove_file(&info_path);
             if e.kind() == std::io::ErrorKind::CrossesDevices {
-                failed(
-                    FailureKind::Other,
-                    "a Lixeira está em outro volume; nada foi movido",
-                )
+                // Outro volume (por exemplo /tmp em tmpfs ou um segundo disco): vale a Lixeira
+                // do próprio volume, `<raiz do volume>/.Trash-<uid>`, como manda a especificação.
+                match recycle_on_volume(requested) {
+                    Ok(()) => ItemStatus::Succeeded,
+                    Err(why) => failed(
+                        FailureKind::Other,
+                        format!("a Lixeira está em outro volume e a do volume falhou: {why}"),
+                    ),
+                }
             } else {
                 failed(classify(&e), format!("mover para a Lixeira: {e}"))
             }
@@ -374,5 +460,28 @@ mod tests {
             ItemStatus::Succeeded
         );
         assert!(trash.join("files/lixo.txt.2").exists());
+    }
+
+    #[test]
+    fn orphan_trashinfo_is_pruned_and_live_ones_stay() {
+        let d = tmp();
+        let t = d.path().join("Trash");
+        fs::create_dir_all(t.join("files")).expect("files");
+        fs::create_dir_all(t.join("info")).expect("info");
+        fs::write(t.join("files/vivo"), "x").expect("w");
+        fs::write(t.join("info/vivo.trashinfo"), "i").expect("w");
+        fs::write(t.join("info/orfao.trashinfo"), "i").expect("w");
+        assert_eq!(prune_orphans_in(&t), 1);
+        assert!(t.join("info/vivo.trashinfo").exists());
+        assert!(!t.join("info/orfao.trashinfo").exists());
+    }
+
+    #[test]
+    fn volume_top_stays_on_the_same_device() {
+        let d = tmp();
+        let f = d.path().join("a/b");
+        fs::create_dir_all(&f).expect("dirs");
+        let top = volume_top(&f).expect("top");
+        assert!(f.starts_with(&top));
     }
 }

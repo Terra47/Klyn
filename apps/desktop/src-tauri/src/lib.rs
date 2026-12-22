@@ -2443,6 +2443,7 @@ async fn cleanup_run(
         )
         .map_err(|e| e.to_string())?
     };
+    platform::after_cleanup(&category);
     let journaled = store.journal_record(&approved, &result, now).is_ok();
     let items = result
         .items()

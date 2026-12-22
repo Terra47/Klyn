@@ -602,3 +602,14 @@ pub fn temperature_source() -> Option<Box<dyn klyn_platform::TemperatureSource>>
 pub fn temperature_source() -> Option<Box<dyn klyn_platform::TemperatureSource>> {
     None
 }
+
+/// Depois de uma limpeza: no Linux, esvaziar a Lixeira deixa em `Trash/info` os registros dos
+/// itens que já não existem; esta chamada os remove. Nos outros sistemas não faz nada.
+pub fn after_cleanup(category: &str) {
+    #[cfg(target_os = "linux")]
+    if category == "trash" {
+        let _ = klyn_platform_linux::prune_orphan_trashinfo();
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = category;
+}

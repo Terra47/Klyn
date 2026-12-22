@@ -38,7 +38,7 @@ pub use autostart::{set_startup_enabled, LinuxStartup};
 #[cfg(target_os = "linux")]
 pub use elevation::LinuxElevation;
 #[cfg(target_os = "linux")]
-pub use fs::{delete_path_safely, recycle_path_safely, LinuxScanner};
+pub use fs::{delete_path_safely, prune_orphan_trashinfo, recycle_path_safely, LinuxScanner};
 #[cfg(target_os = "linux")]
 pub use iorates::{IoReading, LinuxIoRates};
 #[cfg(target_os = "linux")]
