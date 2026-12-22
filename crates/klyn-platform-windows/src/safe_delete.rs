@@ -18,13 +18,14 @@ use windows::Win32::Foundation::{
     ERROR_SHARING_VIOLATION, HANDLE,
 };
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FileDispositionInfoEx, GetFileInformationByHandle, GetFinalPathNameByHandleW,
-    SetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_DIRECTORY,
-    FILE_ATTRIBUTE_REPARSE_POINT, FILE_DISPOSITION_FLAG_DELETE,
-    FILE_DISPOSITION_FLAG_POSIX_SEMANTICS, FILE_DISPOSITION_INFO_EX,
-    FILE_DISPOSITION_INFO_EX_FLAGS, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
-    FILE_NAME_NORMALIZED, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-    GETFINALPATHNAMEBYHANDLE_FLAGS, OPEN_EXISTING, VOLUME_NAME_DOS,
+    CreateFileW, FileAttributeTagInfo, FileDispositionInfoEx, GetFileInformationByHandle,
+    GetFileInformationByHandleEx, GetFinalPathNameByHandleW, SetFileInformationByHandle,
+    BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
+    FILE_ATTRIBUTE_TAG_INFO, FILE_DISPOSITION_FLAG_DELETE,
+    FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE, FILE_DISPOSITION_FLAG_POSIX_SEMANTICS,
+    FILE_DISPOSITION_INFO_EX, FILE_DISPOSITION_INFO_EX_FLAGS, FILE_FLAG_BACKUP_SEMANTICS,
+    FILE_FLAG_OPEN_REPARSE_POINT, FILE_NAME_NORMALIZED, FILE_SHARE_DELETE, FILE_SHARE_READ,
+    FILE_SHARE_WRITE, GETFINALPATHNAMEBYHANDLE_FLAGS, OPEN_EXISTING, VOLUME_NAME_DOS,
 };
 
 /// Profundidade máxima de recursão: protege contra estruturas patológicas.
@@ -104,11 +105,9 @@ fn final_path(handle: &Handle) -> Result<String, windows::core::Error> {
     }
 }
 
-fn delete_by_handle(handle: &Handle) -> Result<(), windows::core::Error> {
+fn delete_with_flags(handle: &Handle, flags: u32) -> Result<(), windows::core::Error> {
     let info = FILE_DISPOSITION_INFO_EX {
-        Flags: FILE_DISPOSITION_INFO_EX_FLAGS(
-            FILE_DISPOSITION_FLAG_DELETE.0 | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS.0,
-        ),
+        Flags: FILE_DISPOSITION_INFO_EX_FLAGS(flags),
     };
     // SAFETY: `info` é do tipo exigido por `FileDispositionInfoEx` e tem o tamanho informado.
     unsafe {
@@ -119,6 +118,39 @@ fn delete_by_handle(handle: &Handle) -> Result<(), windows::core::Error> {
             std::mem::size_of::<FILE_DISPOSITION_INFO_EX>() as u32,
         )
     }
+}
+
+fn delete_by_handle(handle: &Handle) -> Result<(), windows::core::Error> {
+    let base = FILE_DISPOSITION_FLAG_DELETE.0 | FILE_DISPOSITION_FLAG_POSIX_SEMANTICS.0;
+    // Arquivo somente leitura também pode ser apagado (o plano já foi aprovado e revalidado);
+    // se o Windows não aceitar o flag, tenta o modo de antes.
+    delete_with_flags(
+        handle,
+        base | FILE_DISPOSITION_FLAG_IGNORE_READONLY_ATTRIBUTE.0,
+    )
+    .or_else(|_| delete_with_flags(handle, base))
+}
+
+/// Bit "substituta de nome" da tag de reanálise: symlink e junction têm; OneDrive, WOF e dedup não.
+const REPARSE_TAG_NAME_SURROGATE: u32 = 0x2000_0000;
+
+/// O alvo é um link de verdade? Na dúvida (não conseguiu ler a tag), trata como link: nada além
+/// do próprio link é tocado.
+fn is_real_link(handle: &Handle, attributes: u32) -> bool {
+    if attributes & FILE_ATTRIBUTE_REPARSE_POINT.0 == 0 {
+        return false;
+    }
+    let mut tag = FILE_ATTRIBUTE_TAG_INFO::default();
+    // SAFETY: `tag` é do tipo exigido por `FileAttributeTagInfo` e tem o tamanho informado.
+    let read = unsafe {
+        GetFileInformationByHandleEx(
+            handle.0,
+            FileAttributeTagInfo,
+            (&raw mut tag).cast(),
+            std::mem::size_of::<FILE_ATTRIBUTE_TAG_INFO>() as u32,
+        )
+    };
+    read.is_err() || tag.ReparseTag & REPARSE_TAG_NAME_SURROGATE != 0
 }
 
 /// Apaga `requested` (arquivo, pasta ou ponto de reanálise) de forma segura.
@@ -169,7 +201,7 @@ fn delete_inner(requested: &str, policy: &Policy, depth: u32) -> ItemStatus {
     if let Err(e) = unsafe { GetFileInformationByHandle(handle.0, &mut info) } {
         return failed(FailureKind::Other, format!("atributos: {e}"));
     }
-    let is_link = info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0;
+    let is_link = is_real_link(&handle, info.dwFileAttributes);
     let is_dir = info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY.0 != 0;
 
     // Pasta real (não link): esvazia antes, cada filho passando pelas mesmas checagens.
@@ -178,12 +210,20 @@ fn delete_inner(requested: &str, policy: &Policy, depth: u32) -> ItemStatus {
             Ok(rd) => rd,
             Err(e) => return failed(FailureKind::Other, format!("listar: {e}")),
         };
+        // Um filho que não sai (arquivo em uso, por exemplo) não impede os demais: segue com os
+        // outros e devolve a primeira falha no fim.
+        let mut first_failure = None;
         for child in children.flatten() {
             let child_path = child.path().to_string_lossy().into_owned();
             match delete_inner(&child_path, policy, depth + 1) {
                 ItemStatus::Succeeded | ItemStatus::Skipped => {}
-                failure => return failure,
+                failure => {
+                    first_failure.get_or_insert(failure);
+                }
             }
+        }
+        if let Some(failure) = first_failure {
+            return failure;
         }
     }
 

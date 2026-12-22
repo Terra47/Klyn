@@ -44,7 +44,8 @@ pub fn recycle_path_safely(requested: &str, policy: &Policy) -> ItemStatus {
             )
         }
     };
-    if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+    // Só symlink e junction contam como link; arquivos do OneDrive e do WOF vão para a Lixeira.
+    if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 && meta.file_type().is_symlink() {
         return failed(
             FailureKind::TargetChanged,
             "o alvo é um link; nada foi enviado para a Lixeira",
