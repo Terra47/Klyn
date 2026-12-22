@@ -8,11 +8,14 @@ use crate::dto::{GameSessionDto, GameSessionsDto};
 use klyn_core::game_session::{likely_bottleneck, SessionSummary};
 use klyn_store::Store;
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::{Emitter, Manager, State};
+use tauri::State;
+#[cfg(windows)]
+use tauri::{Emitter, Manager};
 
 const ENABLED_KEY: &str = "game_report_enabled";
 
 /// Evento para a interface atualizar a lista.
+#[cfg(windows)]
 pub const CHANGED_EVENT: &str = "klyn-game-session-changed";
 
 #[derive(Default)]
