@@ -13,6 +13,7 @@ klyn-platform = { path = "../klyn-platform" }
 [target.'cfg(windows)'.dependencies]
 serde = { version = "1.0.229", features = ["derive"] }
 wmi = { version = "0.18", default-features = false }
+ferrisetw = "1.2.0"
 windows = { version = "0.62", features = [
   "ApplicationModel",
   "Data_Xml_Dom",
