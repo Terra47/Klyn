@@ -318,6 +318,7 @@ export const en: Messages = {
     denied_other: "{{count}} processes of other users could not be read.",
     footnote:
       "Comes from the kernel graphics information of each process (DRM fdinfo), the same source used by nvtop. GPU is the busiest engine of the process. Drivers that do not publish it, such as the proprietary NVIDIA driver, do not appear. A hyphen (-) means not reported; it does not mean zero.",
+  },
   mangohud: {
     title: "MangoHud (game overlay)",
     intro:
