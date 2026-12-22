@@ -88,6 +88,35 @@ pub fn reveal_in_file_manager(path: &str) -> Result<(), String> {
 }
 
 /// Notificação da área de trabalho (libnotify). Falha vira erro devolvido, nunca trava.
+/// `Some(false)` se a sessão não tem host de bandeja (StatusNotifierWatcher), como o GNOME sem
+/// extensão de indicadores; `None` se não foi possível perguntar ao barramento.
+pub fn tray_host_available() -> Option<bool> {
+    let out = cmd::run(
+        "gdbus",
+        &[
+            "call",
+            "--session",
+            "--dest",
+            "org.freedesktop.DBus",
+            "--object-path",
+            "/org/freedesktop/DBus",
+            "--method",
+            "org.freedesktop.DBus.NameHasOwner",
+            "org.kde.StatusNotifierWatcher",
+        ],
+        cmd::SHORT,
+    )?;
+    parse_name_has_owner(&out)
+}
+
+pub fn parse_name_has_owner(out: &str) -> Option<bool> {
+    match out.trim() {
+        "(true,)" => Some(true),
+        "(false,)" => Some(false),
+        _ => None,
+    }
+}
+
 pub fn notify(title: &str, body: &str) -> Result<(), String> {
     cmd::run(
         "notify-send",
@@ -297,6 +326,13 @@ pub fn signal_process(pid: u32, name: &str, stop: bool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn name_has_owner_output() {
+        assert_eq!(parse_name_has_owner("(true,)\n"), Some(true));
+        assert_eq!(parse_name_has_owner("(false,)"), Some(false));
+        assert_eq!(parse_name_has_owner("erro"), None);
+    }
 
     #[test]
     fn calendar_expressions() {
