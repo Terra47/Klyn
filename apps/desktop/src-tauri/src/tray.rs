@@ -106,6 +106,14 @@ mod windows_impl {
     /// Cria o ícone e o menu. Falha de criação não impede o Klyn de abrir: sem ícone, o X volta
     /// a fechar (a opção é desligada em memória para ninguém perder o programa escondido).
     pub fn install(app: &AppHandle, state: &TrayState, labels: (&str, &str, &str)) {
+        // Sem host de bandeja (GNOME sem extensão) o ícone não aparece e o Klyn ficaria escondido
+        // sem caminho de volta: o X volta a fechar o programa.
+        #[cfg(target_os = "linux")]
+        if klyn_platform_linux::session::tray_host_available() == Some(false) {
+            eprintln!("a sessão não tem bandeja do sistema; o X vai fechar o Klyn");
+            state.enabled.store(false, Ordering::Relaxed);
+            return;
+        }
         let built = || -> Result<(), String> {
             let menu = menu(app, labels.0, labels.1)?;
             let icon = app

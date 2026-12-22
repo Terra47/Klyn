@@ -77,6 +77,20 @@ pub fn valid_unit_name(name: &str) -> bool {
 }
 
 const LONG: Duration = Duration::from_secs(60);
+/// Remover pacote pode rodar scripts do dpkg: matar no meio deixaria o banco inconsistente.
+const REMOVE_TIMEOUT: Duration = Duration::from_secs(600);
+
+/// Pacotes além de `pkg` que a simulação (`apt-get -s remove`) diz que seriam removidos: linhas
+/// `Remv nome [versão] ...`.
+pub fn apt_extra_removals(sim: &str, pkg: &str) -> Vec<String> {
+    sim.lines()
+        .filter_map(|l| l.strip_prefix("Remv "))
+        .filter_map(|r| r.split_whitespace().next())
+        .map(|n| n.split(':').next().unwrap_or(n))
+        .filter(|n| *n != pkg)
+        .map(str::to_owned)
+        .collect()
+}
 
 /// Muda o início de um serviço do systemd. Automático = habilitar; Manual = desabilitar (só
 /// inicia quando alguém pede); Desativado = mascarar (nem sob demanda).
@@ -126,12 +140,27 @@ pub fn remove_package(app_id: &str) -> ItemStatus {
         return failed(FailureKind::PolicyDenied, "nome de pacote recusado");
     }
     let res = match kind {
-        "dpkg" => cmd::run_env(
-            "apt-get",
-            &["remove", "-y", pkg],
-            &[("DEBIAN_FRONTEND", "noninteractive")],
-            LONG,
-        ),
+        "dpkg" => {
+            // O apt remove também quem depende do pacote; simula antes e recusa se for além dele.
+            let env = [("DEBIAN_FRONTEND", "noninteractive")];
+            let Some(sim) = cmd::run_env("apt-get", &["-s", "remove", pkg], &env, LONG) else {
+                return failed(
+                    FailureKind::Other,
+                    "o apt não conseguiu simular a remoção; nada foi alterado",
+                );
+            };
+            let extra = apt_extra_removals(&sim, pkg);
+            if !extra.is_empty() {
+                return failed(
+                    FailureKind::PolicyDenied,
+                    format!(
+                        "a remoção levaria junto outros pacotes ({}); nada foi alterado",
+                        extra.join(", ")
+                    ),
+                );
+            }
+            cmd::run_env("apt-get", &["remove", "-y", pkg], &env, REMOVE_TIMEOUT)
+        }
         "pacman" => cmd::run("pacman", &["-R", "--noconfirm", pkg], LONG),
         "rpm" => {
             if cmd::find("dnf").is_some() {
@@ -181,6 +210,13 @@ mod tests {
         assert!(valid_unit_name("getty@tty1"));
         assert!(valid_package("libreoffice-writer"));
         assert!(valid_package("g++"));
+    }
+
+    #[test]
+    fn apt_simulation_lists_only_extra_removals() {
+        let sim = "Reading...\nRemv foo [1.0]\nRemv foo-data [1.0]\nRemv meta:amd64 [2]\n";
+        assert_eq!(apt_extra_removals(sim, "foo"), vec!["foo-data", "meta"]);
+        assert!(apt_extra_removals("Remv foo [1.0]\n", "foo").is_empty());
     }
 
     #[test]
