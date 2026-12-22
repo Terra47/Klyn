@@ -47,6 +47,37 @@ struct SamplingState {
 /// Diário de operações. Se não abrir, nenhuma alteração é feita: sem diário, sem ação.
 struct JournalState(Mutex<Result<Store, String>>);
 
+/// Serializa as alterações que pedem elevação (UAC). Não é o diário: quem sai do app nunca espera por ele.
+static ELEVATED_OPS: Mutex<()> = Mutex::new(());
+
+/// Confere que o diário abriu, sem mantê-lo travado: sem diário, sem ação.
+fn ensure_journal_open(journal: &JournalState) -> Result<(), String> {
+    let guard = journal
+        .0
+        .lock()
+        .map_err(|_| "diário indisponível".to_owned())?;
+    guard
+        .as_ref()
+        .map(|_| ())
+        .map_err(|e| format!("diário indisponível; nada foi alterado ({e})"))
+}
+
+/// Grava a operação no diário, travando só pelo tempo da gravação.
+fn record_in_journal(
+    journal: &JournalState,
+    approved: &klyn_core::plan::ApprovedPlan,
+    result: &klyn_core::plan::PlanResult,
+) -> bool {
+    match journal.0.lock() {
+        Ok(mut guard) => guard.as_mut().is_ok_and(|store| {
+            store
+                .journal_record(approved, result, now_ms() as i64)
+                .is_ok()
+        }),
+        Err(_) => false,
+    }
+}
+
 /// Gerador de ids de plano deste processo.
 #[derive(Default)]
 struct Plans(PlanIds);
@@ -204,8 +235,25 @@ fn hide_to_tray(
 #[tauri::command]
 #[specta::specta]
 fn quit_app(app: tauri::AppHandle) {
-    focus::shutdown(&app);
-    procactions::shutdown(&app);
+    quit(&app);
+}
+
+/// Sai do Klyn de verdade. Desfaz o que o Klyn mexeu (Modo Foco, processos congelados) por até
+/// 2 s, em outra thread, e sai mesmo que o diário esteja ocupado: sair nunca pode travar.
+pub(crate) fn quit(app: &tauri::AppHandle) {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let worker = app.clone();
+    std::thread::spawn(move || {
+        focus::shutdown(&worker);
+        procactions::shutdown(&worker);
+        let _ = tx.send(());
+    });
+    let _ = rx.recv_timeout(Duration::from_secs(2));
+    // Rede de segurança: se algo ainda segurar o encerramento normal, o processo cai em 5 s.
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_secs(5));
+        std::process::exit(0);
+    });
     app.exit(0);
 }
 
@@ -688,13 +736,10 @@ async fn set_startup_item_enabled(
     plans: State<'_, Plans>,
     journal: State<'_, JournalState>,
 ) -> Result<CleanupItemResultDto, String> {
-    let mut guard = journal
-        .0
-        .lock()
-        .map_err(|_| "diário indisponível".to_owned())?;
-    let store = guard
-        .as_mut()
-        .map_err(|e| format!("diário indisponível; nada foi alterado ({e})"))?;
+    // Uma alteração elevada por vez, mas sem segurar o diário: o UAC pode ficar aberto por
+    // minutos e o encerramento do app precisa do diário para sair.
+    let _one_at_a_time = ELEVATED_OPS.lock().unwrap_or_else(|p| p.into_inner());
+    ensure_journal_open(&journal)?;
     let current = platform::startup_registry()
         .startup_items()
         .map_err(|e| e.to_string())?;
@@ -741,9 +786,7 @@ async fn set_startup_item_enabled(
             first
         }
     };
-    let journaled = store
-        .journal_record(&approved, &result, now_ms() as i64)
-        .is_ok();
+    let journaled = record_in_journal(&journal, &approved, &result);
     let (status, detail) = match result.items().first().map(|o| &o.status) {
         Some(klyn_core::plan::ItemStatus::Succeeded) => ("done", None),
         Some(klyn_core::plan::ItemStatus::Skipped) => ("skipped", None),
@@ -858,13 +901,8 @@ fn change_service(
     plans: &Plans,
     journal: &JournalState,
 ) -> Result<EndOutcomeDto, String> {
-    let mut guard = journal
-        .0
-        .lock()
-        .map_err(|_| "diário indisponível".to_owned())?;
-    let store = guard
-        .as_mut()
-        .map_err(|e| format!("diário indisponível; nada foi alterado ({e})"))?;
+    let _one_at_a_time = ELEVATED_OPS.lock().unwrap_or_else(|p| p.into_inner());
+    ensure_journal_open(journal)?;
 
     let control = platform::service_control();
     let current = control
@@ -895,18 +933,22 @@ fn change_service(
     .map_err(|e| e.to_string())?;
 
     let now = now_ms() as i64;
-    let journaled = store.journal_record(&approved, &result, now).is_ok();
+    let journaled = record_in_journal(journal, &approved, &result);
     let status = result
         .items()
         .first()
         .map(|o| o.status.clone())
         .ok_or("resultado vazio")?;
     if status == klyn_core::plan::ItemStatus::Succeeded {
-        if restoring {
-            let _ = store.service_prev_clear(name);
-        } else {
-            // O estado de antes só é guardado depois do sucesso, mas vem da leitura de antes.
-            let _ = store.service_prev_save(name, dto::mode_code(before), now);
+        if let Ok(guard) = journal.0.lock() {
+            if let Ok(store) = guard.as_ref() {
+                if restoring {
+                    let _ = store.service_prev_clear(name);
+                } else {
+                    // O estado de antes só é guardado depois do sucesso, mas vem da leitura de antes.
+                    let _ = store.service_prev_save(name, dto::mode_code(before), now);
+                }
+            }
         }
     }
     Ok(EndOutcomeDto::new(&status, journaled))
