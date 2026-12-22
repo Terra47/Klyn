@@ -103,6 +103,12 @@ describe("textos", () => {
     expect(t.includes(String.fromCharCode(0x2014))).toBe(false);
     expect(t.includes(String.fromCharCode(0x2013))).toBe(false);
   });
+  it("Klyn aberto tem texto próprio e sem travessões", () => {
+    const t = failureText({ kind: "in-use", message: "x" });
+    expect(t).toContain("bandeja");
+    expect(t.includes(String.fromCharCode(0x2014))).toBe(false);
+    expect(t.includes(String.fromCharCode(0x2013))).toBe(false);
+  });
   it("aceita erro em texto puro", () => {
     expect(toCmdError("falhou")).toEqual({ kind: "other", message: "falhou" });
     expect(toCmdError({ kind: "network", message: "m" }).kind).toBe("network");

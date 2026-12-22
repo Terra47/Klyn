@@ -46,7 +46,7 @@ struct Progress {
 /// Erro devolvido ao frontend. `kind` deixa a interface escolher o aviso certo.
 #[derive(Serialize)]
 struct CmdError {
-    /// `hash`, `network`, `cancelled` ou `other`.
+    /// `hash`, `network`, `cancelled`, `in-use` ou `other`.
     kind: &'static str,
     message: String,
 }
@@ -57,6 +57,7 @@ impl From<DistError> for CmdError {
             DistError::HashMismatch | DistError::SizeMismatch { .. } => "hash",
             DistError::Network(_) => "network",
             DistError::Cancelled => "cancelled",
+            DistError::AppInUse => "in-use",
             _ => "other",
         };
         CmdError {

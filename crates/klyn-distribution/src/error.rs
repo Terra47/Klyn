@@ -34,15 +34,38 @@ pub enum DistError {
     MissingExecutable(String),
     #[error("a instalação foi cancelada")]
     Cancelled,
+    #[error("o Klyn está aberto (talvez na bandeja); feche-o e tente de novo")]
+    AppInUse,
     #[error("não foi possível descobrir a pasta de dados do usuário")]
     NoDataDir,
 }
 
 impl DistError {
+    /// Erro ao trocar ou apagar a pasta do app. No Windows, pasta com programa em execução
+    /// não pode ser renomeada (acesso negado ou violação de compartilhamento): vira `AppInUse`.
+    pub fn app_dir(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
+        if is_in_use(&source) {
+            DistError::AppInUse
+        } else {
+            DistError::io(path, source)
+        }
+    }
+
     pub fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
         DistError::Io {
             path: path.into(),
             source,
         }
     }
+}
+
+/// 5 = acesso negado, 32 = violação de compartilhamento (arquivo em uso).
+#[cfg(windows)]
+fn is_in_use(e: &std::io::Error) -> bool {
+    matches!(e.raw_os_error(), Some(5 | 32))
+}
+
+#[cfg(not(windows))]
+fn is_in_use(_: &std::io::Error) -> bool {
+    false
 }
