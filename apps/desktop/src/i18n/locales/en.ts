@@ -1334,6 +1334,41 @@ export const en: Messages = {
     delete: "Delete",
     clear: "Delete all reports",
   },
+  bgAlerts: {
+    title: "Background alerts",
+    intro:
+      "Sends a system notification, even with Klyn hidden in the tray, when a temperature passes the limit or a disk shows a problem.",
+    enable: "Turn alerts on",
+    enableHelp:
+      "Off by default. The temperature must stay above the limit for 1 minute to alert, and the same alert only returns after the temperature drops or after 6 hours.",
+    cpuLimit: "CPU temperature limit",
+    gpuLimit: "GPU temperature limit",
+    disk: "Alert about disk health",
+    note: "Without a temperature reading on this computer there is no alert: Klyn does not estimate. Disks are checked every 10 minutes.",
+    test: {
+      button: "Send a test notification",
+      title: "Klyn",
+      body: "Test notification: alerts arrive like this.",
+    },
+    events: {
+      cpuTemp: {
+        title: "High CPU temperature",
+        body: "{{value}} °C for over 1 minute (configured limit: {{limit}} °C).",
+      },
+      gpuTemp: {
+        title: "High GPU temperature",
+        body: "{{value}} °C for over 1 minute (configured limit: {{limit}} °C).",
+      },
+      diskWarning: {
+        title: "Disk {{subject}} needs attention",
+        body: "The system rates this disk's health as needing attention. Back up important data.",
+      },
+      diskFailing: {
+        title: "Disk {{subject}} is failing",
+        body: "The system rates this disk as failing. Back up important data now.",
+      },
+    },
+  },
   focus: {
     off: "Turn on Focus Mode",
     on: "Focus Mode on",

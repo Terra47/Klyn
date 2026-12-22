@@ -182,6 +182,8 @@ export const commands = {
 	focusSetConfig: (input: FocusConfigDto) => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_set_config", { input })),
 	focusStart: () => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_start")),
 	focusStop: () => typedError<FocusSummaryDto_Serialize, string>(__TAURI_INVOKE("focus_stop")),
+	bgAlertsGet: () => typedError<BgAlertsDto, string>(__TAURI_INVOKE("bg_alerts_get")),
+	bgAlertsSet: (input: BgAlertConfigDto) => typedError<BgAlertsDto, string>(__TAURI_INVOKE("bg_alerts_set", { input })),
 	gameSessionsGet: () => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_get")),
 	gameSessionsSetEnabled: (enabled: boolean) => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_set_enabled", { enabled })),
 	gameSessionDelete: (id: number | null) => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_session_delete", { id })),
@@ -358,6 +360,21 @@ export type BatteryDto_Serialize = {
 	cycleCount: number | null,
 	wearPercent: number | null,
 	notes: string[],
+};
+
+/**  Opções dos alertas em segundo plano (temperatura e saúde dos discos). */
+export type BgAlertConfigDto = {
+	enabled: boolean,
+	/**  Limite de temperatura da CPU, em °C (75, 80, 85, 90 ou 95). */
+	cpuTempLimit: number,
+	gpuTempLimit: number,
+	diskHealth: boolean,
+};
+
+export type BgAlertsDto = {
+	/**  Só existe no Windows por enquanto. */
+	supported: boolean,
+	config: BgAlertConfigDto,
 };
 
 /**  Um item candidato à limpeza, para pré-visualização (nada é apagado ao listar). */
