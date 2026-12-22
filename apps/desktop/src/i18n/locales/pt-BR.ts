@@ -1526,6 +1526,10 @@ export const ptBR = {
     intro: "Animação de abertura",
     introHelp:
       "A abertura mostra o logo e o disco com o uso real do computador. Ela é obrigatória e não pode ser pulada.",
+    alerts: "Alertas",
+    alertsSwitch: "Mostrar um aviso do sistema quando um achado surgir",
+    alertsHelp:
+      "Usa as mesmas regras dos achados do Painel: CPU ou memória acima de 90% por 5 minutos seguidos, ou disco acima de 90% de ocupação. Cada achado avisa uma vez e só de novo se sumir e voltar. Desligado por padrão.",
     admin: "Modo de execução",
     background: "Segundo plano",
     backgroundSwitch: "Fechar pelo X mantém o Klyn em segundo plano",
