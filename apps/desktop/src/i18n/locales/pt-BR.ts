@@ -306,6 +306,57 @@ export const ptBR = {
       AppCrashed: "Um programa fechou por erro ou deixou de responder.",
     },
   },
+  mangohud: {
+    title: "MangoHud (overlay em jogos)",
+    intro:
+      "No Linux, o Klyn não desenha overlay próprio. O padrão é o MangoHud: mostra FPS, tempo de quadro, carga e temperaturas dentro dos jogos. Aqui, o Klyn confere se ele está instalado e grava o arquivo de configuração quando pedido. Nada é baixado nem instalado.",
+    check: "Verificar o MangoHud",
+    checking: "Verificando…",
+    error: "Não foi possível verificar o MangoHud: {{reason}}",
+    installed: "Instalado: {{path}}",
+    layerOnly:
+      "A biblioteca do MangoHud foi encontrada, mas não o comando mangohud. Jogos abertos pelo Steam ainda podem usá-la.",
+    flatpakOnly: "A extensão Flatpak do MangoHud foi encontrada.",
+    missing:
+      "O MangoHud não foi encontrado. Instalar pelo gerenciador de pacotes do sistema (o pacote costuma se chamar mangohud) e verificar de novo.",
+    configFile: "Arquivo de configuração",
+    configState: {
+      none: "ainda não existe",
+      klyn: "criado pelo Klyn",
+      foreign: "existe e não foi criado pelo Klyn",
+    },
+    show: "Mostrar no overlay",
+    fps: "FPS",
+    frameTime: "Tempo de quadro",
+    cpuUsage: "Uso da CPU",
+    cpuTemp: "Temperatura da CPU",
+    gpuUsage: "Uso da GPU",
+    gpuTemp: "Temperatura da GPU",
+    vram: "Memória de vídeo",
+    ram: "Memória",
+    tempNote:
+      "As temperaturas só aparecem quando o sistema as informa; do contrário o MangoHud não mostra nada.",
+    position: "Posição",
+    positions: {
+      "top-left": "Canto superior esquerdo",
+      "top-center": "Centro superior",
+      "top-right": "Canto superior direito",
+      "bottom-left": "Canto inferior esquerdo",
+      "bottom-center": "Centro inferior",
+      "bottom-right": "Canto inferior direito",
+    },
+    fontSize: "Tamanho do texto",
+    startHidden: "Começar escondido (Shift_R+F12 mostra)",
+    preview: "Arquivo que será salvo",
+    save: "Salvar MangoHud.conf",
+    saving: "Salvando…",
+    saved: "Salvo em {{path}}.",
+    backup: "O arquivo anterior foi mantido como {{path}}.",
+    saveError: "Não foi possível salvar: {{reason}}",
+    use: "Para usar em um jogo, colocar nas opções de inicialização do Steam: mangohud %command%. Fora do Steam: mangohud <programa>. Dentro do gamescope, usar mangoapp.",
+    anticheat:
+      "Jogos com anti-cheat rígido podem não aceitar overlays. O uso em jogos competitivos é por conta de quem usa.",
+  },
   battery: {
     title: "Bateria",
     intro:

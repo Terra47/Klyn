@@ -21,6 +21,8 @@ pub(crate) mod fs;
 #[cfg(target_os = "linux")]
 mod journal;
 #[cfg(target_os = "linux")]
+pub mod mangohud;
+#[cfg(target_os = "linux")]
 pub mod session;
 #[cfg(target_os = "linux")]
 mod smart;
