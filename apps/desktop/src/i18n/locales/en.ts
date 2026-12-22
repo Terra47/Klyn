@@ -305,6 +305,20 @@ export const en: Messages = {
       AppCrashed: "A program closed because of an error or stopped responding.",
     },
   },
+  gpuProcesses: {
+    title: "GPU by process",
+    loading: "Reading…",
+    none: "No process is using the GPU right now, or the driver does not report it per process.",
+    error: "Could not read the GPU by process: {{reason}}",
+    process: "Process",
+    gpu: "GPU",
+    vram: "Video memory",
+    measuring: "measuring",
+    denied_one: "{{count}} process of another user could not be read.",
+    denied_other: "{{count}} processes of other users could not be read.",
+    footnote:
+      "Comes from the kernel graphics information of each process (DRM fdinfo), the same source used by nvtop. GPU is the busiest engine of the process. Drivers that do not publish it, such as the proprietary NVIDIA driver, do not appear. A hyphen (-) means not reported; it does not mean zero.",
+  },
   battery: {
     title: "Battery",
     intro: "Shows battery charge and wear as Windows reports it. Read-only; changes nothing.",

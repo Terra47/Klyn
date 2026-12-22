@@ -306,6 +306,20 @@ export const ptBR = {
       AppCrashed: "Um programa fechou por erro ou deixou de responder.",
     },
   },
+  gpuProcesses: {
+    title: "GPU por processo",
+    loading: "Lendo…",
+    none: "Nenhum processo usa a GPU agora, ou o driver não informa por processo.",
+    error: "Não foi possível ler a GPU por processo: {{reason}}",
+    process: "Processo",
+    gpu: "GPU",
+    vram: "Memória de vídeo",
+    measuring: "medindo",
+    denied_one: "{{count}} processo de outro usuário não pôde ser lido.",
+    denied_other: "{{count}} processos de outros usuários não puderam ser lidos.",
+    footnote:
+      "Vem da informação gráfica do kernel de cada processo (fdinfo do DRM), a mesma fonte do nvtop. GPU é o motor mais ocupado do processo. Drivers que não a publicam, como o proprietário da NVIDIA, não aparecem. Um hífen (-) quer dizer não informado; não quer dizer zero.",
+  },
   battery: {
     title: "Bateria",
     intro:
