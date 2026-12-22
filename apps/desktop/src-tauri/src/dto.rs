@@ -1845,6 +1845,16 @@ pub struct OverlayConfigDto {
     pub corner: String,
     /// Medidas mostradas: `cpu`, `gpu`, `ram`, `cpuTemp`, `gpuTemp`.
     pub metrics: Vec<String>,
+    /// `detailed` ou `compact`.
+    pub layout: String,
+    /// `small`, `medium` ou `large`.
+    pub text_size: String,
+    /// Opacidade do fundo, em porcentagem.
+    pub opacity: u32,
+    /// Margem até a borda da tela, em pixels lógicos.
+    pub margin: u32,
+    /// Intervalo entre leituras, em milissegundos.
+    pub interval_ms: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]

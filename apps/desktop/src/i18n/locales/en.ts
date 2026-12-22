@@ -1273,6 +1273,16 @@ export const en: Messages = {
     status: { succeeded: "Done", skipped: "Skipped", failed: "Failed" },
   },
   overlay: {
+    preview: "Preview",
+    previewNote:
+      "Example values, only to show the look. The real overlay shows this computer's measurements.",
+    layout: "Layout",
+    layouts: { detailed: "Detailed", compact: "Compact" },
+    textSize: "Text size",
+    textSizes: { small: "Small", medium: "Medium", large: "Large" },
+    opacity: "Background opacity",
+    margin: "Edge margin",
+    interval: "Reading interval",
     title: "Performance overlay",
     intro:
       "Shows CPU, GPU, memory and temperature in a screen corner, above other windows. It is a Klyn window that lets clicks through. Nothing is injected into games and no process is touched.",
