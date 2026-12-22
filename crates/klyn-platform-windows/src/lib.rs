@@ -34,6 +34,7 @@ mod registry;
 pub mod rtss;
 #[cfg(windows)]
 mod run_as_admin;
+#[cfg(windows)]
 pub mod schedule;
 #[cfg(windows)]
 pub use run_as_admin::{run_as_admin_enabled, set_run_as_admin};
