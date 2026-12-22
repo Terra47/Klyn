@@ -1,6 +1,7 @@
 //! Shell Tauri do Klyn: apenas comandos e eventos finos sobre o núcleo.
 
 mod auto_clean;
+mod bg_alerts;
 mod dto;
 mod focus;
 mod game_session;
@@ -2830,6 +2831,8 @@ fn builder() -> Builder<tauri::Wry> {
         focus::focus_set_config,
         focus::focus_start,
         focus::focus_stop,
+        bg_alerts::bg_alerts_get,
+        bg_alerts::bg_alerts_set,
         game_session::game_sessions_get,
         game_session::game_sessions_set_enabled,
         game_session::game_session_delete,
@@ -2937,6 +2940,7 @@ pub fn run() {
                 .unwrap_or_default();
             app.manage(QuarantineDir(qdir));
             focus::boot(app.handle());
+            bg_alerts::boot(app.handle());
             game_session::boot(app.handle());
             overlay::boot(app.handle());
             procactions::boot(app.handle());

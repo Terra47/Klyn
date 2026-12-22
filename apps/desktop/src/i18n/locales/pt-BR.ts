@@ -1360,6 +1360,41 @@ export const ptBR = {
     delete: "Apagar",
     clear: "Apagar todos os relatórios",
   },
+  bgAlerts: {
+    title: "Alertas em segundo plano",
+    intro:
+      "Avisa por notificação do sistema, mesmo com o Klyn escondido na bandeja, quando a temperatura passa do limite ou um disco aparece com problema.",
+    enable: "Ligar os alertas",
+    enableHelp:
+      "Desligado por padrão. A temperatura precisa ficar acima do limite por 1 minuto para avisar, e o mesmo aviso só volta depois de a temperatura cair ou após 6 horas.",
+    cpuLimit: "Limite de temperatura da CPU",
+    gpuLimit: "Limite de temperatura da GPU",
+    disk: "Avisar sobre a saúde dos discos",
+    note: "Sem leitura de temperatura no computador, não há alerta: o Klyn não estima. Os discos são verificados a cada 10 minutos.",
+    test: {
+      button: "Enviar notificação de teste",
+      title: "Klyn",
+      body: "Notificação de teste: os alertas chegam assim.",
+    },
+    events: {
+      cpuTemp: {
+        title: "Temperatura da CPU alta",
+        body: "{{value}} °C há mais de 1 minuto (limite configurado: {{limit}} °C).",
+      },
+      gpuTemp: {
+        title: "Temperatura da GPU alta",
+        body: "{{value}} °C há mais de 1 minuto (limite configurado: {{limit}} °C).",
+      },
+      diskWarning: {
+        title: "Disco {{subject}} em atenção",
+        body: "O sistema classifica a saúde deste disco como em atenção. Convém fazer cópia dos dados importantes.",
+      },
+      diskFailing: {
+        title: "Disco {{subject}} com falha",
+        body: "O sistema classifica este disco como com falha. Faça cópia dos dados importantes agora.",
+      },
+    },
+  },
   focus: {
     off: "Ligar o Modo Foco",
     on: "Modo Foco ligado",

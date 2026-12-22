@@ -217,6 +217,7 @@ function AdminSetting() {
   );
 }
 
+import { BgAlertsPanel } from "./BgAlertsPanel";
 import { FocusPanel } from "./FocusPanel";
 import { OverlayPanel } from "./OverlayPanel";
 
@@ -244,6 +245,8 @@ export function SettingsPage() {
       {!isLinux() && <AdminSetting />}
 
       <FocusPanel />
+
+      <BgAlertsPanel />
 
       <OverlayPanel />
 

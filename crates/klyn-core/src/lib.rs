@@ -2,6 +2,7 @@
 
 pub mod autoclean;
 pub mod battery;
+pub mod bg_alerts;
 pub mod cleanup;
 pub mod disk;
 mod error;

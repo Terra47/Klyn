@@ -1864,3 +1864,33 @@ pub struct OverlayDto {
     pub supported: bool,
     pub config: OverlayConfigDto,
 }
+
+/// Opções dos alertas em segundo plano (temperatura e saúde dos discos).
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct BgAlertConfigDto {
+    pub enabled: bool,
+    /// Limite de temperatura da CPU, em °C (75, 80, 85, 90 ou 95).
+    pub cpu_temp_limit: u32,
+    pub gpu_temp_limit: u32,
+    pub disk_health: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct BgAlertsDto {
+    /// Só existe no Windows por enquanto.
+    pub supported: bool,
+    pub config: BgAlertConfigDto,
+}
+
+/// Aviso enviado à interface, que o traduz e mostra como notificação do sistema.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct BgAlertEventDto {
+    pub kind: String,
+    pub subject: Option<String>,
+    pub value: Option<f64>,
+    pub limit: Option<f64>,
+}
