@@ -1274,6 +1274,30 @@ export const ptBR = {
     },
     status: { succeeded: "Concluída", skipped: "Ignorada", failed: "Falhou" },
   },
+  overlay: {
+    title: "Overlay de desempenho",
+    intro:
+      "Mostra CPU, GPU, memória e temperatura num canto da tela, por cima das janelas. É uma janela do próprio Klyn, que deixa o clique passar. Nada é injetado em jogos e nenhum processo é tocado.",
+    enable: "Mostrar o overlay",
+    enableHelp: "Desligado por padrão. Atualiza a cada segundo e só mede enquanto estiver ligado.",
+    warning:
+      "Jogos em tela cheia exclusiva escondem o overlay (só aparece em janela e em tela cheia sem borda). Em jogos competitivos com anti-cheat rígido, o uso fica por conta de quem liga: o Klyn não injeta nada, mas nenhum anti-cheat dá garantia.",
+    corner: "Canto da tela",
+    corners: {
+      topLeft: "Alto, esquerda",
+      topRight: "Alto, direita",
+      bottomLeft: "Baixo, esquerda",
+      bottomRight: "Baixo, direita",
+    },
+    metrics: "Medidas mostradas",
+    rows: {
+      cpu: "CPU",
+      gpu: "GPU",
+      ram: "Memória",
+      cpuTemp: "CPU °C",
+      gpuTemp: "GPU °C",
+    },
+  },
   gameReport: {
     title: "Relatório de sessão de jogo",
     intro:
