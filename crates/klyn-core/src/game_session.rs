@@ -21,6 +21,8 @@ pub struct Sample {
     pub gpu_percent: Option<f64>,
     pub cpu_celsius: Option<f64>,
     pub gpu_celsius: Option<f64>,
+    /// FPS informado pelo RTSS, se ele estiver aberto e medindo o jogo.
+    pub fps: Option<f64>,
 }
 
 /// Resumo de uma métrica na sessão.
@@ -60,7 +62,7 @@ pub struct SessionSummary {
     pub gpu: Option<Stat>,
     pub cpu_temp: Option<Stat>,
     pub gpu_temp: Option<Stat>,
-    /// Quadros por segundo. Hoje sempre `None`: o Klyn ainda não mede FPS e não estima.
+    /// Quadros por segundo, só quando o RTSS informou. O Klyn não mede nem estima FPS sozinho.
     pub fps: Option<Stat>,
 }
 
@@ -193,6 +195,7 @@ struct Running {
     gpu: Vec<f64>,
     cpu_temp: Vec<f64>,
     gpu_temp: Vec<f64>,
+    fps: Vec<f64>,
 }
 
 fn push_capped(v: &mut Vec<f64>, x: Option<f64>) {
@@ -245,6 +248,7 @@ impl SessionTracker {
                     gpu: Vec::new(),
                     cpu_temp: Vec::new(),
                     gpu_temp: Vec::new(),
+                    fps: Vec::new(),
                 };
                 Self::add(&mut r, sample());
                 self.running = Some(r);
@@ -282,6 +286,7 @@ impl SessionTracker {
         push_capped(&mut r.gpu, s.gpu_percent);
         push_capped(&mut r.cpu_temp, s.cpu_celsius);
         push_capped(&mut r.gpu_temp, s.gpu_celsius);
+        push_capped(&mut r.fps, s.fps);
     }
 
     fn finish(r: Running, ended_ms: i64) -> Option<SessionSummary> {
@@ -297,7 +302,7 @@ impl SessionTracker {
             gpu: stat_of(&r.gpu),
             cpu_temp: stat_of(&r.cpu_temp),
             gpu_temp: stat_of(&r.gpu_temp),
-            fps: None,
+            fps: stat_of(&r.fps),
         })
     }
 }
@@ -353,6 +358,30 @@ mod tests {
         t.tick(10_000, Some(None), Sample::default);
         assert_eq!(t.tick(15_000, None, Sample::default), Outcome::Running);
         assert_eq!(t.tick(20_000, None, Sample::default), Outcome::Running);
+    }
+
+    #[test]
+    fn fps_is_summarised_only_when_the_source_gave_it() {
+        let mut t = SessionTracker::default();
+        let mut now = 0;
+        while now <= 3 * 60_000 {
+            let fps = (now % 10_000 == 0).then_some(60.0);
+            t.tick(now, Some(None), || Sample {
+                fps,
+                ..Sample::default()
+            });
+            now += 5_000;
+        }
+        let mut out = Outcome::Idle;
+        for i in 0..END_AFTER_IDLE_POLLS {
+            out = t.tick(now + i64::from(i), None, Sample::default);
+        }
+        let Outcome::Finished(Some(s)) = out else {
+            panic!("esperava relatório");
+        };
+        let fps = s.fps.expect("fps medido");
+        assert_eq!(fps.avg, 60.0);
+        assert!(fps.samples < 40);
     }
 
     #[test]

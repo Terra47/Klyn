@@ -859,7 +859,7 @@ export type GameSessionDto_Deserialize = {
 	gpu?: SessionStatDto | null,
 	cpuTemp?: SessionStatDto | null,
 	gpuTemp?: SessionStatDto | null,
-	/**  Sempre ausente por enquanto: o Klyn ainda não mede FPS. */
+	/**  Só quando o RTSS informou; senão ausente. */
 	fps?: SessionStatDto | null,
 	/**  `thermal`, `gpu`, `cpu`, `memory`, `none` ou `unknown`. */
 	bottleneck: string,
@@ -877,7 +877,7 @@ export type GameSessionDto_Serialize = {
 	gpu: SessionStatDto | null,
 	cpuTemp: SessionStatDto | null,
 	gpuTemp: SessionStatDto | null,
-	/**  Sempre ausente por enquanto: o Klyn ainda não mede FPS. */
+	/**  Só quando o RTSS informou; senão ausente. */
 	fps: SessionStatDto | null,
 	/**  `thermal`, `gpu`, `cpu`, `memory`, `none` ou `unknown`. */
 	bottleneck: string,
@@ -891,6 +891,8 @@ export type GameSessionsDto_Deserialize = {
 	enabled: boolean,
 	/**  Há uma sessão em andamento agora. */
 	running: boolean,
+	/**  O RTSS está aberto (fonte do FPS). */
+	rtssDetected: boolean,
 	sessions: GameSessionDto_Deserialize[],
 };
 
@@ -900,6 +902,8 @@ export type GameSessionsDto_Serialize = {
 	enabled: boolean,
 	/**  Há uma sessão em andamento agora. */
 	running: boolean,
+	/**  O RTSS está aberto (fonte do FPS). */
+	rtssDetected: boolean,
 	sessions: GameSessionDto_Serialize[],
 };
 

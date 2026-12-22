@@ -44,12 +44,23 @@ fn dto(id: i64, s: &SessionSummary) -> GameSessionDto {
     }
 }
 
+#[cfg(windows)]
+fn rtss_detected() -> bool {
+    klyn_platform_windows::rtss::is_running()
+}
+
+#[cfg(not(windows))]
+fn rtss_detected() -> bool {
+    false
+}
+
 fn view(store: &Store, state: &GameSessionState) -> Result<GameSessionsDto, String> {
     let rows = store.game_sessions_list().map_err(|e| e.to_string())?;
     Ok(GameSessionsDto {
         supported: cfg!(any(windows, target_os = "linux")),
         enabled: enabled(store),
         running: state.running.load(Ordering::Relaxed),
+        rtss_detected: rtss_detected(),
         sessions: rows
             .iter()
             .filter_map(|r| {
@@ -129,6 +140,13 @@ pub(crate) fn read_sample(
         if let klyn_platform::model::Access::Available(v) = g.utilization_percent {
             s.gpu_percent = Some(v);
         }
+    }
+    // FPS só se o RTSS estiver aberto e medindo o programa em primeiro plano.
+    #[cfg(windows)]
+    {
+        s.fps = klyn_platform_windows::rtss::foreground_fps(
+            klyn_platform_windows::focus::foreground_process_id(),
+        );
     }
     if with_temps {
         if let Some(src) = crate::platform::temperature_source() {

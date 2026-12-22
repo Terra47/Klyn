@@ -31,6 +31,8 @@ mod publisher;
 mod registry;
 
 #[cfg(windows)]
+pub mod rtss;
+#[cfg(windows)]
 mod run_as_admin;
 #[cfg(windows)]
 pub mod schedule;

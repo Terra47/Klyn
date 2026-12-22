@@ -79,9 +79,17 @@ function SessionCard({ s, onDelete }: { s: Session; onDelete: () => void }) {
           })}
           <tr className="border-t border-border">
             <th className="py-1 text-left font-normal">{t("gameReport.rows.fps")}</th>
-            <td colSpan={3} className="text-muted">
-              {s.fps ? `${num(s.fps.avg, loc)}` : t("gameReport.fpsUnavailable")}
-            </td>
+            {s.fps ? (
+              <>
+                <td>{num(s.fps.avg, loc)}</td>
+                <td>{num(s.fps.p95, loc)}</td>
+                <td>{num(s.fps.max, loc)}</td>
+              </>
+            ) : (
+              <td colSpan={3} className="text-muted">
+                {t("gameReport.fpsUnavailable")}
+              </td>
+            )}
           </tr>
         </tbody>
       </table>
@@ -136,6 +144,9 @@ export function GameSessionPanel() {
         />
         <p className="ml-8 mt-1 text-xs text-muted">{t("gameReport.enableHelp")}</p>
       </div>
+      <p className="text-xs text-muted">
+        {data.rtssDetected ? t("gameReport.rtssOn") : t("gameReport.rtssOff")}
+      </p>
       {data.running && <p role="status">{t("gameReport.running")}</p>}
       {data.sessions.length === 0 ? (
         <p className="text-muted">{t("gameReport.empty")}</p>
