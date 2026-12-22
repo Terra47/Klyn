@@ -15,7 +15,7 @@ const MARK: &str = "@@KLYN ";
 /// Roteiro fixo do `sh`: o caminho do smartctl é o primeiro argumento e os discos vêm depois.
 /// Nada vindo de fora é interpretado como código.
 const SCRIPT: &str =
-    r#"s=$1; shift; for d; do echo "@@KLYN $d"; "$s" -j -a "$d" 2>/dev/null; done"#;
+    r#"s=$1; shift; for d; do echo "@@KLYN $d"; "$s" -j -a "$d" 2>/dev/null; done; exit 0"#;
 
 /// Nome de bloco aceito para a leitura (sem caminhos, sem partições).
 pub fn valid_device(name: &str) -> bool {
@@ -189,7 +189,8 @@ pub fn read_privileged(disks: &mut [DiskHealthInfo]) -> Result<(), klyn_platform
         Some(126) => return Err(PlatformError::ElevationDeclined),
         Some(127) => {
             return Err(PlatformError::Helper(
-                "não foi possível autenticar (sem agente do polkit na sessão?)".into(),
+                "não foi possível autenticar (senha errada ou sem agente do polkit na sessão)"
+                    .into(),
             ))
         }
         _ => {}

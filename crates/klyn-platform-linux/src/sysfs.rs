@@ -160,14 +160,15 @@ pub fn battery(root: &Path) -> Option<BatteryInfo> {
     let p = |f: &str| format!("{base}/{name}/{f}");
     // Algumas baterias informam energia (µWh), outras carga (µAh): só a energia vira mWh.
     let mwh = |energy: &str| number(root, &p(energy)).map(|v| v / 1000);
-    let status = text(root, &p("status"));
+    let status = text(root, &p("status")).unwrap_or_default();
     Some(BatteryInfo {
         charge_percent: number(root, &p("capacity")).map(|v| v.min(100) as u32),
-        charging: status.map(|s| match s.as_str() {
+        // Sem o arquivo `status` a carga ainda vale; só o estado de carregamento fica desconhecido.
+        charging: match status.as_str() {
             "Charging" => Some(true),
             "Discharging" | "Not charging" => Some(false),
             _ => None,
-        })?,
+        },
         design_mwh: mwh("energy_full_design"),
         full_charge_mwh: mwh("energy_full"),
         cycle_count: number(root, &p("cycle_count"))
@@ -471,6 +472,8 @@ fn block_disks_named(root: &Path) -> Vec<(String, DiskHardware)> {
             !["loop", "ram", "zram", "dm-", "md", "sr", "fd", "nbd"]
                 .iter()
                 .any(|p| n.starts_with(p))
+                // Partições internas de eMMC (boot0, boot1, rpmb) não são discos da pessoa.
+                && !(n.starts_with("mmcblk") && (n.contains("boot") || n.ends_with("rpmb")))
         })
         .filter_map(|n| {
             let sectors = number(root, &format!("sys/block/{n}/size"))?;

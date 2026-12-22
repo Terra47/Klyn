@@ -260,7 +260,9 @@ pub fn dpkg_local_apps(info_dir: &Path, status: &str, entries: &[MenuEntry]) -> 
     let mut info: BTreeMap<&str, &str> = BTreeMap::new();
     for par in status.split("\n\n") {
         if let Some(n) = status_field(par, "Package") {
-            if status_field(par, "Status").is_some_and(|st| st.ends_with("installed")) {
+            if status_field(par, "Status").is_some_and(|st| {
+                st.ends_with(" installed") && !st.contains("not-installed") && !st.contains("half-")
+            }) {
                 info.insert(n, par);
             }
         }
@@ -356,11 +358,18 @@ pub fn snap_dirs_apps(roots: &[PathBuf]) -> Vec<InstalledApp> {
     out
 }
 
+/// `core`, `core18`, `core20`...: bases do snapd. Nomes que só começam com "core" (como
+/// `corectrl`) são aplicativos.
+fn is_snap_core_base(name: &str) -> bool {
+    name.strip_prefix("core")
+        .is_some_and(|r| r.bytes().all(|b| b.is_ascii_digit()))
+}
+
 fn snap_is_platform(name: &str) -> bool {
     // Bases e o próprio snapd não são aplicativos do usuário.
     name == "snapd"
         || name == "bare"
-        || name.starts_with("core")
+        || is_snap_core_base(name)
         || name.starts_with("gtk-common")
         || name.starts_with("mesa-")
         || (name.starts_with("gnome-") && name.contains("-2"))
@@ -516,6 +525,15 @@ impl AppInventory for LinuxApps {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn snap_core_bases_only() {
+        assert!(is_snap_core_base("core"));
+        assert!(is_snap_core_base("core22"));
+        assert!(!is_snap_core_base("corectrl"));
+        assert!(snap_is_platform("core24"));
+        assert!(!snap_is_platform("corectrl"));
+    }
 
     #[test]
     fn menu_entry_filters_hidden() {
