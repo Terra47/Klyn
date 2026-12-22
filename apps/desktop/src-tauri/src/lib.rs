@@ -375,7 +375,12 @@ async fn stream_snapshot(
     state: State<'_, SamplingState>,
     journal: State<'_, JournalState>,
 ) -> Result<(), String> {
-    let metrics = platform::system_metrics().map_err(|e| e.to_string())?;
+    let metrics: Arc<dyn klyn_platform::SystemMetrics> =
+        Arc::from(platform::system_metrics().map_err(|e| e.to_string())?);
+    // Os volumes mudam devagar e a consulta pode demorar (pendrive, disco que acorda): ficam fora
+    // da thread do runtime e são relidos a cada 5 amostras.
+    let mut volumes_cache: Option<(Vec<VolumeDto>, Option<String>)> = None;
+    let mut volumes_age: u32 = 0;
     let visible = state.visible.clone();
     let mut gpu: Option<GpuDto> = None;
     let mut tick: u32 = 0;
@@ -410,7 +415,13 @@ async fn stream_snapshot(
         }
         tick = tick.wrapping_add(1);
 
-        let cpu = match metrics.cpu_usage() {
+        let cpu_read = {
+            let m = metrics.clone();
+            tauri::async_runtime::spawn_blocking(move || m.cpu_usage())
+                .await
+                .map_err(|e| e.to_string())?
+        };
+        let cpu = match cpu_read {
             Ok(m) => CpuSample::from(m),
             Err(e) => CpuSample::failed(e.to_string()),
         };
@@ -422,10 +433,19 @@ async fn stream_snapshot(
             Ok(u) => Reading::available(u.seconds as f64),
             Err(e) => Reading::unavailable(e.to_string()),
         };
-        let (volumes, volumes_unavailable_reason) = match metrics.volumes() {
-            Ok(v) => (v.into_iter().map(VolumeDto::from).collect(), None),
-            Err(e) => (Vec::new(), Some(e.to_string())),
-        };
+        if volumes_cache.is_none() || volumes_age >= 5 {
+            volumes_age = 0;
+            let m = metrics.clone();
+            let read = tauri::async_runtime::spawn_blocking(move || m.volumes())
+                .await
+                .map_err(|e| e.to_string())?;
+            volumes_cache = Some(match read {
+                Ok(v) => (v.into_iter().map(VolumeDto::from).collect(), None),
+                Err(e) => (Vec::new(), Some(e.to_string())),
+            });
+        }
+        volumes_age += 1;
+        let (volumes, volumes_unavailable_reason) = volumes_cache.clone().unwrap_or_default();
 
         let ts = now_ms();
         let ts_i = ts as i64;
