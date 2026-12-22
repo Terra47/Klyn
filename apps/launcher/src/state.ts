@@ -26,7 +26,7 @@ export interface LocalStatus {
   cache: { latest: string; checkedAt: number; news: NewsItem[] } | null;
 }
 
-export type ErrorKind = "hash" | "network" | "cancelled" | "other";
+export type ErrorKind = "hash" | "network" | "cancelled" | "in-use" | "other";
 export interface CmdError {
   kind: ErrorKind;
   message: string;
@@ -146,6 +146,8 @@ export function failureText(e: CmdError): string {
       return "Não foi possível falar com o servidor. Confira a conexão e tente de novo.";
     case "cancelled":
       return "Instalação cancelada. Nada foi alterado.";
+    case "in-use":
+      return "O Klyn está aberto, talvez escondido na bandeja do Windows. Feche-o (ícone da bandeja, Sair) e tente de novo. Nada foi alterado.";
     default:
       return e.message;
   }

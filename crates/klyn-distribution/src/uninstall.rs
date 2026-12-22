@@ -52,6 +52,16 @@ fn uninstall_with(
             install.display()
         )));
     }
+    // Primeiro tira a pasta do app do caminho por renomeação: se o Klyn estiver aberto o Windows
+    // recusa aqui, antes de qualquer arquivo ser apagado, e a instalação não fica pela metade.
+    let app = app_dir(install);
+    let parked = install.join(".app.old");
+    if app.exists() {
+        if parked.exists() {
+            fs::remove_dir_all(&parked).map_err(|e| DistError::app_dir(&parked, e))?;
+        }
+        fs::rename(&app, &parked).map_err(|e| DistError::app_dir(&app, e))?;
+    }
     let mut removed = 0;
     for dir in managed_dirs(install) {
         match fs::remove_dir_all(&dir) {

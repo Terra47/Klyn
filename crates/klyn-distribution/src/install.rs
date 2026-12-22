@@ -36,7 +36,11 @@ pub fn install_app(archive: &Path, install: &Path, executable: &str) -> Result<P
     }
     let had_previous = app.exists();
     if had_previous {
-        fs::rename(&app, &backup).map_err(|e| DistError::io(&app, e))?;
+        if let Err(e) = fs::rename(&app, &backup) {
+            // Nada foi trocado: a instalação anterior continua intacta.
+            let _ = fs::remove_dir_all(&staging);
+            return Err(DistError::app_dir(&app, e));
+        }
     }
     if let Err(e) = fs::rename(&staging, &app) {
         if had_previous {
