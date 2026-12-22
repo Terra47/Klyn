@@ -2114,6 +2114,7 @@ dependencies = [
  "klyn-core",
  "klyn-elevation",
  "klyn-platform",
+ "libc",
  "serde_json",
  "tempfile",
 ]
