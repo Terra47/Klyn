@@ -24,6 +24,10 @@ export const linuxEn = {
     uac: "Changing services needs administrator authorization: the system shows a prompt (polkit) for each change. Essential services are blocked.",
     reason: { ProtectedService: "Essential system service: Klyn does not change it." },
   },
+  gameReport: {
+    enableHelp:
+      'Off by default. A session starts when an app from the "Focus apps" list is open or, on X11, when a window fills the screen. On Wayland there is no standard way to detect full screen, so only the "Focus apps" list works. It only becomes a report if it lasts 2 minutes or more. Reports stay on this computer only.',
+  },
   tools: {
     intro: "Diagnostic tools. Each one only runs when you ask and shows what the system reports.",
   },
