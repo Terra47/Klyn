@@ -133,6 +133,11 @@ impl Drop for Handle {
 /// Copia o conteúdo de uma memória compartilhada pública de outro programa (somente leitura).
 /// `Ok(None)`: o objeto não existe, ou seja, o programa não está aberto.
 fn read_mapping(names: &[PCWSTR]) -> Result<Option<Vec<u8>>, String> {
+    read_mapping_max(names, 4 * 1024 * 1024)
+}
+
+/// Como `read_mapping`, copiando no máximo `max` bytes do começo do objeto.
+pub(crate) fn read_mapping_max(names: &[PCWSTR], max: usize) -> Result<Option<Vec<u8>>, String> {
     let mapping = names
         .iter()
         // SAFETY: nomes estáticos terminados em zero.
@@ -158,7 +163,7 @@ fn read_mapping(names: &[PCWSTR]) -> Result<Option<Vec<u8>>, String> {
     let size = if got == 0 {
         0
     } else {
-        info.RegionSize.min(4 * 1024 * 1024)
+        info.RegionSize.min(max)
     };
     // SAFETY: a região de `size` bytes está mapeada e legível até o UnmapViewOfFile; é copiada
     // antes de desfazer o mapeamento e o outro programa nunca é escrito.
