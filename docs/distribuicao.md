@@ -28,7 +28,8 @@ O `feed.json` da raiz é gerado por `scripts/feed/make_feed.py` a partir dos pac
 | Pacote do launcher (ZIP) | `desktop-package.yml`, job `zip-linux`: só `klyn-desktop`. Instalação na pasta do usuário, sem o auxiliar de administrador. |
 | Launcher (AppImage) | `launcher-linux.yml` e `apps/launcher/src-tauri/tauri.linux.conf.json`. |
 | .deb, .rpm, AppImage e tar.gz do Klyn | `linux-packages.yml`, `apps/desktop/src-tauri/tauri.linux.conf.json` e `packaging/linux/`. Incluem o `klyn-helper` em `/usr/bin` e a ação do polkit `app.klyn.helper.run`. |
-| AUR e Flatpak | `packaging/arch/PKGBUILD` e `packaging/flatpak/`. `scripts/linux/atualizar-pacotes.sh` preenche versão e hash no Release. |
+| AUR | `packaging/arch/PKGBUILD`. `scripts/linux/atualizar-pacotes.sh` preenche versão e hash no Release. |
+| Flatpak | `flatpak.yml` e `packaging/flatpak/`: compilado do código-fonte, sem rede, publicado como `Klyn-linux-x86_64.flatpak` no Release. Não vai ao Flathub. |
 | Teste de instalação | `scripts/linux/testar-instalacao.sh`, executado em contêineres de Ubuntu, Debian, Fedora, openSUSE e Arch pelo `linux-packages.yml`. |
 
 Operações de administrador (limpar caches do sistema, alterar serviços, remover pacotes) só funcionam quando o `klyn-helper` e todas as pastas acima dele pertencem ao root. Por isso ficam desativadas na instalação do launcher, no AppImage e no Flatpak, e o Klyn informa o motivo na tela.

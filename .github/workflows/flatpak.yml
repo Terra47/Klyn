@@ -1,0 +1,55 @@
+name: Flatpak do Klyn
+
+# Compila o Flatpak do código-fonte, sem rede durante o build, valida os metadados e gera o
+# pacote Klyn-linux-x86_64.flatpak.
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Enviar o .flatpak ao Release da versão (vX.Y.Z, igual à do Cargo.toml)"
+        required: true
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - "packaging/flatpak/**"
+      - "Cargo.lock"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/flatpak.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  flatpak:
+    name: Compilar o Flatpak
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar flatpak e flatpak-builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder appstream desktop-file-utils
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Validar metadados
+        run: |
+          desktop-file-validate packaging/flatpak/io.github.Terra47.Klyn.desktop
+          appstreamcli validate --no-net packaging/flatpak/io.github.Terra47.Klyn.metainfo.xml
+      - name: Compilar
+        working-directory: packaging/flatpak
+        run: |
+          flatpak-builder --user --force-clean --disable-rofiles-fuse --install-deps-from=flathub \
+            --repo=/tmp/repo /tmp/build io.github.Terra47.Klyn.yml
+      - name: Gerar o pacote
+        run: flatpak build-bundle /tmp/repo Klyn-linux-x86_64.flatpak io.github.Terra47.Klyn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: klyn-flatpak
+          path: Klyn-linux-x86_64.flatpak
+      - name: Enviar ao Release
+        if: github.event_name == 'workflow_dispatch' && inputs.publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          gh release upload "v$v" Klyn-linux-x86_64.flatpak --clobber

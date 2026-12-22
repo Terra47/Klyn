@@ -56,7 +56,7 @@ jobs:
       - name: Validar arquivos de integração
         run: |
           desktop-file-validate packaging/linux/klyn.desktop
-          python3 -c "import xml.dom.minidom,sys; xml.dom.minidom.parse('packaging/linux/app.klyn.helper.policy'); xml.dom.minidom.parse('packaging/flatpak/app.klyn.desktop.metainfo.xml')"
+          python3 -c "import xml.dom.minidom,sys; xml.dom.minidom.parse('packaging/linux/app.klyn.helper.policy'); xml.dom.minidom.parse('packaging/flatpak/io.github.Terra47.Klyn.metainfo.xml')"
       - name: Abrir o app numa tela virtual
         run: |
           xvfb-run -a sh -c 'target/release/klyn-desktop & pid=$!; sleep 10; kill -0 $pid && echo "o app continua aberto" ; status=$?; kill $pid 2>/dev/null; exit $status'

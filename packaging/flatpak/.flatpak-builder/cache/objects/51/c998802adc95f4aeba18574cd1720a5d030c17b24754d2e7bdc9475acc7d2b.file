@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Klyn
+GenericName=PC monitor and maintenance
+GenericName[pt_BR]=Monitor e manutenção do PC
+Comment=PC monitoring and maintenance, with a preview before any change
+Comment[pt_BR]=Monitoramento e manutenção do PC, com prévia antes de qualquer mudança
+Exec=klyn-desktop
+Icon=io.github.Terra47.Klyn
+Terminal=false
+Categories=System;Monitor;
+Keywords=monitor;performance;cleanup;storage;memory;cpu;disk;
+StartupWMClass=klyn-desktop

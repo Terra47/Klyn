@@ -1,0 +1,54 @@
+# Flatpak do Klyn, publicado pelo próprio projeto (não pelo Flathub). Compilado do código-fonte,
+# sem rede durante o build.
+# Fontes de cargo e de pnpm geradas por flatpak-cargo-generator e flatpak-node-generator
+# (veja packaging/flatpak/README.md para regerar).
+#
+# Limites do Flatpak, avisados também na descrição do pacote:
+#  - o Klyn só enxerga os processos de dentro da caixa (o sandbox isola o /proc);
+#  - não há operações de administrador (o helper com polkit não existe aqui);
+#  - serviços, autostart e pacotes do sistema ficam fora do alcance.
+app-id: io.github.Terra47.Klyn
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+  - org.freedesktop.Sdk.Extension.node24
+command: klyn-desktop
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --filesystem=home
+modules:
+  - name: klyn
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node24/bin
+      env:
+        CARGO_HOME: /run/build/klyn/cargo
+        CARGO_NET_OFFLINE: "true"
+    build-commands:
+      - node pnpm-cli/bin/pnpm.cjs install --offline --frozen-lockfile
+      - node pnpm-cli/bin/pnpm.cjs --filter @klyn/desktop build
+      - cargo --offline build --release --locked -p klyn-desktop --features tauri/custom-protocol
+      - install -Dm755 target/release/klyn-desktop /app/bin/klyn-desktop
+      - install -Dm644 apps/desktop/src-tauri/icons/icon.png /app/share/icons/hicolor/512x512/apps/io.github.Terra47.Klyn.png
+      - install -Dm644 packaging/flatpak/io.github.Terra47.Klyn.desktop /app/share/applications/io.github.Terra47.Klyn.desktop
+      - install -Dm644 packaging/flatpak/io.github.Terra47.Klyn.metainfo.xml /app/share/metainfo/io.github.Terra47.Klyn.metainfo.xml
+      - install -Dm644 LICENSE /app/share/licenses/io.github.Terra47.Klyn/LICENSE
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - target
+          - node_modules
+          - .git
+      - type: archive
+        url: https://registry.npmjs.org/pnpm/-/pnpm-10.33.0.tgz
+        sha512: 10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319
+        dest: pnpm-cli
+        strip-components: 1
+      - cargo-sources.json
+      - node-sources.json
