@@ -24,6 +24,10 @@ export const linuxPtBR = {
     uac: "Alterar serviços exige autorização de administrador: o sistema mostra o pedido (polkit) a cada alteração. Serviços essenciais ficam bloqueados.",
     reason: { ProtectedService: "Serviço essencial do sistema: o Klyn não altera." },
   },
+  gameReport: {
+    enableHelp:
+      'Desligado por padrão. Uma sessão começa quando um app da lista "Apps em foco" está aberto ou, no X11, quando uma janela ocupa a tela toda. No Wayland não há forma padrão de detectar tela cheia, então só vale a lista "Apps em foco". Só vira relatório se durar 2 minutos ou mais. Os relatórios ficam só neste computador.',
+  },
   tools: {
     intro:
       "Ferramentas de diagnóstico. Cada uma só roda quando você pede e mostra o que o sistema informa.",

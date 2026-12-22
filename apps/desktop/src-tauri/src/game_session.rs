@@ -1,4 +1,4 @@
-//! Relatório de sessão de jogo (Windows). Desligado por padrão. Só lê o sistema pelos mesmos
+//! Relatório de sessão de jogo (Windows e Linux). Desligado por padrão. Só lê o sistema pelos mesmos
 //! contadores do painel e do Gerenciador de Tarefas: não desenha nada no jogo, não injeta DLL, não
 //! lê a memória de outro processo e não usa driver. A decisão do que é "jogo ativo" e o resumo
 //! ficam em `klyn_core::game_session`; aqui só se amostra e se guarda.
@@ -9,13 +9,13 @@ use klyn_core::game_session::{likely_bottleneck, SessionSummary};
 use klyn_store::Store;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::State;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 use tauri::{Emitter, Manager};
 
 const ENABLED_KEY: &str = "game_report_enabled";
 
 /// Evento para a interface atualizar a lista.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub const CHANGED_EVENT: &str = "klyn-game-session-changed";
 
 #[derive(Default)]
@@ -47,7 +47,7 @@ fn dto(id: i64, s: &SessionSummary) -> GameSessionDto {
 fn view(store: &Store, state: &GameSessionState) -> Result<GameSessionsDto, String> {
     let rows = store.game_sessions_list().map_err(|e| e.to_string())?;
     Ok(GameSessionsDto {
-        supported: cfg!(windows),
+        supported: cfg!(any(windows, target_os = "linux")),
         enabled: enabled(store),
         running: state.running.load(Ordering::Relaxed),
         sessions: rows
@@ -108,7 +108,7 @@ pub async fn game_sessions_clear(
     })
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod watcher {
     use super::*;
     use klyn_core::focus::wants_focus;
@@ -121,20 +121,38 @@ mod watcher {
     /// A temperatura passa pelo WMI quando não há leitura rápida; por isso só a cada 2 passadas.
     const TEMP_EVERY: u32 = 2;
 
+    /// O que muda por sistema: tela cheia e programa em primeiro plano.
+    #[cfg(windows)]
+    mod os {
+        pub fn fullscreen() -> bool {
+            klyn_platform_windows::focus::fullscreen_active()
+        }
+        pub fn foreground_name(names: &[(u32, String)]) -> Option<String> {
+            let pid = klyn_platform_windows::focus::foreground_process_id()?;
+            names
+                .iter()
+                .find(|(p, _)| *p == pid)
+                .map(|(_, n)| n.clone())
+        }
+    }
+
+    /// No Linux só o X11 informa tela cheia e janela ativa (xprop); no Wayland as duas respostas
+    /// são "não sei" e a sessão só começa por programa da lista "Apps em foco".
+    #[cfg(target_os = "linux")]
+    mod os {
+        pub fn fullscreen() -> bool {
+            klyn_platform_linux::session::fullscreen_active()
+        }
+        pub fn foreground_name(_: &[(u32, String)]) -> Option<String> {
+            klyn_platform_linux::session::active_window_program()
+        }
+    }
+
     fn process_names() -> Vec<(u32, String)> {
         crate::platform::process_source()
             .processes()
             .map(|l| l.into_iter().map(|p| (p.pid, p.image_name)).collect())
             .unwrap_or_default()
-    }
-
-    /// Programa em primeiro plano, só pelo nome do executável.
-    fn foreground_name() -> Option<String> {
-        let pid = klyn_platform_windows::focus::foreground_process_id()?;
-        process_names()
-            .into_iter()
-            .find(|(p, _)| *p == pid)
-            .map(|(_, n)| n)
     }
 
     fn read_sample(metrics: &dyn SystemMetrics, with_temps: bool) -> Sample {
@@ -194,13 +212,13 @@ mod watcher {
                             path: None,
                         })
                         .collect();
-                    let full = klyn_platform_windows::focus::fullscreen_active();
+                    let full = os::fullscreen();
                     wants_focus(&views, &cfg, full).then(|| {
                         cfg.focus_apps
                             .iter()
                             .find(|a| names.iter().any(|(_, n)| n.eq_ignore_ascii_case(a)))
                             .cloned()
-                            .or_else(foreground_name)
+                            .or_else(|| os::foreground_name(&names))
                     })
                 } else {
                     None
@@ -230,10 +248,10 @@ mod watcher {
     }
 }
 
-/// Liga o vigia (Windows). Em outros sistemas não faz nada.
+/// Liga o vigia (Windows e Linux). Em outros sistemas não faz nada.
 pub fn boot(app: &tauri::AppHandle) {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "linux"))]
     watcher::spawn(app.clone());
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "linux")))]
     let _ = app;
 }

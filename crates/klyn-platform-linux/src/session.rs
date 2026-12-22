@@ -238,6 +238,28 @@ pub fn fullscreen_active() -> bool {
         .is_some_and(|s| s.contains("_NET_WM_STATE_FULLSCREEN"))
 }
 
+/// Nome (`/proc/<pid>/comm`) do programa dono da janela ativa. Só no X11 (xprop); no Wayland não
+/// há forma padrão e a resposta é `None`, sem fingir.
+pub fn active_window_program() -> Option<String> {
+    let root = cmd::run("xprop", &["-root", "_NET_ACTIVE_WINDOW"], cmd::SHORT)?;
+    let id = parse_active_window(&root)?;
+    let out = cmd::run("xprop", &["-id", &id, "_NET_WM_PID"], cmd::SHORT)?;
+    let pid = parse_wm_pid(&out)?;
+    let comm = std::fs::read_to_string(format!("/proc/{pid}/comm")).ok()?;
+    let comm = comm.trim();
+    (!comm.is_empty()).then(|| comm.to_owned())
+}
+
+/// `_NET_WM_PID(CARDINAL) = 4242` -> `4242`.
+pub fn parse_wm_pid(out: &str) -> Option<u32> {
+    out.split('=')
+        .nth(1)?
+        .trim()
+        .parse()
+        .ok()
+        .filter(|p| *p > 0)
+}
+
 /// `_NET_ACTIVE_WINDOW(WINDOW): window id # 0x3a00007` -> `0x3a00007`.
 pub fn parse_active_window(out: &str) -> Option<String> {
     let id = out.split('#').nth(1)?.trim();
@@ -325,6 +347,15 @@ pub fn signal_process(pid: u32, name: &str, stop: bool) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    use super::parse_wm_pid;
+
+    #[test]
+    fn parses_wm_pid() {
+        assert_eq!(parse_wm_pid("_NET_WM_PID(CARDINAL) = 4242\n"), Some(4242));
+        assert_eq!(parse_wm_pid("_NET_WM_PID:  not found.\n"), None);
+        assert_eq!(parse_wm_pid("_NET_WM_PID(CARDINAL) = 0"), None);
+    }
+
     use super::*;
 
     #[test]
