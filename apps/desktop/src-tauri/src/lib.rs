@@ -3,7 +3,9 @@
 mod auto_clean;
 mod dto;
 mod focus;
+mod game_session;
 mod io;
+mod mangohud;
 mod platform;
 mod procactions;
 mod tray;
@@ -2773,6 +2775,9 @@ fn builder() -> Builder<tauri::Wry> {
         get_disk_health_privileged,
         get_critical_events,
         get_battery,
+        mangohud::mangohud_status,
+        mangohud::mangohud_preview,
+        mangohud::mangohud_save,
         create_restore_point,
         review_uninstall_app,
         uninstall_app,
@@ -2823,6 +2828,10 @@ fn builder() -> Builder<tauri::Wry> {
         focus::focus_set_config,
         focus::focus_start,
         focus::focus_stop,
+        game_session::game_sessions_get,
+        game_session::game_sessions_set_enabled,
+        game_session::game_session_delete,
+        game_session::game_sessions_clear,
         procactions::process_action,
         procactions::trim_review,
         procactions::trim_apply,
@@ -2882,6 +2891,7 @@ pub fn run() {
         })
         .manage(Plans::default())
         .manage(focus::FocusState::default())
+        .manage(game_session::GameSessionState::default())
         .manage(procactions::ProcActions::default())
         .manage(io::IoState::default())
         .manage(ProcessCpu::default())
@@ -2916,6 +2926,7 @@ pub fn run() {
                 .unwrap_or_default();
             app.manage(QuarantineDir(qdir));
             focus::boot(app.handle());
+            game_session::boot(app.handle());
             procactions::boot(app.handle());
             Ok(())
         })

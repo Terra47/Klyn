@@ -27,6 +27,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { PageTitle } from "../components/ui/Page";
 import { LineChart } from "../components/ui/LineChart";
 import { useSnapshot } from "../lib/snapshot";
+import { GameSessionPanel } from "./GameSessionPanel";
 import { TemperaturePanel } from "./TemperaturePanel";
 import { useEndProcess } from "../lib/useEndProcess";
 
@@ -326,6 +327,8 @@ export function PerformancePage() {
       />
 
       <TemperaturePanel />
+
+      <GameSessionPanel />
 
       <div className="max-w-sm">
         <SegmentedControl

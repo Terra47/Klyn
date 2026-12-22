@@ -50,6 +50,12 @@ export const commands = {
 	getCriticalEvents: () => typedError<EventGroupDto_Serialize[], string>(__TAURI_INVOKE("get_critical_events")),
 	/**  Bateria: carga, desgaste e ciclos como o Windows informa. `None` em equipamento sem bateria. */
 	getBattery: () => typedError<BatteryDto_Serialize | null, string>(__TAURI_INVOKE("get_battery")),
+	/**  Procura o MangoHud e a configuração do usuário. Só leitura. */
+	mangohudStatus: () => typedError<MangoStatusDto_Serialize, string>(__TAURI_INVOKE("mangohud_status")),
+	/**  Texto do `MangoHud.conf` que seria gravado com estas escolhas. Não altera nada. */
+	mangohudPreview: (options: MangoOptionsDto) => typedError<string, string>(__TAURI_INVOKE("mangohud_preview", { options })),
+	/**  Grava o `MangoHud.conf` do usuário (a pedido). Um arquivo que não é do Klyn é copiado antes. */
+	mangohudSave: (options: MangoOptionsDto) => typedError<MangoSaveDto_Serialize, string>(__TAURI_INVOKE("mangohud_save", { options })),
 	/**
 	 *  Pede ao Windows um ponto de restauração (administrador, UAC). Só é chamado depois que o
 	 *  usuário aceita; sem diário aberto, nada é feito. O Windows limita a um ponto por 24 h.
@@ -176,6 +182,10 @@ export const commands = {
 	focusSetConfig: (input: FocusConfigDto) => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_set_config", { input })),
 	focusStart: () => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_start")),
 	focusStop: () => typedError<FocusSummaryDto_Serialize, string>(__TAURI_INVOKE("focus_stop")),
+	gameSessionsGet: () => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_get")),
+	gameSessionsSetEnabled: (enabled: boolean) => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_set_enabled", { enabled })),
+	gameSessionDelete: (id: number | null) => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_session_delete", { id })),
+	gameSessionsClear: () => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_clear")),
 	/**  Executa uma ação do menu. `confirmed` só vale para congelar (a interface mostra a confirmação). */
 	processAction: (pid: number, name: string, action: ProcessActionKind, confirmed: boolean) => typedError<null, string>(__TAURI_INVOKE("process_action", { pid, name, action, confirmed })),
 	/**  Apps secundários abertos agora. Só leitura. */
@@ -813,6 +823,65 @@ export type FocusSummaryDto_Serialize = {
 	freedBytes: number | null,
 };
 
+/**  Relatório de uma sessão de jogo. Métrica ausente = o sistema não deu a leitura. */
+export type GameSessionDto = GameSessionDto_Serialize | GameSessionDto_Deserialize;
+
+/**  Relatório de uma sessão de jogo. Métrica ausente = o sistema não deu a leitura. */
+export type GameSessionDto_Deserialize = {
+	id: number | null,
+	startedMs: number | null,
+	endedMs: number | null,
+	durationSeconds: number | null,
+	name?: string | null,
+	cpu?: SessionStatDto | null,
+	ram?: SessionStatDto | null,
+	gpu?: SessionStatDto | null,
+	cpuTemp?: SessionStatDto | null,
+	gpuTemp?: SessionStatDto | null,
+	/**  Sempre ausente por enquanto: o Klyn ainda não mede FPS. */
+	fps?: SessionStatDto | null,
+	/**  `thermal`, `gpu`, `cpu`, `memory`, `none` ou `unknown`. */
+	bottleneck: string,
+};
+
+/**  Relatório de uma sessão de jogo. Métrica ausente = o sistema não deu a leitura. */
+export type GameSessionDto_Serialize = {
+	id: number | null,
+	startedMs: number | null,
+	endedMs: number | null,
+	durationSeconds: number | null,
+	name: string | null,
+	cpu: SessionStatDto | null,
+	ram: SessionStatDto | null,
+	gpu: SessionStatDto | null,
+	cpuTemp: SessionStatDto | null,
+	gpuTemp: SessionStatDto | null,
+	/**  Sempre ausente por enquanto: o Klyn ainda não mede FPS. */
+	fps: SessionStatDto | null,
+	/**  `thermal`, `gpu`, `cpu`, `memory`, `none` ou `unknown`. */
+	bottleneck: string,
+};
+
+export type GameSessionsDto = GameSessionsDto_Serialize | GameSessionsDto_Deserialize;
+
+export type GameSessionsDto_Deserialize = {
+	/**  O recurso só existe no Windows por enquanto. */
+	supported: boolean,
+	enabled: boolean,
+	/**  Há uma sessão em andamento agora. */
+	running: boolean,
+	sessions: GameSessionDto_Deserialize[],
+};
+
+export type GameSessionsDto_Serialize = {
+	/**  O recurso só existe no Windows por enquanto. */
+	supported: boolean,
+	enabled: boolean,
+	/**  Há uma sessão em andamento agora. */
+	running: boolean,
+	sessions: GameSessionDto_Serialize[],
+};
+
 export type GpuDto = GpuDto_Serialize | GpuDto_Deserialize;
 
 export type GpuDto_Deserialize = {
@@ -930,6 +999,54 @@ export type IoRatesDto_Serialize = {
 	measuring: boolean,
 	/**  Por que algum campo ficou sem valor. */
 	notes: string[],
+};
+
+export type MangoOptionsDto = {
+	fps: boolean,
+	frameTime: boolean,
+	cpuUsage: boolean,
+	cpuTemp: boolean,
+	gpuUsage: boolean,
+	gpuTemp: boolean,
+	vram: boolean,
+	ram: boolean,
+	position: string,
+	fontSize: number,
+	startHidden: boolean,
+};
+
+export type MangoSaveDto = MangoSaveDto_Serialize | MangoSaveDto_Deserialize;
+
+export type MangoSaveDto_Deserialize = {
+	path: string,
+	/**  Caminho da cópia do arquivo anterior, quando ele não era do Klyn. */
+	backup?: string | null,
+};
+
+export type MangoSaveDto_Serialize = {
+	path: string,
+	/**  Caminho da cópia do arquivo anterior, quando ele não era do Klyn. */
+	backup: string | null,
+};
+
+export type MangoStatusDto = MangoStatusDto_Serialize | MangoStatusDto_Deserialize;
+
+export type MangoStatusDto_Deserialize = {
+	binary?: string | null,
+	layerInstalled: boolean,
+	flatpakExtension: boolean,
+	configPath?: string | null,
+	configExists: boolean,
+	configIsKlyn: boolean,
+};
+
+export type MangoStatusDto_Serialize = {
+	binary: string | null,
+	layerInstalled: boolean,
+	flatpakExtension: boolean,
+	configPath: string | null,
+	configExists: boolean,
+	configIsKlyn: boolean,
 };
 
 /**  Memória em detalhe e a avaliação de pressão, com as regras e limites à vista. */
@@ -1500,6 +1617,14 @@ export type ServiceDto_Serialize = {
 	reason: string | null,
 	/**  Estado que o serviço tinha antes de o Klyn mexer, se o Klyn já mexeu. */
 	savedMode: string | null,
+};
+
+/**  Resumo de uma métrica numa sessão de jogo. */
+export type SessionStatDto = {
+	avg: number | null,
+	max: number | null,
+	p95: number | null,
+	samples: number,
 };
 
 /**  Um atributo SMART. Os valores vêm do disco, sem nenhuma conversão. */

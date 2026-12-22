@@ -1783,3 +1783,55 @@ mod scan_report_file_tests {
         assert!(serde_json::from_slice::<ScanReportDto>(b"{ nao e json").is_err());
     }
 }
+
+/// Resumo de uma métrica numa sessão de jogo.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionStatDto {
+    pub avg: f64,
+    pub max: f64,
+    pub p95: f64,
+    pub samples: u32,
+}
+
+impl From<klyn_core::game_session::Stat> for SessionStatDto {
+    fn from(s: klyn_core::game_session::Stat) -> Self {
+        Self {
+            avg: s.avg,
+            max: s.max,
+            p95: s.p95,
+            samples: s.samples,
+        }
+    }
+}
+
+/// Relatório de uma sessão de jogo. Métrica ausente = o sistema não deu a leitura.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GameSessionDto {
+    pub id: f64,
+    pub started_ms: f64,
+    pub ended_ms: f64,
+    pub duration_seconds: f64,
+    pub name: Option<String>,
+    pub cpu: Option<SessionStatDto>,
+    pub ram: Option<SessionStatDto>,
+    pub gpu: Option<SessionStatDto>,
+    pub cpu_temp: Option<SessionStatDto>,
+    pub gpu_temp: Option<SessionStatDto>,
+    /// Sempre ausente por enquanto: o Klyn ainda não mede FPS.
+    pub fps: Option<SessionStatDto>,
+    /// `thermal`, `gpu`, `cpu`, `memory`, `none` ou `unknown`.
+    pub bottleneck: String,
+}
+
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct GameSessionsDto {
+    /// O recurso só existe no Windows por enquanto.
+    pub supported: bool,
+    pub enabled: bool,
+    /// Há uma sessão em andamento agora.
+    pub running: bool,
+    pub sessions: Vec<GameSessionDto>,
+}
