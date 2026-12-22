@@ -25,6 +25,8 @@ mod journal;
 #[cfg(target_os = "linux")]
 pub mod mangohud;
 #[cfg(target_os = "linux")]
+mod nvme_ioctl;
+#[cfg(target_os = "linux")]
 pub mod session;
 #[cfg(target_os = "linux")]
 mod smart;
