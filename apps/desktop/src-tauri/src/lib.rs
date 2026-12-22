@@ -3,6 +3,7 @@
 mod auto_clean;
 mod dto;
 mod focus;
+mod game_session;
 mod io;
 mod platform;
 mod procactions;
@@ -2823,6 +2824,10 @@ fn builder() -> Builder<tauri::Wry> {
         focus::focus_set_config,
         focus::focus_start,
         focus::focus_stop,
+        game_session::game_sessions_get,
+        game_session::game_sessions_set_enabled,
+        game_session::game_session_delete,
+        game_session::game_sessions_clear,
         procactions::process_action,
         procactions::trim_review,
         procactions::trim_apply,
@@ -2882,6 +2887,7 @@ pub fn run() {
         })
         .manage(Plans::default())
         .manage(focus::FocusState::default())
+        .manage(game_session::GameSessionState::default())
         .manage(procactions::ProcActions::default())
         .manage(io::IoState::default())
         .manage(ProcessCpu::default())
@@ -2916,6 +2922,7 @@ pub fn run() {
                 .unwrap_or_default();
             app.manage(QuarantineDir(qdir));
             focus::boot(app.handle());
+            game_session::boot(app.handle());
             procactions::boot(app.handle());
             Ok(())
         })
