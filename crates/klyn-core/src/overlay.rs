@@ -126,7 +126,7 @@ pub fn dimensions(cfg: &OverlayConfig) -> (f64, f64) {
     };
     let n = cfg.metrics.len().max(1) as f64;
     if cfg.layout == "compact" {
-        (n * font * 7.2 + 24.0, line + 12.0)
+        (n * font * 8.4 + 24.0, line + 12.0)
     } else {
         (width, line * n + 12.0)
     }

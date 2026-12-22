@@ -1132,6 +1132,16 @@ export type OverlayConfigDto = {
 	corner: string,
 	/**  Medidas mostradas: `cpu`, `gpu`, `ram`, `cpuTemp`, `gpuTemp`. */
 	metrics: string[],
+	/**  `detailed` ou `compact`. */
+	layout: string,
+	/**  `small`, `medium` ou `large`. */
+	textSize: string,
+	/**  Opacidade do fundo, em porcentagem. */
+	opacity: number,
+	/**  Margem até a borda da tela, em pixels lógicos. */
+	margin: number,
+	/**  Intervalo entre leituras, em milissegundos. */
+	intervalMs: number,
 };
 
 export type OverlayDto = {
