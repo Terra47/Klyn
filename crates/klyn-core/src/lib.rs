@@ -8,6 +8,7 @@ mod error;
 pub mod events;
 pub mod findings;
 pub mod focus;
+pub mod game_session;
 pub mod growth;
 pub mod hash;
 pub mod history;

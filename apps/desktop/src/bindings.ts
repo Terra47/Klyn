@@ -176,6 +176,10 @@ export const commands = {
 	focusSetConfig: (input: FocusConfigDto) => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_set_config", { input })),
 	focusStart: () => typedError<FocusDto_Serialize, string>(__TAURI_INVOKE("focus_start")),
 	focusStop: () => typedError<FocusSummaryDto_Serialize, string>(__TAURI_INVOKE("focus_stop")),
+	gameSessionsGet: () => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_get")),
+	gameSessionsSetEnabled: (enabled: boolean) => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_set_enabled", { enabled })),
+	gameSessionDelete: (id: number | null) => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_session_delete", { id })),
+	gameSessionsClear: () => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_clear")),
 	/**  Executa uma ação do menu. `confirmed` só vale para congelar (a interface mostra a confirmação). */
 	processAction: (pid: number, name: string, action: ProcessActionKind, confirmed: boolean) => typedError<null, string>(__TAURI_INVOKE("process_action", { pid, name, action, confirmed })),
 	/**  Apps secundários abertos agora. Só leitura. */
@@ -811,6 +815,65 @@ export type FocusSummaryDto_Serialize = {
 	trimmed: number,
 	standby: string,
 	freedBytes: number | null,
+};
+
+/**  Relatório de uma sessão de jogo. Métrica ausente = o sistema não deu a leitura. */
+export type GameSessionDto = GameSessionDto_Serialize | GameSessionDto_Deserialize;
+
+/**  Relatório de uma sessão de jogo. Métrica ausente = o sistema não deu a leitura. */
+export type GameSessionDto_Deserialize = {
+	id: number | null,
+	startedMs: number | null,
+	endedMs: number | null,
+	durationSeconds: number | null,
+	name?: string | null,
+	cpu?: SessionStatDto | null,
+	ram?: SessionStatDto | null,
+	gpu?: SessionStatDto | null,
+	cpuTemp?: SessionStatDto | null,
+	gpuTemp?: SessionStatDto | null,
+	/**  Sempre ausente por enquanto: o Klyn ainda não mede FPS. */
+	fps?: SessionStatDto | null,
+	/**  `thermal`, `gpu`, `cpu`, `memory`, `none` ou `unknown`. */
+	bottleneck: string,
+};
+
+/**  Relatório de uma sessão de jogo. Métrica ausente = o sistema não deu a leitura. */
+export type GameSessionDto_Serialize = {
+	id: number | null,
+	startedMs: number | null,
+	endedMs: number | null,
+	durationSeconds: number | null,
+	name: string | null,
+	cpu: SessionStatDto | null,
+	ram: SessionStatDto | null,
+	gpu: SessionStatDto | null,
+	cpuTemp: SessionStatDto | null,
+	gpuTemp: SessionStatDto | null,
+	/**  Sempre ausente por enquanto: o Klyn ainda não mede FPS. */
+	fps: SessionStatDto | null,
+	/**  `thermal`, `gpu`, `cpu`, `memory`, `none` ou `unknown`. */
+	bottleneck: string,
+};
+
+export type GameSessionsDto = GameSessionsDto_Serialize | GameSessionsDto_Deserialize;
+
+export type GameSessionsDto_Deserialize = {
+	/**  O recurso só existe no Windows por enquanto. */
+	supported: boolean,
+	enabled: boolean,
+	/**  Há uma sessão em andamento agora. */
+	running: boolean,
+	sessions: GameSessionDto_Deserialize[],
+};
+
+export type GameSessionsDto_Serialize = {
+	/**  O recurso só existe no Windows por enquanto. */
+	supported: boolean,
+	enabled: boolean,
+	/**  Há uma sessão em andamento agora. */
+	running: boolean,
+	sessions: GameSessionDto_Serialize[],
 };
 
 export type GpuDto = GpuDto_Serialize | GpuDto_Deserialize;
@@ -1500,6 +1563,14 @@ export type ServiceDto_Serialize = {
 	reason: string | null,
 	/**  Estado que o serviço tinha antes de o Klyn mexer, se o Klyn já mexeu. */
 	savedMode: string | null,
+};
+
+/**  Resumo de uma métrica numa sessão de jogo. */
+export type SessionStatDto = {
+	avg: number | null,
+	max: number | null,
+	p95: number | null,
+	samples: number,
 };
 
 /**  Um atributo SMART. Os valores vêm do disco, sem nenhuma conversão. */

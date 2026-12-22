@@ -1,9 +1,11 @@
 //! Persistência local em SQLite: configurações e (nas próximas fases) diário e histórico.
 
+mod game_sessions;
 mod journal;
 mod metrics;
 mod quarantine;
 mod service_prev;
+pub use game_sessions::GameSessionRow;
 pub use journal::JournalEntry;
 pub use quarantine::{NewQuarantine, QuarantineRecord};
 pub use service_prev::ServicePrev;
@@ -35,6 +37,7 @@ fn migrations() -> Migrations<'static> {
         M::up(metrics::MIGRATION),
         M::up(quarantine::MIGRATION),
         M::up(service_prev::MIGRATION),
+        M::up(game_sessions::MIGRATION),
     ])
 }
 
