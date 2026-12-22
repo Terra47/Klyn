@@ -305,6 +305,20 @@ export const en: Messages = {
       AppCrashed: "A program closed because of an error or stopped responding.",
     },
   },
+  gpuProcesses: {
+    title: "GPU by process",
+    loading: "Reading…",
+    none: "No process is using the GPU right now, or the driver does not report it per process.",
+    error: "Could not read the GPU by process: {{reason}}",
+    process: "Process",
+    gpu: "GPU",
+    vram: "Video memory",
+    measuring: "measuring",
+    denied_one: "{{count}} process of another user could not be read.",
+    denied_other: "{{count}} processes of other users could not be read.",
+    footnote:
+      "Comes from the kernel graphics information of each process (DRM fdinfo), the same source used by nvtop. GPU is the busiest engine of the process. Drivers that do not publish it, such as the proprietary NVIDIA driver, do not appear. A hyphen (-) means not reported; it does not mean zero.",
+  },
   mangohud: {
     title: "MangoHud (game overlay)",
     intro:
@@ -1257,6 +1271,30 @@ export const en: Messages = {
       quarantine_purge: "Delete at end of period",
     },
     status: { succeeded: "Done", skipped: "Skipped", failed: "Failed" },
+  },
+  overlay: {
+    title: "Performance overlay",
+    intro:
+      "Shows CPU, GPU, memory and temperature in a screen corner, above other windows. It is a Klyn window that lets clicks through. Nothing is injected into games and no process is touched.",
+    enable: "Show the overlay",
+    enableHelp: "Off by default. Updates every second and only measures while on.",
+    warning:
+      "Exclusive full-screen games hide the overlay (it only shows in windowed and borderless modes). In competitive games with strict anti-cheat, use is at the user's own risk: Klyn injects nothing, but no anti-cheat gives a guarantee.",
+    corner: "Screen corner",
+    corners: {
+      topLeft: "Top left",
+      topRight: "Top right",
+      bottomLeft: "Bottom left",
+      bottomRight: "Bottom right",
+    },
+    metrics: "Measures shown",
+    rows: {
+      cpu: "CPU",
+      gpu: "GPU",
+      ram: "Memory",
+      cpuTemp: "CPU °C",
+      gpuTemp: "GPU °C",
+    },
   },
   gameReport: {
     title: "Game session report",

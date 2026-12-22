@@ -15,6 +15,7 @@ pub mod history;
 pub mod memory;
 pub mod memory_trend;
 mod metric;
+pub mod overlay;
 pub mod path;
 pub mod plan;
 pub mod policy;

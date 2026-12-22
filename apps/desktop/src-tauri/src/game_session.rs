@@ -108,14 +108,43 @@ pub async fn game_sessions_clear(
     })
 }
 
+/// Uma leitura do sistema (CPU, memória, GPU e, se pedido, temperaturas). Cada campo falha sozinho.
+#[cfg(any(windows, target_os = "linux"))]
+pub(crate) fn read_sample(
+    metrics: &dyn klyn_platform::SystemMetrics,
+    with_temps: bool,
+) -> klyn_core::game_session::Sample {
+    let mut s = klyn_core::game_session::Sample::default();
+    if let Ok(m) = metrics.cpu_usage() {
+        if let klyn_core::Availability::Measured(v) = m.value {
+            s.cpu_percent = Some(v);
+        }
+    }
+    if let Ok(m) = metrics.memory() {
+        if m.total_bytes > 0 {
+            s.ram_percent = Some(m.used_bytes as f64 * 100.0 / m.total_bytes as f64);
+        }
+    }
+    if let Ok(g) = crate::platform::gpu_source().gpu_usage() {
+        if let klyn_platform::model::Access::Available(v) = g.utilization_percent {
+            s.gpu_percent = Some(v);
+        }
+    }
+    if with_temps {
+        if let Some(src) = crate::platform::temperature_source() {
+            let t = klyn_core::temperature::summarize(src.scan());
+            s.cpu_celsius = t.cpu.map(|r| r.celsius);
+            s.gpu_celsius = t.gpu.map(|r| r.celsius);
+        }
+    }
+    s
+}
+
 #[cfg(any(windows, target_os = "linux"))]
 mod watcher {
     use super::*;
     use klyn_core::focus::wants_focus;
-    use klyn_core::game_session::{Outcome, Sample, SessionTracker};
-    use klyn_core::Availability;
-    use klyn_platform::model::Access;
-    use klyn_platform::SystemMetrics;
+    use klyn_core::game_session::{Outcome, SessionTracker};
 
     const POLL: std::time::Duration = std::time::Duration::from_secs(5);
     /// A temperatura passa pelo WMI quando não há leitura rápida; por isso só a cada 2 passadas.
@@ -153,33 +182,6 @@ mod watcher {
             .processes()
             .map(|l| l.into_iter().map(|p| (p.pid, p.image_name)).collect())
             .unwrap_or_default()
-    }
-
-    fn read_sample(metrics: &dyn SystemMetrics, with_temps: bool) -> Sample {
-        let mut s = Sample::default();
-        if let Ok(m) = metrics.cpu_usage() {
-            if let Availability::Measured(v) = m.value {
-                s.cpu_percent = Some(v);
-            }
-        }
-        if let Ok(m) = metrics.memory() {
-            if m.total_bytes > 0 {
-                s.ram_percent = Some(m.used_bytes as f64 * 100.0 / m.total_bytes as f64);
-            }
-        }
-        if let Ok(g) = crate::platform::gpu_source().gpu_usage() {
-            if let Access::Available(v) = g.utilization_percent {
-                s.gpu_percent = Some(v);
-            }
-        }
-        if with_temps {
-            if let Some(src) = crate::platform::temperature_source() {
-                let t = klyn_core::temperature::summarize(src.scan());
-                s.cpu_celsius = t.cpu.map(|r| r.celsius);
-                s.gpu_celsius = t.gpu.map(|r| r.celsius);
-            }
-        }
-        s
     }
 
     pub fn spawn(app: tauri::AppHandle) {
@@ -226,7 +228,7 @@ mod watcher {
                 n = n.wrapping_add(1);
                 let now = crate::now_ms() as i64;
                 let outcome = tracker.tick(now, active, || {
-                    read_sample(metrics.as_ref(), n.is_multiple_of(TEMP_EVERY))
+                    super::read_sample(metrics.as_ref(), n.is_multiple_of(TEMP_EVERY))
                 });
                 state.running.store(tracker.is_running(), Ordering::Relaxed);
                 match outcome {

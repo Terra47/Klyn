@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "@tanstack/react-router";
 import "./i18n";
 import { router } from "./router";
+import { OverlayView } from "./components/OverlayView";
 import { applyTheme, savedTheme } from "./lib/theme";
 import "./styles.css";
 
@@ -22,8 +23,9 @@ document.addEventListener("contextmenu", (e) => {
 const root = document.getElementById("root");
 if (!root) throw new Error("elemento #root não encontrado");
 
+// A janela do overlay carrega a mesma página com `#/overlay`; só mostra as medidas.
+const isOverlay = window.location.hash.startsWith("#/overlay");
+
 createRoot(root).render(
-  <StrictMode>
-    <RouterProvider router={router} />
-  </StrictMode>,
+  <StrictMode>{isOverlay ? <OverlayView /> : <RouterProvider router={router} />}</StrictMode>,
 );

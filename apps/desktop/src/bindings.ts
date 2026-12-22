@@ -186,6 +186,8 @@ export const commands = {
 	gameSessionsSetEnabled: (enabled: boolean) => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_set_enabled", { enabled })),
 	gameSessionDelete: (id: number | null) => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_session_delete", { id })),
 	gameSessionsClear: () => typedError<GameSessionsDto_Serialize, string>(__TAURI_INVOKE("game_sessions_clear")),
+	overlayGet: () => typedError<OverlayDto, string>(__TAURI_INVOKE("overlay_get")),
+	overlaySet: (input: OverlayConfigDto) => typedError<OverlayDto, string>(__TAURI_INVOKE("overlay_set", { input })),
 	/**  Executa uma ação do menu. `confirmed` só vale para congelar (a interface mostra a confirmação). */
 	processAction: (pid: number, name: string, action: ProcessActionKind, confirmed: boolean) => typedError<null, string>(__TAURI_INVOKE("process_action", { pid, name, action, confirmed })),
 	/**  Apps secundários abertos agora. Só leitura. */
@@ -198,6 +200,8 @@ export const commands = {
 	trimApply: (pids: number[]) => typedError<TrimResultDto_Serialize, string>(__TAURI_INVOKE("trim_apply", { pids })),
 	/**  Vazão de disco (leitura e escrita) e de rede (download e upload) agora. */
 	ioRates: () => typedError<IoRatesDto_Serialize, string>(__TAURI_INVOKE("io_rates")),
+	/**  Processos que usam a GPU agora, com uso do motor mais ocupado e memória de vídeo. */
+	gpuProcesses: () => typedError<GpuProcessesDto_Serialize, string>(__TAURI_INVOKE("gpu_processes")),
 	/**
 	 *  Abre no Explorer a pasta onde um item estava (só a pasta, nunca o item). Usado pelo pop-up
 	 *  de restauração da Atividade recente.
@@ -906,6 +910,44 @@ export type GpuHardwareDto_Serialize = {
 	driverVersion: string | null,
 };
 
+export type GpuProcessDto = GpuProcessDto_Serialize | GpuProcessDto_Deserialize;
+
+export type GpuProcessDto_Deserialize = {
+	pid: number,
+	name: string,
+	/**  Motor mais ocupado do processo, de 0 a 100. `None` até haver duas leituras. */
+	utilizationPercent?: number | null,
+	/**  Memória de vídeo dedicada em uso, em bytes. `None` se o driver não informa. */
+	vramBytes?: number | null,
+};
+
+export type GpuProcessDto_Serialize = {
+	pid: number,
+	name: string,
+	/**  Motor mais ocupado do processo, de 0 a 100. `None` até haver duas leituras. */
+	utilizationPercent: number | null,
+	/**  Memória de vídeo dedicada em uso, em bytes. `None` se o driver não informa. */
+	vramBytes: number | null,
+};
+
+export type GpuProcessesDto = GpuProcessesDto_Serialize | GpuProcessesDto_Deserialize;
+
+export type GpuProcessesDto_Deserialize = {
+	processes: GpuProcessDto_Deserialize[],
+	/**  Primeira leitura: a porcentagem só existe a partir da segunda. */
+	measuring: boolean,
+	/**  Processos de outros usuários que o sistema não deixou ler. */
+	denied: number,
+};
+
+export type GpuProcessesDto_Serialize = {
+	processes: GpuProcessDto_Serialize[],
+	/**  Primeira leitura: a porcentagem só existe a partir da segunda. */
+	measuring: boolean,
+	/**  Processos de outros usuários que o sistema não deixou ler. */
+	denied: number,
+};
+
 export type GrowthPointDto = {
 	atMs: number | null,
 	usedBytes: number | null,
@@ -1175,6 +1217,21 @@ export type MoveItemDto_Serialize = {
 	bytes: number | null,
 	dest: string | null,
 	detail: string | null,
+};
+
+/**  Opções do overlay próprio. */
+export type OverlayConfigDto = {
+	enabled: boolean,
+	/**  `topRight`, `topLeft`, `bottomRight` ou `bottomLeft`. */
+	corner: string,
+	/**  Medidas mostradas: `cpu`, `gpu`, `ram`, `cpuTemp`, `gpuTemp`. */
+	metrics: string[],
+};
+
+export type OverlayDto = {
+	/**  O overlay só existe no Windows por enquanto. */
+	supported: boolean,
+	config: OverlayConfigDto,
 };
 
 /**  Um motivo da avaliação de pressão. `code`: `commit_high`, `low_available` ou `heavy_paging`. */
