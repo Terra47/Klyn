@@ -51,6 +51,19 @@ pub fn root_trusted(path: &Path) -> Result<(), String> {
     crate::admin::ancestors_are_root_only(path)
 }
 
+/// Explica por que o administrador não está disponível e como ter essa função: o auxiliar só
+/// roda quando pertence ao root, o que não vale para AppImage nem para a instalação do launcher.
+pub fn unavailable_message(detail: &str) -> String {
+    let how = if std::env::var_os("APPIMAGE").is_some() {
+        "Esta cópia é um AppImage, que roda sem instalação e por isso não pode pedir administrador."
+    } else {
+        "Esta cópia não foi instalada por um pacote do sistema."
+    };
+    format!(
+        "{how} Limpar caches do sistema, mudar serviços e desinstalar pacotes exigem o Klyn instalado pelo pacote da distribuição (.deb, .rpm, AUR) ou por `sudo ./install.sh --system`. Nada foi alterado. Detalhe: {detail}"
+    )
+}
+
 fn helper_path() -> Result<PathBuf, PlatformError> {
     let exe = std::env::current_exe().map_err(|e| PlatformError::Os(e.to_string()))?;
     let helper = exe
@@ -58,16 +71,12 @@ fn helper_path() -> Result<PathBuf, PlatformError> {
         .ok_or_else(|| PlatformError::Helper("sem pasta do executável".into()))?
         .join(HELPER_NAME);
     if !helper.is_file() {
-        return Err(PlatformError::Helper(format!(
+        return Err(PlatformError::Helper(unavailable_message(&format!(
             "{HELPER_NAME} não encontrado ao lado do aplicativo ({})",
             helper.display()
-        )));
+        ))));
     }
-    root_trusted(&helper).map_err(|why| {
-        PlatformError::Helper(format!(
-            "as operações de administrador exigem o Klyn instalado pelo pacote do sistema: {why}"
-        ))
-    })?;
+    root_trusted(&helper).map_err(|why| PlatformError::Helper(unavailable_message(&why)))?;
     Ok(helper)
 }
 
@@ -245,6 +254,13 @@ mod tests {
             &format!("/run/user/1000/klyn-helper-{}.sock", "AB".repeat(16)),
             1000
         ));
+    }
+
+    #[test]
+    fn unavailable_message_says_how_to_get_admin_features() {
+        let m = unavailable_message("x");
+        assert!(m.contains("pacote da distribuição"));
+        assert!(m.contains("Nada foi alterado"));
     }
 
     #[test]
