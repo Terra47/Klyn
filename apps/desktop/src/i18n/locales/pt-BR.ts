@@ -1315,7 +1315,7 @@ export const ptBR = {
     },
     metrics: "Medidas mostradas",
     rows: {
-      fps: "FPS (RTSS)",
+      fps: "FPS",
       cpu: "CPU",
       gpu: "GPU",
       ram: "Memória",
@@ -1340,10 +1340,11 @@ export const ptBR = {
     p95: "Quase o pico (p95)",
     max: "Pico",
     unavailable: "Indisponível: o sistema não deu a leitura",
-    fpsUnavailable: "Indisponível: o FPS só vem do RTSS, e ele não estava aberto medindo o jogo",
-    rtssOn: "RTSS detectado: o FPS das próximas sessões vem dele.",
+    fpsUnavailable:
+      'Indisponível: o Klyn mede o FPS sozinho, mas isso exige administrador ou o grupo "Performance Log Users", e o RTSS não estava aberto medindo o jogo',
+    rtssOn: "RTSS também detectado: vira alternativa se a medição própria não puder ligar.",
     rtssOff:
-      "RTSS não detectado. Sem ele aberto durante o jogo, o FPS fica indisponível (o Klyn não instala nem baixa o RTSS).",
+      "RTSS não detectado. O Klyn mede o FPS sozinho (sem precisar dele); se a medição própria não puder ligar, o FPS fica indisponível.",
     likely: "Limite mais provável",
     rows: {
       cpu: "CPU",
