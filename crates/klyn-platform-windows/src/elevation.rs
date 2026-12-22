@@ -33,6 +33,8 @@ use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLE
 use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(60);
+/// Tempo máximo à espera da resposta do auxiliar depois de entregar o pedido.
+const RESPONSE_TIMEOUT: Duration = Duration::from_secs(120);
 
 /// SDDL do pipe: sem herança (`P`); acesso total só para o usuário atual e para Administradores
 /// (o token elevado do helper). Ninguém mais, nem "Todos" nem "Usuários autenticados".
@@ -221,8 +223,20 @@ impl Elevation for WindowsElevation {
         // Uma mensagem de pedido, uma de resposta. O helper encerra o canal ao terminar; se ele
         // morrer no meio, a leitura falha e o erro é devolvido (nunca um sucesso inventado).
         write_frame(&mut pipe, &request).map_err(|e| PlatformError::Helper(e.to_string()))?;
-        let response: Response =
-            read_frame(&mut pipe).map_err(|e| PlatformError::Helper(e.to_string()))?;
+        // A leitura roda em outra thread para ter limite de tempo: um auxiliar travado não pode
+        // prender o app (o auxiliar elevado não pode ser encerrado daqui; a thread some quando ele sair).
+        let (reply_tx, reply_rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = reply_tx.send(read_frame::<_, Response>(&mut pipe));
+        });
+        let response: Response = match reply_rx.recv_timeout(RESPONSE_TIMEOUT) {
+            Ok(r) => r.map_err(|e| PlatformError::Helper(e.to_string()))?,
+            Err(_) => {
+                return Err(PlatformError::Helper(
+                    "o auxiliar não respondeu a tempo; nada foi confirmado".into(),
+                ))
+            }
+        };
 
         match response {
             Response::Completed { plan_id, items } => {
