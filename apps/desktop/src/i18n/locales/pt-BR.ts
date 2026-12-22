@@ -1289,6 +1289,16 @@ export const ptBR = {
     status: { succeeded: "Concluída", skipped: "Ignorada", failed: "Falhou" },
   },
   overlay: {
+    preview: "Prévia",
+    previewNote:
+      "Valores de exemplo, só para mostrar o visual. O overlay real mostra as medidas deste computador.",
+    layout: "Layout",
+    layouts: { detailed: "Detalhado", compact: "Compacto" },
+    textSize: "Tamanho do texto",
+    textSizes: { small: "Pequeno", medium: "Médio", large: "Grande" },
+    opacity: "Opacidade do fundo",
+    margin: "Margem da borda",
+    interval: "Intervalo de leitura",
     title: "Overlay de desempenho",
     intro:
       "Mostra CPU, GPU, memória e temperatura num canto da tela, por cima das janelas. É uma janela do próprio Klyn, que deixa o clique passar. Nada é injetado em jogos e nenhum processo é tocado.",

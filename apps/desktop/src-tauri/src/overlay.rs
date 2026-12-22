@@ -24,6 +24,11 @@ impl From<&OverlayConfig> for OverlayConfigDto {
             enabled: c.enabled,
             corner: c.corner.clone(),
             metrics: c.metrics.clone(),
+            layout: c.layout.clone(),
+            text_size: c.text_size.clone(),
+            opacity: c.opacity,
+            margin: c.margin,
+            interval_ms: c.interval_ms,
         }
     }
 }
@@ -40,22 +45,14 @@ mod window {
     use super::*;
     use tauri::{Emitter, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
 
-    const WIDTH: f64 = 210.0;
-    const ROW: f64 = 18.0;
-    const PAD: f64 = 14.0;
-    const MARGIN: f64 = 16.0;
-
-    fn height(rows: usize) -> f64 {
-        PAD + ROW * rows.max(1) as f64
-    }
-
     fn place(app: &tauri::AppHandle, win: &tauri::WebviewWindow, cfg: &OverlayConfig) {
         let Ok(Some(mon)) = app.primary_monitor() else {
             return;
         };
         let scale = mon.scale_factor();
-        let (w, h) = (WIDTH * scale, height(cfg.metrics.len()) * scale);
-        let m = MARGIN * scale;
+        let (lw, lh) = klyn_core::overlay::dimensions(cfg);
+        let (w, h) = (lw * scale, lh * scale);
+        let m = f64::from(cfg.margin) * scale;
         let (mx, my) = (f64::from(mon.position().x), f64::from(mon.position().y));
         let (mw, mh) = (f64::from(mon.size().width), f64::from(mon.size().height));
         let x = if cfg.corner.ends_with("Left") {
@@ -68,7 +65,7 @@ mod window {
         } else {
             my + mh - h - m
         };
-        let _ = win.set_size(tauri::LogicalSize::new(WIDTH, height(cfg.metrics.len())));
+        let _ = win.set_size(tauri::LogicalSize::new(lw, lh));
         let _ = win.set_position(PhysicalPosition::new(x as i32, y as i32));
     }
 
@@ -95,7 +92,10 @@ mod window {
                 .resizable(false)
                 .focused(false)
                 .focusable(false)
-                .inner_size(WIDTH, height(cfg.metrics.len()))
+                .inner_size(
+                    klyn_core::overlay::dimensions(cfg).0,
+                    klyn_core::overlay::dimensions(cfg).1,
+                )
                 .build();
         if let Ok(w) = built {
             let _ = w.set_ignore_cursor_events(true);
@@ -112,6 +112,9 @@ mod window {
         cpu_temp: Option<f64>,
         gpu_temp: Option<f64>,
         metrics: Vec<String>,
+        layout: String,
+        text_size: String,
+        opacity: u32,
     }
 
     /// Um laço leve (1 s) que só mede enquanto a janela do overlay existe.
@@ -123,14 +126,16 @@ mod window {
             let mut n: u32 = 0;
             let mut last_temps = (None, None);
             loop {
-                std::thread::sleep(std::time::Duration::from_secs(1));
+                let journal = app.state::<JournalState>();
+                let cfg = crate::focus::with_store(&journal, |s| Ok(load(s))).unwrap_or_default();
+                std::thread::sleep(std::time::Duration::from_millis(u64::from(cfg.interval_ms)));
                 if app.get_webview_window(LABEL).is_none() {
                     n = 0;
                     continue;
                 }
-                let journal = app.state::<JournalState>();
-                let cfg = crate::focus::with_store(&journal, |s| Ok(load(s))).unwrap_or_default();
-                let with_temps = n.is_multiple_of(5);
+                // Temperatura a cada ~5 s, qualquer que seja o intervalo (pode passar pelo WMI).
+                let every = (5000 / cfg.interval_ms.max(1)).max(1);
+                let with_temps = n.is_multiple_of(every);
                 let s = crate::game_session::read_sample(metrics.as_ref(), with_temps);
                 if with_temps {
                     last_temps = (s.cpu_celsius, s.gpu_celsius);
@@ -146,6 +151,9 @@ mod window {
                         cpu_temp: last_temps.0,
                         gpu_temp: last_temps.1,
                         metrics: cfg.metrics,
+                        layout: cfg.layout,
+                        text_size: cfg.text_size,
+                        opacity: cfg.opacity,
                     },
                 );
             }
@@ -197,6 +205,11 @@ pub async fn overlay_set(
         enabled: input.enabled,
         corner: input.corner,
         metrics: input.metrics,
+        layout: input.layout,
+        text_size: input.text_size,
+        opacity: input.opacity,
+        margin: input.margin,
+        interval_ms: input.interval_ms,
     }
     .sanitized();
     crate::focus::with_store(&journal, |s| {
