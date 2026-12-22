@@ -35,15 +35,15 @@ pub fn disk_totals(diskstats: &str, whole_disk: impl Fn(&str) -> bool) -> (u64, 
     (r, w)
 }
 
-/// Bytes recebidos e enviados em interfaces que não sejam `lo`.
-pub fn net_totals(netdev: &str) -> (u64, u64) {
+/// Bytes recebidos e enviados nas interfaces aceitas por `physical` (e nunca em `lo`).
+pub fn net_totals(netdev: &str, physical: impl Fn(&str) -> bool) -> (u64, u64) {
     let (mut d, mut u) = (0u64, 0u64);
     for l in netdev.lines() {
         let Some((name, rest)) = l.split_once(':') else {
             continue;
         };
         let name = name.trim();
-        if name == "lo" {
+        if name == "lo" || !physical(name) {
             continue;
         }
         let f: Vec<&str> = rest.split_whitespace().collect();
@@ -59,6 +59,16 @@ pub fn net_totals(netdev: &str) -> (u64, u64) {
 /// Taxa em bytes por segundo entre dois contadores; `None` se o contador recuou.
 pub fn rate(prev: u64, now: u64, secs: f64) -> Option<f64> {
     (secs > 0.0 && now >= prev).then(|| (now - prev) as f64 / secs)
+}
+
+/// Interface com dispositivo de verdade (placa, Wi-Fi, USB). Túneis de VPN, pontes, `veth` e
+/// `docker0` não têm `device` em `/sys/class/net`: o tráfego deles já passou por uma placa e
+/// contá-los de novo dobraria a taxa.
+fn is_physical_interface(name: &str) -> bool {
+    std::path::Path::new("/sys/class/net")
+        .join(name)
+        .join("device")
+        .exists()
 }
 
 fn is_whole_disk(name: &str) -> bool {
@@ -86,7 +96,7 @@ impl LinuxIoRates {
         let ds = std::fs::read_to_string("/proc/diskstats").map_err(|e| e.to_string())?;
         let nd = std::fs::read_to_string("/proc/net/dev").map_err(|e| e.to_string())?;
         let (disk_read, disk_write) = disk_totals(&ds, is_whole_disk);
-        let (net_down, net_up) = net_totals(&nd);
+        let (net_down, net_up) = net_totals(&nd, is_physical_interface);
         let now = (
             Instant::now(),
             Counters {
@@ -126,9 +136,15 @@ mod tests {
     }
 
     #[test]
+    fn net_counts_only_accepted_interfaces() {
+        let nd = "h\nh\n  eth0: 1000 1 0 0 0 0 0 0 200 1 0 0 0 0 0 0\n  wg0: 900 1 0 0 0 0 0 0 150 1 0 0 0 0 0 0\n";
+        assert_eq!(net_totals(nd, |n| n == "eth0"), (1000, 200));
+    }
+
+    #[test]
     fn net_skips_loopback() {
         let nd = "Inter-|   Receive\n face |bytes packets errs drop fifo frame compressed multicast|bytes packets\n    lo: 500 1 0 0 0 0 0 0 500 1 0 0 0 0 0 0\n  eth0: 1000 1 0 0 0 0 0 0 200 1 0 0 0 0 0 0\n";
-        assert_eq!(net_totals(nd), (1000, 200));
+        assert_eq!(net_totals(nd, |n| n != "docker0"), (1000, 200));
     }
 
     #[test]
