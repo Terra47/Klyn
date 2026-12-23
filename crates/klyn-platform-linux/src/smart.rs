@@ -133,6 +133,11 @@ pub fn read_plain(info: &mut DiskHealthInfo) {
     let Some(dev) = info.device.clone().filter(|d| valid_device(d)) else {
         return;
     };
+    // NVMe: tenta primeiro o ioctl direto (sem `smartctl`); quando o sistema não deixa, cai no
+    // caminho de sempre, sem diferença nenhuma de comportamento.
+    if crate::nvme_ioctl::try_apply(info) {
+        return;
+    }
     if cmd::find("smartctl").is_none() {
         info.smart_note = Some("noTool".into());
         return;
